@@ -1,12 +1,13 @@
 export const ranks=['凡人','炼气初期','炼气中期','炼气圆满','筑基初期']
 export const caps=[120,300,480,900,900]
 export const enemies=['山鼠','青狼','石傀','赤焰狼']
+export const vitality=[40,65,90,260]
 export const gear=['木剑','布衣','玉佩','流光剑','云纹衣','回春佩','赤纹剑']
 export const effects=['攻 +2','防 +2','气血 +20','攻 +2 · 多一剑','防 +2 · 盾 +15','气血 +20 · 疗伤快 5 秒','攻 +5']
 export const npc=['前往百草谷','等待灵芝再生','准备炼丹','闭关凝丹','金丹初期']
 export function fresh(anchor=Date.now()){
  return {version:1,anchor,t:0,seed:1234,rank:0,xp:0,hp:100,gold:0,sand:0,herb:0,
- bag:gear.map(()=>0),equip:[-1,-1,-1],wear:[-1,-1,-1],plan:'准备筑基',risk:30,
+ bag:gear.map(()=>0),equip:[-1,-1,-1],wear:[-1,-1,-1],guard:true,opening:true,plan:'准备筑基',risk:30,
  loc:'栖云居',dest:'',action:'打坐',left:0,pick:false,won:false,fails:0,seq:0,
  foe:-1,life:0,round:0,shield:0,swords:0,report:[] as string[],kills:0,
  stage:0,due:100,regen:0,gift:false,events:[{t:0,msg:'林晚舟动身前往百草谷，寻找百年灵芝。'}]}
@@ -55,8 +56,9 @@ export function rise(s:State){
 }
 export function encounter(s:State,id:number){
  s.wear=s.equip.slice()
+ s.opening=s.guard
  s.hp=Math.min(s.hp,stats(s).max)
- s.foe=id;s.life=[40,65,90,260][id];s.shield=s.wear[1]===4?15:0
+ s.foe=id;s.life=vitality[id];s.shield=s.wear[1]===4?15:0
  s.action='交战';s.left=2;s.round=s.swords=0
 }
 export type Strike={foe:number,move:string,hit:number,hurt:number,loot:string}
@@ -66,7 +68,7 @@ function round(s:State,emit?:(event:Strike)=>void){
  const id=s.foe,{atk,def,max}=stats(s)
  s.round++
  let move='灵风护体',hit=0
- if(id===3&&s.round===1)s.shield+=40
+ if(id===3&&s.round===1&&s.opening)s.shield+=40
  else{
   const burst=s.rank>=2&&s.swords===6
   move=burst?'万剑归宗':s.rank?'御剑术':'普攻'
@@ -76,7 +78,7 @@ function round(s:State,emit?:(event:Strike)=>void){
  }
  const dmg=s.life?Math.max(1,[7,10,13,26][id]-def):0
  s.hp=Math.max(0,s.hp-Math.max(0,dmg-s.shield));s.shield=Math.max(0,s.shield-dmg)
- s.report.unshift(enemies[id]+' · '+move+' 伤害 '+hit+' · 盾 '+s.shield+' · 剑 '+s.swords)
+ s.report.unshift(enemies[id]+' · 第'+s.round+'回合 · '+(gear[s.wear[0]]||'徒手')+' · '+move+' 伤害 '+hit+' · 承伤 '+(before-s.hp)+' · 盾 '+s.shield+' · 剑 '+s.swords)
  s.report.length=Math.min(20,s.report.length)
  if(!s.life){
   s.gold+=[2,3,5,30][id];s.kills++
@@ -96,6 +98,27 @@ function round(s:State,emit?:(event:Strike)=>void){
   const loot=[s.gold>gold?'灵石 +'+(s.gold-gold):'',s.sand>sand?'灵砂 +1':'',gear[item]].filter(Boolean).join(' · ')
   emit({foe:id,move,hit,hurt:before-s.hp,loot})
  }
+}
+export function applyKit(s:State,items:number[],guard:boolean){
+ if(items.length!==3||!items.every((id,i)=>id===-1||(id%3===i&&s.bag[id]>0)))return false
+ s.equip=items.slice()
+ s.guard=guard
+ return true
+}
+
+// A fixed-rank duel uses a private world, including its own drops and RNG.
+export function spar(items:number[],guard:boolean,enemy:number,rank:number,risk:number){
+ const duel=fresh(0)
+ duel.rank=rank
+ duel.risk=risk
+ duel.equip=items.slice()
+ duel.guard=guard
+ duel.hp=Infinity
+ encounter(duel,enemy)
+ const moves:Strike[]=[]
+ while(duel.foe>=0)round(duel,e=>moves.push(e))
+ return {moves,hp:duel.hp,won:duel.life===0,stats:stats(duel),
+  firstBurst:moves.findIndex(e=>e.move==='万剑归宗')+1}
 }
 function travel(s:State,to:string){
  s.dest=to;s.action='赶路';s.left=10

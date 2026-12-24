@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {shallowRef,triggerRef,ref,computed} from 'vue'
-import {fresh,date,ranks,caps,stats,npc,gear,effects,ready,rise,advance,gift,enemies,type State} from './engine'
+import {fresh,date,ranks,caps,stats,npc,gear,ready,rise,advance,gift,enemies,applyKit,type State} from './engine'
+import Forge from './Forge.vue'
+const revision=ref(0)
 import {openSave,check} from './save'
 import Landscape from './Landscape.vue'
 import type {Strike} from './engine'
@@ -59,7 +61,7 @@ async function upload(e:Event){
   const next=check(JSON.parse(await file.text()))
   if(busy.value||!confirm('将替换当前进度，是否继续？'))return
   busy.value=true
-  try{await io(next);game.value=next}finally{busy.value=false}
+  try{await io(next);game.value=next;revision.value++}finally{busy.value=false}
   await tick();triggerRef(game)
  }catch{message.value='导入失败，请检查存档版本和内容。'}
 }
@@ -78,7 +80,7 @@ const objective=computed(()=>{
 <main :class="{mini}">
 <header><strong>长生纪</strong><span>{{date(game.t)}}</span><button @click="mini=!mini">{{mini?'展开':'迷你模式'}}</button></header>
 <div class="land">
- <Landscape :state="game" :strike="strike"/>
+ <Landscape :key="revision" :state="game" :strike="strike"/>
  <div class="caption"><b>洛尘 · {{ranks[game.rank]}}</b>
  <span>{{game.action==='赶路'?'前往'+game.dest:game.loc}} · {{game.action}} {{game.left?game.left+'s':''}}</span>
  <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life}}</span></div>
@@ -106,12 +108,9 @@ const objective=computed(()=>{
 <article><h2>置办装备</h2><p>每件 60 灵石，购入后在人物页穿戴。</p>
 <button v-for="i in [0,1,2]" :disabled="game.gold<60||game.loc!=='栖云居'" @click="edit(s=>{s.gold-=60;s.bag[i]++})">{{gear[i]}} × {{game.bag[i]}}</button>
 <p v-if="game.loc!=='栖云居'">请先回府。</p></article></section>
-<section v-if="tab==='人物'"><article><h2>洛尘 · 金木双灵根</h2><p>攻击 {{attr.atk}}　防御 {{attr.def}}　灵砂 {{game.sand}}</p>
-<p>御剑积攒飞剑。炼气中期起，满六柄自动释放万剑归宗。首领战起手护体。</p>
-<p>当前穿戴 · {{game.wear.map(i=>gear[i]||'空').join(' / ')}}</p></article>
-<article><h2>行囊 · 下次交战生效</h2>
-<div v-for="(count,i) in game.bag"><button v-if="count" :class="{on:game.equip[i%3]===i}" @click="edit(s=>s.equip[i%3]=i)">{{gear[i]}} × {{count}}　{{effects[i]}}</button></div>
-<p v-if="!game.bag.some(Boolean)">历练有机会获得装备。</p></article></section>
+<Forge v-if="tab==='人物'" :key="revision" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
+ :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand"
+ @apply="(items,guard)=>edit(s=>applyKit(s,items,guard))"/>
 <section v-if="tab==='世界'"><article><h2>百草谷</h2>
 <p>{{game.regen?'再生还需 '+(game.regen-game.t)+' 秒':'百年灵芝已成熟'}} · 持有 {{game.herb}} 株</p>
 <button :disabled="!!game.regen||game.pick" @click="edit(s=>s.pick=true)">{{game.pick?'采药已安排':'插队采药 · 约 20 秒'}}</button>

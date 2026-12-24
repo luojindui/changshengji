@@ -3,13 +3,15 @@ const ink: Record<string,string> = {
  k:'#171831',n:'#303052',b:'#494d72',g:'#a2b2d2',w:'#fff9e6',s:'#ffcb95',
  p:'#dd856a',t:'#12536a',j:'#12958d',m:'#63e5c1',y:'#ffca4c',r:'#d4393c',o:'#ff782d'
 }
-export type Pose='sit'|'idle'|'run'|'cast'|'pick'
+export type Pose='sit'|'idle'|'run'|'cast'|'pick'|'brace'|'recoil'
 
-export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'herb'|'shadow',i=0){
+export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'herb'|'shadow',i=0,robe=-1){
  const tile=document.createElement('canvas')
  tile.width=64;tile.height=64
  const c=tile.getContext('2d')!
- function stamp(x:number,y:number,rows:string[],palette=ink){
+ const silk=robe===4?{...ink,t:'#363b83',j:'#5965b7',m:'#d6e6ff',g:'#afb5ee'}:
+  robe===1?{...ink,t:'#563e42',j:'#986247',m:'#eeb36d',g:'#d5b08b'}:ink
+ function stamp(x:number,y:number,rows:string[],palette=silk){
   rows.forEach((row,dy)=>[...row].forEach((key,dx)=>{
    if(palette[key]){c.fillStyle=palette[key];c.fillRect(32+x+dx,64+y+dy,1,1)}
   }))
@@ -37,13 +39,13 @@ export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'her
   stamp(-10,-23,['....kkkkkkkkkk','...kgggggggbbbk','..kgbbbbbbbbbnk','..kbnkkkkkkknnk','..kbkyykkkyyknk','..knkkkkkkkkknk','...knnggggnnnk','..kkbbbbbbbbbbkk','kkggkkggggggkkggkk','kgbbnkbbbbbbkgbbnk','kbbbnknbyybknbbbnk','knnnnknbyybknnnnnk','kgggbknnbbnkkgggbk','kbbbnkggggggkbbbnk','knnnnkbbbbbnknnnnk','.kkkkknnnnnnkkkkk','....kbbkkkbbbk','...kbbbk.kbbbk','..kgggbk.kgggbk','..kbbbnk.kbbbnk','..knnnnk.knnnnk','..kkkkkk.kkkkkk'])
  }else{
   const seated=name==='sit'||name==='pick',run=name==='run'
-  const y=seated?7+wave:run?-Math.abs(wave):0
-  const x=run?3:name==='pick'?4:0
+  const y=seated?7+wave:run?-Math.abs(wave):name==='brace'?1:name==='recoil'?2:0
+  const x=run?3:name==='pick'?4:name==='recoil'?-3:name==='cast'?2:0
   if(!seated)for(const side of [-1,1]){
    const foot=side*(run?step*2:4)
    stamp(foot-2,-9+(run&&side*wave>0?-3:0),['kbbbk','knnnk','kngk','knnk','knnk','ktjk','knnk','knnnkk','kkkkkk'])
   }
-  stamp(-24,-32+y+wave,[
+  stamp(-24+x,-32+y+wave,[
    '.............kkkkkk','...........kkbbnnnnkk','.........kkbnnnnnkkk','........kbnnnkkk','.......kbnnkk','.....kkbnkk','...kkbnkk','kkknnkk','.kkkk'])
   stamp(x-9,-38+y,[
    '...kkkkk','..knbbbnk','..kbnknnk','...kkyyykkkk','...kyyknbbbbkk','..kkknnnbbnnnnk','..kknbnbnnnnnnnk',
@@ -55,7 +57,9 @@ export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'her
    '..kgwgkgwwmtgggk','..kggkkggjtgggk','.kgwgkkyyyyyyyk','kgwwkkttrrykttk','kggkkjtgggwttjmk',
    'kkkgjtkggwwwttjmk','..kmtkggwwwwwttjmk','.kjtkgwwwwwwwgttjmk','kjtkgwwwwwwwwggttjmk','kttgggggggggggggtttk','kkkkkkkkkkkkkkkkkkk'])
   if(seated)stamp(-10,-6,['..kkkkkk.....kkkkkk','.kggggwwkkkkkwwggggk','kgwwwgggwwwwwggwwwggk','kgggggttgggggttgggggk','.ktttjjjjjjjjjjttttk','..kkkkkkkkkkkkkkkkk'])
+  if(robe===4)stamp(-9,-13+y,['....w.....w','...wjw...wjw','..wjwjw.wjwjw','...w.....w'])
   if(name==='cast'||name==='pick')stamp(1,-22+y,['.kkkkkkkkk....kkkk','kgwwwwwwmjkkksssssk','kgwwggwwmjsssss','kggggggwmjkkkkk','..kkkkkkk'])
+  else if(name==='brace'||name==='recoil')stamp(0,-25+y,['.....kk','....kssk','....kssk','...kkjjk','..kwwmmk','.kwwggk','kgwwggk','kggggk','.kkkk'])
   else stamp(-6,-20+y,['.kkkk','kgwwgk','kgwwwgk','kgwwwwkk','kggwwgmjkkk','.kgggmjssssk','..kkkkkkkkk'])
  }
  return tile

@@ -2,7 +2,7 @@
 import {Application,Sprite,Texture,Graphics} from 'pixi.js'
 import {onMounted,onBeforeUnmount,ref,watch} from 'vue'
 import {pixels,type Pose} from './pixels'
-import type {State,Strike} from './engine'
+import {vitality,type State,type Strike} from './engine'
 import atlas from '../assets/scene/lands.png'
 
 const props=defineProps<{state:State,strike?:Strike}>()
@@ -25,17 +25,17 @@ onMounted(async()=>{
  if(!el.isConnected){app.destroy();return}
  el.prepend(app.canvas)
  const cache=new Map<string,Texture>()
- function frame(kind:Parameters<typeof pixels>[0],i=0){
-  const key=kind+i
+ function frame(kind:Parameters<typeof pixels>[0],i=0,robe=-1){
+  const key=kind+i+':'+robe
   if(!cache.has(key)){
-   const tex=Texture.from(pixels(kind,i))
+   const tex=Texture.from(pixels(kind,i,robe))
    tex.source.scaleMode='nearest'
    cache.set(key,tex)
   }
   return cache.get(key)!
  }
  const rear=app.stage.addChild(new Graphics())
- const actors=Array.from({length:13},()=>app.stage.addChild(new Sprite()))
+ const actors=Array.from({length:19},()=>app.stage.addChild(new Sprite()))
  actors.forEach(a=>a.anchor.set(.5,1))
  const front=app.stage.addChild(new Graphics())
  const resize=new ResizeObserver(()=>app.resize())
@@ -60,7 +60,8 @@ onMounted(async()=>{
   rear.clear();front.clear()
   actors.forEach(a=>a.visible=false)
   function sprite(i:number,kind:Parameters<typeof pixels>[0],u:number,v:number,size=1,phase=0,flip=false){
-   const a=actors[i];a.visible=true;a.texture=frame(kind,phase)
+   const a=actors[i];a.visible=true;a.texture=frame(kind,phase,i===3?s.wear[1]:-1)
+   a.tint=0xffffff
    a.position.set(Math.round(u),Math.round(v));a.scale.set(flip?-size:size,size);a.rotation=0
    return a
   }
@@ -77,17 +78,41 @@ onMounted(async()=>{
   sprite(0,'shadow',x,y+5,1.45)
   sprite(1,'shadow',fox,y+3,.88)
   sprite(2,'fox',fox,y+2-(run?Math.abs(sin(t*8))*4:0),1.05,f)
-  const pose:Pose=impact?'cast':run?'run':meditate?'sit':s.action==='采药'?'pick':'idle'
-  sprite(3,pose,x+(impact?sin(age*5)*4:0),y-(meditate?4+sin(t*2):0),1.48,f)
+  const recoil=effect&&effect.hurt>0&&age>.68&&age<.94&&!reduced.matches
+  const pose:Pose=recoil?'recoil':impact?effect.hit?'cast':'brace':run?'run':meditate?'sit':s.action==='采药'?'pick':'idle'
+  const shift=recoil?-6*sin((age-.68)*12):impact?sin(age*5)*4:0
+  sprite(3,pose,x+shift,y-(meditate?4+sin(t*2):0),1.48,f)
+  const [blade,,charm]=s.wear
+  const tint=blade===6?0xff8756:blade===3?0x74fff6:blade===0?0xedbf83:0xffffff
+  if(charm>=0){
+   const v=y-(meditate?13:21)
+   front.circle(x+shift+4,v,2).fill(charm===5?0x49ff9f:0xffe9a3)
+   front.circle(x+shift+4,v,.8).fill(0x186255)
+  }
+  if(blade>=0&&id<0){
+   const sword=sprite(13,'sword',x-18,y-18+sin(t*3)*2,1.1)
+   sword.rotation=-1.23;sword.tint=tint
+  }
+  if(id>=0&&!impact){
+   for(let i=0;i<s.swords;i++){
+    const angle=t*1.8+i*Math.PI/3
+    const sword=sprite(13+i,'sword',x+Math.cos(angle)*29,y-31+sin(angle)*27,.58)
+    sword.rotation=angle+.8;sword.tint=tint
+   }
+  }
   if(index===2&&!s.regen)sprite(4,'herb',x+31,y,1.15)
   if(id>=0){
    const size=[1.3,1.48,1.65,2.1][id]
    sprite(5,'shadow',target,y+6,size)
-   const foe=sprite(6,(['mouse','wolf','rock','boss'] as const)[id],target+(impact&&age>.36?4:0),y,size*(1+sin(t*4)*.016),f,id!==2)
+   const lunge=effect&&!effect.loot&&!reduced.matches&&age>.55&&age<.95?sin((age-.55)*Math.PI/.4):0
+   const foe=sprite(6,(['mouse','wolf','rock','boss'] as const)[id],target+(impact&&age>.36?4:0)-lunge*14,y-lunge*3,size*(1+sin(t*4)*.016),f,id!==2)
+   if(lunge>.45){
+    for(let i=0;i<3;i++)front.moveTo(x+22+i*5,y-42).lineTo(x-8+i*5,y-14).stroke({color:0xffaa74,width:1.3,alpha:lunge})
+   }
    if(impact&&age>.4&&effect.loot)foe.alpha=Math.max(0,(.6-age)*5)
    else foe.alpha=1
    const barY=y-[23,33,46,48][id]
-   rear.rect(target-21,barY,42,4).fill(0x291831).rect(target-20,barY+1,40*s.life/[40,65,90,260][id],2).fill(0xf56544)
+   rear.rect(target-21,barY,42,4).fill(0x291831).rect(target-20,barY+1,40*s.life/vitality[id],2).fill(0xf56544)
   }
   if(meditate||s.foe>=0&&s.shield){
    for(let i=0;i<3;i++)rear.ellipse(x,y-2,24+3*i+sin(t*2),4+i).stroke({color:0x8dfff4,width:.8,alpha:.85-i*.2})
@@ -98,12 +123,13 @@ onMounted(async()=>{
    if(!meditate)front.circle(x,y-29,31).stroke({color:0x77ffdf,width:1.5})
   }
   if(impact&&effect.hit){
-   const n=effect.move==='万剑归宗'?6:effect.move==='普攻'?1:2
+   const n=effect.move==='万剑归宗'?6:effect.move==='普攻'?1:blade===3?3:2
    for(let i=0;i<n;i++){
     const p=Math.min(1,age*2.45)
     const u=x+20+(target-x-20)*p,v=y-14-(1-p)*(15+7*i)
-    rear.moveTo(u-26,v-4).lineTo(u,v-4).stroke({color:0xa0ffef,width:3,alpha:.7})
-    sprite(7+i,'sword',u,v).rotation=Math.atan2(15+7*i,target-x-20)
+    rear.moveTo(u-26,v-4).lineTo(u,v-4).stroke({color:blade===6?0xff874a:0xa0ffef,width:3,alpha:.7})
+    const sword=sprite(7+i,'sword',u,v)
+    sword.rotation=Math.atan2(15+7*i,target-x-20);sword.tint=tint
    }
    if(age>.38)for(let i=0;i<18;i++){
     const r=(age-.38)*110

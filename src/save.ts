@@ -1,14 +1,15 @@
 import {fresh, type State} from './engine'
 export function check(raw:unknown):State{
- const s=raw as State
+ const source=raw as State
+ if(!source||source.version!==1)throw Error('不支持的存档版本')
+ const s={guard:true,opening:true,...raw as Partial<State>} as State
  const fail=()=>{throw Error('存档损坏或版本不支持')}
- if(!s||s.version!==1)fail()
  for(const [key,v] of Object.entries(fresh())){
   const x=s[key as keyof State]
   if(typeof x!==typeof v||Array.isArray(x)!==Array.isArray(v))fail()
   if(typeof x==='number'&&(!Number.isSafeInteger(x)||x<(key==='foe'?-1:0)))fail()
  }
- if(!s.anchor||s.rank>4||s.stage>4||s.foe>3||s.seq>2||s.bag.length!==7||
+ if(!s.anchor||s.rank>4||s.stage>4||s.foe>3||s.seq>2||![15,30].includes(s.risk)||s.bag.length!==7||
  s.bag.some(n=>!Number.isSafeInteger(n)||n<0)||
  [s.wear,s.equip].some(a=>a.length!==3||a.some((n,i)=>![-1,i,i+3,i===0?6:-1].includes(n)))||
  !s.events.length||s.events.some(e=>!Number.isSafeInteger(e.t)||typeof e.msg!=='string')||
