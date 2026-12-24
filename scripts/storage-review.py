@@ -1,0 +1,68 @@
+"""Run against a built single file in a disposable Chrome context."""
+import json
+from pathlib import Path
+import sys
+from playwright.sync_api import sync_playwright
+
+url = Path(sys.argv[1] if len(sys.argv) > 1 else 'dist/play.html').resolve().as_uri()
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel='chrome', headless=True)
+    context = browser.new_context(accept_downloads=True)
+    context.add_init_script("Date.now=()=>Number(localStorage.testTime||1798000000000)")
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(url)
+    page.locator('.embark').click()
+    page.locator('main fieldset:enabled').wait_for()
+
+    def export():
+        with page.expect_download() as event:
+            page.get_by_text('导出', exact=True).click()
+        return json.loads(event.value.path().read_text(encoding='utf8'))
+
+    def upload(data):
+        body = data if isinstance(data, bytes) else json.dumps(data).encode()
+        page.locator('input[type=file]').set_input_files(
+            dict(name='fixture.json', mimeType='application/json', buffer=body))
+
+    start = export()
+    other = context.new_page()
+    other.goto(url)
+    other.locator('main fieldset:disabled').wait_for()
+    other.get_by_text('另一页面正在运行 · 只读', exact=False).wait_for()
+    other.close()
+    for bad in (b'{', dict(start, version=999), dict(start, action='unknown'),
+                dict(start, visits=[0, 1, 2, 4])):
+        upload(bad)
+        page.locator('.notice').click()
+        assert export() == start
+
+    old = start.copy()
+    del old['profile']
+    old.pop('visits', None)
+    page.on('dialog', lambda dialog: dialog.accept())
+    upload(old)
+    page.locator('.caption').filter(has_text='洛尘').wait_for()
+    page.wait_for_function("document.querySelector('main fieldset:enabled')")
+    assert export()['profile']['guide'] is False
+    assert export()['visits'] == [0, 0, 0, 0]
+    page.evaluate("""()=>{
+      Object.defineProperty(document,'hidden',{configurable:true,value:true})
+      document.dispatchEvent(new Event('visibilitychange'))
+      localStorage.testTime=Date.now()+28800000
+      delete document.hidden
+      document.dispatchEvent(new Event('visibilitychange'))
+      document.dispatchEvent(new Event('visibilitychange'))
+    }""")
+    page.locator('.ledger').wait_for()
+    page.get_by_text('继续修行', exact=True).click()
+    after = export()
+    assert after['t'] == start['t'] + 28800
+    page.reload()
+    page.locator('main fieldset:enabled').wait_for()
+    assert not page.locator('.ledger').count()
+    assert after == export()
+    assert not errors, errors
+    browser.close()
+    print('PASS: readonly tab, invalid imports, legacy migration, 8h resume, reload')

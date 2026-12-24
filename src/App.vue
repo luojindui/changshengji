@@ -11,6 +11,8 @@ function visit(id:number){start.value=id;tab.value='世界'}
 function followRaid(){tab.value='历练';window.scrollTo(0,0)}
 import Forge from './Forge.vue'
 import Landscape from './Landscape.vue'
+import {calls,answer} from './visits'
+import {threshold} from './world'
 import Origin from './Origin.vue'
 import {useJourney} from './useJourney'
 import {guide,affinities,talents,rootsInfo,talentsInfo,duration} from './journey'
@@ -29,6 +31,7 @@ async function fullscreen(){
   else await document.documentElement.requestFullscreen()
  }catch{message.value='此浏览器暂不支持全屏'}
 }
+const visitor=computed(()=>game.value.visits.indexOf(1))
 const light=computed(()=>['晨','昼','暮','夜'][Math.floor(game.value.t/15)%4])
 const ascent=ref('')
 let fade=0
@@ -84,7 +87,7 @@ const objective=computed(()=>{
 <div class="meters"><label>修为 {{game.rank===7?'圆满':game.xp+' / '+caps[game.rank]}}<progress :value="game.rank===7?1:game.xp" :max="caps[game.rank]"/></label>
 <label>气血 {{game.hp}} / {{attr.max}}<progress :value="game.hp" :max="attr.max"/></label><span>灵石 {{game.gold}}</span></div>
 <template v-if="!mini">
-<nav><button v-for="t in ['历练','洞府','人物','世界','宗门']" :class="{on:t===tab}" @click="start=-1;tab=t">{{t}}<sup v-if="t==='宗门'&&game.sect.letters.includes(1)">●</sup></button></nav>
+<nav><button v-for="t in ['历练','洞府','人物','世界','宗门']" :class="{on:t===tab}" @click="start=-1;tab=t">{{t}}<sup v-if="t==='历练'&&visitor>=0">帖</sup><sup v-if="t==='宗门'&&game.sect.letters.includes(1)">●</sup></button></nav>
 <button v-if="message" class="notice" @click="message=''">{{message}}　×</button>
 <fieldset :disabled="busy||!owner">
 <aside class="scroll" v-if="game.profile.guide&&quest.current">
@@ -106,7 +109,16 @@ const objective=computed(()=>{
 <button v-if="game.fails>=2" @click="edit(s=>{s.fails=0;s.plan='准备筑基'})">重试</button>
 <p>当前行动完成后执行新计划。气血低于 {{game.risk}}% 自动回府。</p>
 <button @click="edit(s=>s.risk=s.risk===30?15:30)">切换至{{game.risk===30?'进取':'谨慎'}}</button></article>
-<article><h2>仙界见闻</h2><p>{{game.realm.history.at(-1)?.msg}}</p>
+<article>
+<div v-if="visitor>=0" class="letter" :key="visitor">
+ <h2><i :style="{backgroundPosition:(visitor%2)*100+'% '+Math.floor(visitor/2)*100+'%'}"/>{{names[visitor]}} · {{calls[visitor].title}}</h2>
+ <p>「{{calls[visitor].line}}」</p>
+ <button v-for="(choice,i) in calls[visitor].choices" @click="edit(s=>answer(s,visitor,i))"
+ :disabled="i===0&&(visitor===1||visitor===3)&&game.realm.people[visitor].xp>=threshold(game.realm.people[visitor])">{{choice}}</button>
+ <small v-if="visitor%2">指点或拆招更能加深交情，修为已满时无法传授。</small>
+</div>
+<h2>仙界见闻</h2>
+<button @click="visit(0)">林晚舟 · {{['前往百草谷','灵芝被采，改期','备丹中','闭关中','金丹已成'][game.stage]}} ›</button><p>{{game.realm.history.at(-1)?.msg}}</p>
 <button @click="visit(game.realm.history.at(-1)?.person??-1)">查看{{names[game.realm.history.at(-1)?.person??-1]||'九州舆图'}} →</button>
 <h2>战报 · {{game.kills}} 胜</h2><p>{{game.report[0]||'初入仙途，尚未交锋。'}}</p>
 <details><summary>近二十回合</summary><p v-for="line in game.report">{{line}}</p></details></article></section>

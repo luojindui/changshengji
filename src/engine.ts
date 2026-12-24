@@ -1,3 +1,4 @@
+import {invite} from './visits'
 import {createWorld,record,progressWorld,places} from './world'
 import {legacyProfile,bonuses,type Profile} from './journey'
 import {workshop,tend,practice,aura,type Arts} from './arts'
@@ -13,7 +14,7 @@ export function fresh(anchor=Date.now(),profile=legacyProfile()){
  const realm=createWorld(anchor,0)
  const first='林晚舟动身前往百草谷，寻找百年灵芝。'
  realm.history.push({t:0,msg:first,id:++realm.serial,person:0,other:-1,place:3,kind:0,from:0})
- return {version:1,profile,realm,arts:workshop(),sect:sectState(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100+bonuses(profile).hp,gold:0,sand:0,herb:0,
+ return {version:1,visits:[0,0,0,0],profile,realm,arts:workshop(),sect:sectState(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100+bonuses(profile).hp,gold:0,sand:0,herb:0,
  bag:gear.map(()=>0),equip:[-1,-1,-1],wear:[-1,-1,-1],guard:true,opening:true,plan:'准备筑基',risk:30,
  loc:'栖云居',dest:'',action:'打坐',left:0,pick:false,won:false,fails:0,seq:0,
  foe:-1,life:0,round:0,shield:0,swords:0,report:[] as string[],kills:0,
@@ -46,7 +47,7 @@ function rand(s:State){
 function prepare(s:State){s.stage=2;s.due=s.t+5400}
 export function gift(s:State){
  if(!s.herb||s.stage>=2)return
- s.herb--;s.gift=true;prepare(s);note(s,'赠药林晚舟，交情 +15。她开始准备炼丹。',0,3,3)
+ s.herb--;s.gift=true;s.realm.people[0].favor=Math.min(100,s.realm.people[0].favor+15);prepare(s);note(s,'赠药林晚舟，交情 +15。她开始准备炼丹。',0,3,3)
 }
 function world(s:State){
  if(s.regen===s.t){
@@ -199,6 +200,7 @@ export function step(s:State,emit?:(event:Strike)=>void){
  }
  world(s)
  progressWorld(s)
+ invite(s)
  daily(s)
  tend(s,stats(s).max,caps[s.rank])
  if(s.rank<7)s.xp=Math.min(caps[s.rank],s.xp+gain)

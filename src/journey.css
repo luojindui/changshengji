@@ -34,3 +34,14 @@ main .scroll{background:linear-gradient(115deg,#e4eddf,#faf1dc);border-bottom:1p
  .ledger{font-size:14px}
  .veil{padding:12px 6px}
 }
+@media(orientation:landscape) and (max-height:520px){
+ body{padding:0}
+ main:not(.mini){margin:0 calc(84px + env(safe-area-inset-right)) 0 env(safe-area-inset-left)}
+ main nav{position:fixed;inset:0 0 0 auto;z-index:30;width:calc(84px + env(safe-area-inset-right));padding:4px calc(4px + env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) 4px;flex-flow:column nowrap;overflow:auto;gap:2px;background:#f8efdb;border-left:1px solid #bc9d67}
+ main nav button{width:100%;padding:0;margin:0;font-size:16px}
+ main .land{aspect-ratio:2.8}
+ main header span{order:0;width:auto}
+}
+@media(pointer:coarse){
+ button,summary,select{touch-action:manipulation;min-width:44px;min-height:44px}
+}

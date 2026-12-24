@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,ref} from 'vue'
+import {computed,ref,onUnmounted,nextTick} from 'vue'
 import {date,npc,type State} from './engine'
 import {names,places,traits,roots,kinds,jobs,goals,realms,threshold,needed,location,type RecordEntry} from './world'
 const props=defineProps<{s:State,start:number}>()
@@ -7,6 +7,35 @@ const emit=defineEmits<{give:[id:number],pick:[],plan:[goal:string]}>()
 const mode=ref(props.start<0?0:1),person=ref(Math.max(0,props.start)),place=ref(3)
 const filter=ref(-2),type=ref(-1),amount=ref(10),focus=ref(0)
 const positions=[[22,28],[78,26],[20,72],[74,74]]
+const expanded=ref(false),detail=ref<HTMLElement>()
+const marker='csj-location-'+Date.now()
+function locate(i:number){
+ place.value=i
+ mode.value=0
+ if(!expanded.value){
+  history.pushState({locationView:marker},'')
+  expanded.value=true
+ }
+ nextTick(()=>detail.value?.scrollIntoView({block:'nearest'}))
+}
+function collapse(){
+ if(!expanded.value)return
+ expanded.value=false
+ if(history.state?.locationView===marker)history.back()
+}
+function back(e:PopStateEvent){
+ expanded.value=e.state?.locationView===marker&&mode.value===0
+}
+window.addEventListener('popstate',back)
+onUnmounted(()=>{
+ window.removeEventListener('popstate',back)
+ collapse()
+})
+function switchView(i:number){
+ if(i!==0)collapse()
+ if(i===2)log()
+ else mode.value=i
+}
 const people=computed(()=>props.s.realm.people)
 const selected=computed(()=>people.value[person.value])
 const here=(id:number)=>location(props.s,id)
@@ -22,7 +51,7 @@ const canGive=computed(()=>person.value?selected.value.level<realms.length-1&&se
 function give(){
  if(canGive.value&&props.s.herb&&confirm('将一株百年灵芝赠给'+names[person.value]+'？此操作会消耗药材。'))emit('give',person.value)
 }
-function show(id:number){person.value=id;mode.value=1}
+function show(id:number){collapse();person.value=id;mode.value=1}
 function log(id=-2){filter.value=id;type.value=-1;focus.value=0;amount.value=10;mode.value=2}
 function belongs(e:RecordEntry,id:number){return id===-2||e.person===id||(id>=0&&e.other===id)}
 const entries=computed(()=>props.s.realm.history.filter(e=>belongs(e,filter.value)&&(type.value<0||e.kind===type.value)).reverse())
@@ -39,16 +68,22 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 <template>
 <div class="world">
  <div class="top">
-  <button v-for="(m,i) in ['九州舆图','人物志','编年史']" :class="{on:mode===i}" @click="i===2?log():mode=i">{{m}}</button>
+  <button v-for="(m,i) in ['九州舆图','人物志','编年史']" :class="{on:mode===i}" @click="switchView(i)">{{m}}</button>
  </div>
  <section v-if="mode===0" class="atlas">
   <div class="map">
-   <button v-for="(pos,i) in positions" :style="{left:pos[0]+'%',top:pos[1]+'%'}" :aria-pressed="place===i" @click="place=i">
+   <button v-for="(pos,i) in positions" :style="{left:pos[0]+'%',top:pos[1]+'%'}" :aria-pressed="expanded&&place===i" @click="locate(i)">
     {{places[i]}} <b>{{at(i).length}}</b>
    </button>
    <small>数字为此地修士人数，含在途</small>
   </div>
-  <article>
+  <article v-if="!expanded">
+   <h2>行迹寻踪</h2>
+   <p>轻触地名查看修士行踪。查看地图不会改变修行计划。</p>
+   <button @click="locate(3)">查看百草谷</button>
+  </article>
+  <article v-else ref="detail" class="place-detail">
+   <button style="float:right" @click="collapse">收起</button>
    <h2>{{places[place]}}</h2>
    <p>{{['青云宗弟子在此闭关，静候破境。','石傀携有灵砂，山巅常有赤焰狼出没。','竹林深处，静修时每秒积累两点修为。','赤芝与月露草各有生长周期。'][place]}}</p>
    <template v-if="place===3">
@@ -69,7 +104,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
    <div class="roster">
     <button v-for="(name,i) in names" :aria-pressed="person===i" @click="show(i)"><i :style="portrait(i)"/>{{name}}</button>
    </div>
-   <div class="bio"><i :style="portrait(person)"/><div><h2>{{names[person]}}</h2>{{stage(person)}} · {{person?roots[selected.root]:'水木'}}灵根<br>{{person?traits[selected.trait]:'谨慎重情'}} · 交情 {{person?selected.favor:s.gift?55:40}}</div></div>
+   <div class="bio"><i :style="portrait(person)"/><div><h2>{{names[person]}}</h2>{{stage(person)}} · {{person?roots[selected.root]:'水木'}}灵根<br>{{person?traits[selected.trait]:'谨慎重情'}} · 交情 {{selected.favor}}</div></div>
    <p>志向　{{person?goals[selected.goal]:s.stage===4?'巩固金丹':'结丹问道'}}</p>
    <p>{{places[here(person)]}} · {{purpose(person)}}　{{until?remaining(until):''}}</p>
    <template v-if="person">
@@ -80,7 +115,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
    <p v-else>{{['正赶往药谷，想为结金丹采一株灵芝。','灵芝已被采走，等下一株成熟再出发。','药材齐备，正在准备结金丹。','已炼成结金丹，闭关冲击金丹。','金丹已成，留在宗门巩固修为。'][s.stage]}}</p>
    <p v-if="selected.thanksDue">已记下赠药之情，突破后将寄来 12 灵石。</p>
    <button v-if="canGive" :disabled="!s.herb" @click="give">赠予一株灵芝 · 持有 {{s.herb}}</button>
-   <button @click="place=here(person);mode=0">地图定位</button>
+   <button @click="locate(here(person))">地图定位</button>
   </article>
   <article>
    <h2>师友往来</h2>
@@ -113,12 +148,13 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 .top{text-align:center;padding:10px 0;border-bottom:1px solid #b69869}
 .top button{min-width:26%}
 .atlas{grid-template-columns:1.65fr 1fr}
+.place-detail{scroll-margin-bottom:72px}
 .map{position:relative;background:var(--world-map) center / 100% 100%;aspect-ratio:1.5;align-self:center}
 .map button{position:absolute;transform:translate(-50%,-50%);background:#fff8e5f5;color:#283f38;border:2px solid #b5945c;box-shadow:0 3px 10px #142c3960;white-space:nowrap;border-radius:20px}
 .map button[aria-pressed=true]{background:#155b54;color:#fff9dd;border-color:#ffde88}
 .map b{color:white;background:#9e4130;border-radius:50%;display:inline-block;min-width:1.5em}
 .map small{position:absolute;bottom:0;right:0;background:#fff9e2e0;padding:1px 6px}
-i{display:block;border:1px solid #b79965;border-radius:50%;width:38px;aspect-ratio:1;background:url('../assets/world/faces.png') 0 0 / 200% 200%}
+i{display:block;border:1px solid #b79965;border-radius:50%;width:38px;aspect-ratio:1;background:var(--faces) 0 0 / 200% 200%}
 .row,.bio,.roster,.event{display:flex;align-items:center;gap:10px}
 .row{width:100%;padding:6px 8px}
 .row span{margin-left:auto;font-size:14px}

@@ -2,7 +2,7 @@ import {fresh, type State} from './engine'
 import {legacyProfile,validProfile} from './journey'
 import {workshop,validateArts} from './arts'
 import {sectState,validSect} from './sect'
-import {createWorld,record,realms,threshold} from './world'
+import {createWorld,record,realms,threshold,places} from './world'
 export function check(raw:unknown):State{
  const source=raw as State
  if(!source||source.version!==1)throw Error('不支持的存档版本')
@@ -10,6 +10,9 @@ export function check(raw:unknown):State{
  const fail=()=>{throw Error('存档损坏或版本不支持')}
  if(!('profile' in source))s.profile=legacyProfile()
  if(!validProfile(s.profile))fail()
+ if(!('visits' in source))s.visits=[0,0,0,0]
+ if(!Array.isArray(s.visits)||s.visits.length!==4||
+ s.visits.some(n=>!Number.isInteger(n)||n<0||n>3))fail()
  const legacy=!('realm' in source)
  if(!('arts' in source))s.arts=workshop()
  if(!validateArts(s.arts))fail()
@@ -21,7 +24,10 @@ export function check(raw:unknown):State{
   if(typeof x!==typeof v||Array.isArray(x)!==Array.isArray(v))fail()
   if(typeof x==='number'&&(!Number.isSafeInteger(x)||x<(key==='foe'?-1:0)))fail()
  }
- if(!s.anchor||s.rank>7||s.stage>4||s.foe>5||s.seq>2||![15,30].includes(s.risk)||s.bag.length!==7||
+ if(!places.includes(s.loc)||(s.dest!==''&&!places.includes(s.dest))||(s.action==='赶路'&&!s.dest)||
+ !['准备筑基','潜心修炼','持续历练'].includes(s.plan)||
+ !['打坐','交战','寻敌','撤退','赶路','疗伤','采药'].includes(s.action)||
+ !s.anchor||s.rank>7||s.stage>4||s.foe>5||s.seq>2||![15,30].includes(s.risk)||s.bag.length!==7||
  s.bag.some(n=>!Number.isSafeInteger(n)||n<0)||
  [s.wear,s.equip].some(a=>a.length!==3||a.some((n,i)=>![-1,i,i+3,i===0?6:-1].includes(n)))||
  !s.events.length||s.events.some(e=>!Number.isSafeInteger(e.t)||typeof e.msg!=='string')||
@@ -44,6 +50,7 @@ export function check(raw:unknown):State{
  w.history.some((e,i)=>!e||!valid(e.id,i?w.history[i-1].id+1:1,w.serial)||!valid(e.t,0,s.t)||
  !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,3)||!valid(e.place,-1,5)||
  !valid(e.from,0,e.id-1)||typeof e.msg!=='string'))fail()
+ if(s.gift&&w.people[0].favor===40)w.people[0].favor=55
  return s
 }
 export async function openSave(){

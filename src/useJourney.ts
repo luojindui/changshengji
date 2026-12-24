@@ -57,9 +57,10 @@ export function useJourney(){
    if(gap>1||config.value.interval&&s.t%config.value.interval<gap)await save()
   }finally{if(gap>1)busy.value=false;ticking=false}
  }
+ let switching=false
  async function select(index:number,created?:State,initial=false){
   if(!keys[index]||(!initial&&(!owner.value||busy.value)))return
-  busy.value=true;message.value=''
+  switching=true;busy.value=true;message.value=''
   try{
    if(active.value>=0&&!(await save()))throw Error('当前进度未能保存，已取消切换')
    const next=created??check(await io(keys[index]))
@@ -71,7 +72,7 @@ export function useJourney(){
    status.value=owner.value?'已存档':'另一页面正在运行 · 只读'
    window.scrollTo(0,0)
   }catch{panel.value='存档';message.value='存档读取或写入失败，已取消切换。请检查浏览器存储空间。'}
-  finally{busy.value=false}
+  finally{switching=false;busy.value=false}
  }
  async function boot(write:boolean){
   io=await openSave()
@@ -89,8 +90,10 @@ export function useJourney(){
   if(write&&active.value<0)status.value='等待创建角色'
   if(!write){status.value='另一页面正在运行 · 只读';return}
   setInterval(()=>{if(!document.hidden)void tick()},500)
-  document.addEventListener('visibilitychange',()=>document.hidden?void save():void tick())
-  window.addEventListener('pagehide',()=>void save())
+  // 切档事务已经保存旧卷。此时后台事件再次写入会覆盖刚导入的同卷存档。
+  function background(){if(!switching)void save()}
+  document.addEventListener('visibilitychange',()=>document.hidden?background():void tick())
+  window.addEventListener('pagehide',background)
   await new Promise(()=>{})
  }
  const init=navigator.locks?navigator.locks.request('csj-main',{ifAvailable:true},l=>boot(!!l)):boot(true)
@@ -105,7 +108,9 @@ export function useJourney(){
   const input=e.target as HTMLInputElement,file=input.files?.[0];input.value=''
   if(!file||!owner.value||busy.value)return
   try{
+   const before=revision.value
    const next=check(JSON.parse(await file.text()))
+   if(before!==revision.value||busy.value){message.value='当前进度已变化，请重新选择导入文件。';return}
    const vacant=slots.value.indexOf(null)
    const target=vacant>=0?vacant:active.value
    if(target<0||!confirm('导入「'+next.profile.name+'」到第 '+(target+1)+' 档'+(vacant>=0?'？':'，将替换当前进度，建议先导出。继续吗？')))return
