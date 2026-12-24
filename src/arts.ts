@@ -69,7 +69,7 @@ export function toggleBook(s:State,id:number){
 export function total(a:Arts,id:number){return a.stock[id*2]+a.stock[id*2+1]}
 export function condition(s:State,r:Rule,max:number,cap:number){
  const n=r.value,a=s.arts
- return [true,s.hp*100<max*n,a.grass>=n,total(a,0)<n,total(a,1)<n,s.gold>=n,s.rank<4&&s.xp*100<cap*n][r.when]
+ return [true,s.hp*100<max*n,a.grass>=n,total(a,0)<n,total(a,1)<n,s.gold>=n,s.rank<7&&s.xp*100<cap*n][r.when]
 }
 export function chance(a:Arts,id:number){return 85-10*id+5*(a.buildings[1]-1)}
 export function water(s:State){
@@ -84,7 +84,7 @@ export function allowed(s:State,id:number,max:number,cap:number){
   case 1:return !a.field
   case 2:case 3:return !a.furnace&&a.grass>=id
   case 4:return s.hp>0&&s.hp<max&&total(a,0)>0&&s.action!=='疗伤'
-  case 5:return s.rank<4&&s.xp<cap&&a.boost<=s.t&&total(a,1)>0
+  case 5:return s.rank<7&&s.xp<cap&&a.boost<=s.t&&total(a,1)>0
   default:return false
  }
 }

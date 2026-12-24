@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {ref} from 'vue'
 import {aura} from './arts'
-import {gear,caps,stats,type State} from './engine'
+import {gear,caps,stats,planLabel,type State} from './engine'
 import {books,pills,conditions,commands,buildings,chance,water,upgrade,toggleBook,allowed,execute,condition,forgeCost,total,type Rule} from './arts'
 
 const props=defineProps<{s:State}>()
@@ -90,9 +90,9 @@ function buy(i:number){
  </article>
  <article>
   <h2>修行安排</h2>
-  <p>{{s.plan}} · 打坐每秒 {{2+(s.arts.active.includes(2)?s.arts.books[2]:0)+Number(s.arts.boost>s.t)}} 修为</p>
+  <p>{{planLabel(s)}} · 打坐每秒 {{2+(s.arts.active.includes(2)?s.arts.books[2]:0)+Number(s.arts.boost>s.t)}} 修为</p>
   <small>建筑每升一级增加 10 点灵气。每逢整 10 秒，打坐额外获得 {{aura(s.arts)/10}} 修为。</small><br>
-  <button v-for="goal in ['潜心修炼','准备筑基','持续历练']" :class="{on:s.plan===goal}" @click="emit('edit',g=>g.plan=goal)">{{goal}}</button>
+  <button v-for="goal in ['潜心修炼','准备筑基','持续历练']" :class="{on:s.plan===goal}" @click="emit('edit',g=>g.plan=goal)">{{planLabel(s,goal)}}</button>
   <p>庭院可远程照管。{{s.arts.automatic?'自动执行中':'可在挂机编排中开启自动生产'}}。</p>
   <h2>洞府记事</h2>
   <small>收获 {{s.arts.crops}} 次 · 开炉完成 {{s.arts.cycles}} 次</small>

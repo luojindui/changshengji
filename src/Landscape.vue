@@ -4,8 +4,9 @@ import {onMounted,onBeforeUnmount,ref,watch} from 'vue'
 import {pixels,type Pose} from './pixels'
 import {vitality,type State,type Strike} from './engine'
 import atlas from '../assets/scene/lands.png'
+import mountains from '../assets/scene/sect.png'
 
-const props=defineProps<{state:State,strike?:Strike}>()
+const props=defineProps<{state:State,strike?:Strike,remote:boolean}>()
 const host=ref<HTMLDivElement>()
 const feedback=ref<Strike>()
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -54,7 +55,7 @@ onMounted(async()=>{
   app.stage.scale.set(scale)
   const y=107, x=W*(meditate?.49:run?.42:id>=0?.29:.4),target=W*.76
   const f=Math.floor(t*(run?9:4))%4
-  const index=s.loc==='栖云居'?0:s.loc==='百草谷'?2:1
+  const index=s.loc==='栖云居'?0:s.loc==='百草谷'||s.loc==='赤龙渊'?2:1
   const progress=s.action==='赶路'&&!reduced.matches?Math.min(1,(10-s.left+Math.max(0,Date.now()-s.anchor)/1000)/10):.5
   el.style.backgroundPosition=(progress*100)+'% '+index*50+'%'
   rear.clear();front.clear()
@@ -102,16 +103,16 @@ onMounted(async()=>{
   }
   if(index===2&&!s.regen)sprite(4,'herb',x+31,y,1.15)
   if(id>=0){
-   const size=[1.3,1.48,1.65,2.1][id]
+   const size=[1.3,1.48,1.65,2.1,1.8,2.2][id]
    sprite(5,'shadow',target,y+6,size)
    const lunge=effect&&!effect.loot&&!reduced.matches&&age>.55&&age<.95?sin((age-.55)*Math.PI/.4):0
-   const foe=sprite(6,(['mouse','wolf','rock','boss'] as const)[id],target+(impact&&age>.36?4:0)-lunge*14,y-lunge*3,size*(1+sin(t*4)*.016),f,id!==2)
+   const foe=sprite(6,(['mouse','wolf','rock','boss','stag','lava'] as const)[id],target+(impact&&age>.36?4:0)-lunge*14,y-lunge*3,size*(1+sin(t*4)*.016),f,id!==2&&id!==5)
    if(lunge>.45){
     for(let i=0;i<3;i++)front.moveTo(x+22+i*5,y-42).lineTo(x-8+i*5,y-14).stroke({color:0xffaa74,width:1.3,alpha:lunge})
    }
    if(impact&&age>.4&&effect.loot)foe.alpha=Math.max(0,(.6-age)*5)
    else foe.alpha=1
-   const barY=y-[23,33,46,48][id]
+   const barY=y-[23,33,46,48,65,68][id]
    rear.rect(target-21,barY,42,4).fill(0x291831).rect(target-20,barY+1,40*s.life/vitality[id],2).fill(0xf56544)
   }
   if(meditate||s.foe>=0&&s.shield){
@@ -146,7 +147,7 @@ onMounted(async()=>{
 })
 </script>
 <template>
- <div ref="host" class="landscape" :style="{backgroundImage:'url('+atlas+')'}" aria-hidden="true"></div>
+ <div ref="host" class="landscape" :style="{backgroundImage:'url('+(remote?mountains:atlas)+')'}" aria-hidden="true"></div>
  <div v-if="feedback" class="fx" :key="started">
   <b>{{feedback.move}}{{feedback.hurt?' · −'+feedback.hurt:''}}</b>
   <b v-if="feedback.hit">−{{feedback.hit}}</b>
@@ -160,7 +161,7 @@ onMounted(async()=>{
 .fx{color:white;text-shadow:0 1px 4px #13213b;font:bold clamp(14px,2vw,20px) serif}
 .fx b,.fx span{position:absolute;left:29%;top:41%;transform:translateX(-50%);white-space:nowrap;animation:drift 1.2s .32s both}
 .fx b+b{left:76%;color:#ffe698;font-size:1.3em}
-.fx span{top:24%;left:67%;color:#ffe599;padding:4px 10px;background:#362419eb;border-radius:4px;animation-delay:.55s}
+.fx span{top:24%;left:67%;max-width:94%;font-size:clamp(12px,1.6vw,18px);color:#ffe599;padding:4px 10px;background:#362419eb;border-radius:4px;animation-delay:.55s}
 @keyframes drift{from{opacity:0}25%,78%{opacity:1}to{opacity:0;translate:0 -24px}}
 @media(prefers-reduced-motion:reduce){.fx b,.fx span{animation:none}}
 </style>

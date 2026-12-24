@@ -1,7 +1,7 @@
 import type {State} from './engine'
 
 export const names=['林晚舟','赵无极','苏长老','沈青禾']
-export const places=['青云宗','青云山','栖云居','百草谷']
+export const places=['青云宗','青云山','栖云居','百草谷','寒月峡','赤龙渊']
 export const jobs=['采集月露草','山中历练','静坐修炼','闭关突破']
 export const roots=['金','木','水','火','土']
 export const traits=['好战','勤勉','谨慎']

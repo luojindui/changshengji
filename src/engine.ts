@@ -1,9 +1,10 @@
 import {createWorld,record,progressWorld,places} from './world'
 import {workshop,tend,practice,aura,type Arts} from './arts'
-export const ranks=['凡人','炼气初期','炼气中期','炼气圆满','筑基初期']
-export const caps=[120,300,480,900,900]
-export const enemies=['山鼠','青狼','石傀','赤焰狼']
-export const vitality=[40,65,90,260]
+import {daily,route,sectState,zones} from './sect'
+export const ranks=['凡人','炼气初期','炼气中期','炼气圆满','筑基初期','筑基中期','筑基圆满','金丹初期']
+export const caps=[120,300,480,900,2400,4800,9600,1]
+export const enemies=['山鼠','青狼','石傀','赤焰狼','霜角灵鹿','熔岩巨像']
+export const vitality=[40,65,90,260,510,920]
 export const gear=['木剑','布衣','玉佩','流光剑','云纹衣','回春佩','赤纹剑']
 export const effects=['攻 +2','防 +2','气血 +20','攻 +2 · 多一剑','防 +2 · 盾 +15','气血 +20 · 疗伤快 5 秒','攻 +5']
 export const npc=['前往百草谷','等待灵芝再生','准备炼丹','闭关凝丹','金丹初期']
@@ -11,7 +12,7 @@ export function fresh(anchor=Date.now()){
  const realm=createWorld(anchor,0)
  const first='林晚舟动身前往百草谷，寻找百年灵芝。'
  realm.history.push({t:0,msg:first,id:++realm.serial,person:0,other:-1,place:3,kind:0,from:0})
- return {version:1,realm,arts:workshop(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100,gold:0,sand:0,herb:0,
+ return {version:1,realm,arts:workshop(),sect:sectState(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100,gold:0,sand:0,herb:0,
  bag:gear.map(()=>0),equip:[-1,-1,-1],wear:[-1,-1,-1],guard:true,opening:true,plan:'准备筑基',risk:30,
  loc:'栖云居',dest:'',action:'打坐',left:0,pick:false,won:false,fails:0,seq:0,
  foe:-1,life:0,round:0,shield:0,swords:0,report:[] as string[],kills:0,
@@ -22,12 +23,15 @@ export function date(t:number){
  const d=Math.floor(t/60)+60
  return '天元 '+(123+Math.floor(d/360))+' 年 '+(Math.floor(d/30)%12+1)+' 月 '+(d%30+1)+' 日'
 }
+export function planLabel(s:State,plan=s.plan){
+ return plan==='准备筑基'&&s.rank>=4?(s.rank===7?'宗门修行':'准备结丹'):plan
+}
 export function stats(s:State){
  const [a,b,c]=s.wear
  const plus=(id:number)=>s.arts.forged[id]??0
- return {max:[100,140,180,220,300][s.rank]+(c<0?0:20)+10*plus(c),
- atk:[12,16,20,24,32][s.rank]+(a<0?0:a===6?5:2)+2*plus(a)+2*practice(s.arts,0),
- def:[3,5,7,9,12][s.rank]+(b<0?0:2)+plus(b)+practice(s.arts,1)}
+ return {max:[100,140,180,220,300,380,480,640][s.rank]+(c<0?0:20)+10*plus(c),
+ atk:[12,16,20,24,32,41,53,70][s.rank]+(a<0?0:a===6?5:2)+2*plus(a)+2*practice(s.arts,0),
+ def:[3,5,7,9,12,16,21,28][s.rank]+(b<0?0:2)+plus(b)+practice(s.arts,1)}
 }
 function note(s:State,msg:string,person=-1,place=places.indexOf(s.loc),kind=0){
  s.events.push({t:s.t,msg})
@@ -58,16 +62,22 @@ function world(s:State){
   if(s.gift)note(s,'林晚舟来信「若无当日赠药，怎有今日丹成。多谢道友！」',0,0,3)
  }
 }
-export function ready(s:State){return s.rank===3&&s.xp===900&&s.sand>=3&&s.won}
+export function ready(s:State){
+ return s.rank===3&&s.xp===900&&s.sand>=3&&s.won||
+  s.rank===6&&s.xp===caps[6]&&s.sect.elixir&&s.sect.wins.every(n=>n>0)
+}
 export function rise(s:State){
  if(!ready(s))return
- s.sand-=3;s.rank++;s.xp=0;s.hp=stats(s).max;note(s,'筑基成功，第一章完成。',-1,undefined,2)
+ if(s.rank===3)s.sand-=3
+ else s.sect.elixir=false
+ s.rank++;s.xp=0;s.hp=stats(s).max;note(s,s.rank===4?'筑基成功，第一章完成。':'丹成九转，晋入金丹初期。',-1,undefined,2)
 }
 export function encounter(s:State,id:number){
  s.wear=s.equip.slice()
  s.opening=s.guard
  s.hp=Math.min(s.hp,stats(s).max)
  s.foe=id;s.life=vitality[id];s.shield=s.wear[1]===4?15:0
+ if(id===4&&s.sect.escort){s.shield+=60;s.sect.escort=false}
  s.action='交战';s.left=2;s.round=s.swords=0
 }
 export type Strike={foe:number,move:string,hit:number,hurt:number,loot:string}
@@ -77,21 +87,26 @@ function round(s:State,emit?:(event:Strike)=>void){
  const id=s.foe,{atk,def,max}=stats(s)
  s.round++
  let move='灵风护体',hit=0
- if(id===3&&s.round===1&&s.opening)s.shield+=40
+ if(id>=3&&s.round===1&&s.opening)s.shield+=40
  else{
   const burst=s.rank>=2&&s.swords===6
   move=burst?'万剑归宗':s.rank?'御剑术':'普攻'
-  hit=Math.min(s.life,Math.max(1,Math.floor(atk*(burst?4:1)*(s.rank?110:100)/100)-[1,3,6,8][id]))
+  hit=Math.min(s.life,Math.max(1,Math.floor(atk*(burst?4:1)*(s.rank?110:100)/100)-[1,3,6,8,12,17][id]))
   s.life-=hit
   s.swords=burst||!s.rank?0:Math.min(6,s.swords+(s.wear[0]===3?3:2))
  }
- const dmg=s.life?Math.max(1,[7,10,13,26][id]-def):0
+ const special=id===5&&s.round%3===0?16:0
+ const dmg=s.life?Math.max(1,[7,10,13,26,33,45][id]+special-def):0
+ if(s.life&&id===4&&s.round%4===0)s.swords=Math.max(0,s.swords-1)
  s.hp=Math.max(0,s.hp-Math.max(0,dmg-s.shield));s.shield=Math.max(0,s.shield-dmg)
  s.report.unshift(enemies[id]+' · 第'+s.round+'回合 · '+(gear[s.wear[0]]||'徒手')+' · '+move+' 伤害 '+hit+' · 承伤 '+(before-s.hp)+' · 盾 '+s.shield+' · 剑 '+s.swords)
  s.report.length=Math.min(20,s.report.length)
  if(!s.life){
-  s.gold+=[2,3,5,30][id];s.kills++
-  if(id===3){s.won=true;s.bag[6]++;note(s,'击败赤焰狼，获得赤纹剑。')}
+  s.gold+=[2,3,5,30,45,75][id];s.kills++
+  if(id>=4){
+   const n=++s.sect.wins[id-4]
+   record(s,'击败'+enemies[id]+'，第 '+n+' 次通关'+zones[id-4]+'。',-1,id,1)
+  }else if(id===3){s.won=true;s.bag[6]++;note(s,'击败赤焰狼，获得赤纹剑。')}
   else{
    if(id===2){s.sand++;s.arts.ore++}
    s.seq=(id+1)%3
@@ -100,6 +115,7 @@ function round(s:State,emit?:(event:Strike)=>void){
   s.foe=-1;s.left=4;s.action='寻敌'
  }else if(s.hp*100<max*s.risk){
   if(id===3)s.fails++
+  if(id>=4)record(s,'挑战'+enemies[id]+'失利，撤回洞府。',-1,id)
   s.foe=-1;s.left=0;s.action='撤退'
  }else s.left=2
  if(emit){
@@ -139,13 +155,26 @@ function choose(s:State){
   if(s.loc!=='栖云居')return travel(s,'栖云居')
   s.action='疗伤';s.left=s.wear[2]===5?15:20;return
  }
- if(s.pick){
+ if(!s.pick&&s.sect.expedition>=0){
+  const id=s.sect.expedition
+  if(s.hp<max){
+   if(s.loc!=='栖云居')return travel(s,'栖云居')
+   s.action='疗伤';s.left=s.wear[2]===5?15:20;return
+  }
+  if(s.loc!==zones[id])return travel(s,zones[id])
+  s.sect.expedition=-1
+  return encounter(s,id+4)
+ }
+ const next=route(s,max,caps[s.rank])
+ if(s.pick||next===0){
+  s.pick=true
   if(s.loc!=='百草谷')return travel(s,'百草谷')
   s.action='采药';s.left=10;return
  }
- const auto=s.plan==='准备筑基'
+ const auto=next<0&&s.plan==='准备筑基'
  const boss=auto&&s.rank===3&&s.sand>=3&&!s.won&&s.fails<2
- const train=s.plan==='潜心修炼'||(auto&&(!s.rank||(s.rank<3&&s.sand>=3)))
+ const study=s.rank>=4&&s.rank<7&&s.xp<caps[s.rank]&&s.sect.contract!==0&&s.sect.contract!==2
+ const train=next===2||(next<0&&s.plan==='潜心修炼')||(auto&&(!s.rank||(s.rank<3&&s.sand>=3)||study))
  const to=train?'栖云居':'青云山'
  if(to!==s.loc)return travel(s,to)
  if(train)s.action='打坐'
@@ -168,9 +197,10 @@ export function step(s:State,emit?:(event:Strike)=>void){
  }
  world(s)
  progressWorld(s)
+ daily(s)
  tend(s,stats(s).max,caps[s.rank])
- if(s.rank<4)s.xp=Math.min(caps[s.rank],s.xp+gain)
- if(s.rank<3&&s.xp>=caps[s.rank]){
+ if(s.rank<7)s.xp=Math.min(caps[s.rank],s.xp+gain)
+ if((s.rank<3||s.rank===4||s.rank===5)&&s.xp>=caps[s.rank]){
   s.rank++;s.xp=0;s.hp=stats(s).max;note(s,'晋入'+ranks[s.rank],-1,undefined,2)
  }
 }

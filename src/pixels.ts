@@ -5,7 +5,7 @@ const ink: Record<string,string> = {
 }
 export type Pose='sit'|'idle'|'run'|'cast'|'pick'|'brace'|'recoil'
 
-export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'herb'|'shadow',i=0,robe=-1){
+export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'herb'|'shadow'|'stag'|'lava',i=0,robe=-1){
  const tile=document.createElement('canvas')
  tile.width=64;tile.height=64
  const c=tile.getContext('2d')!
@@ -35,8 +35,25 @@ export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'her
   if(name==='boss')for(let a=0;a<4;a++)stamp(-13+a*5,-17+(a%2?wave:-wave),['...r','..rr','..or.r','.roorr','royyo','oyyo','yoo'])
  }else if(name==='mouse'){
   stamp(-16,-13,['...........kkkk','..........kppppk','......kkkkkpgppk','....kkgbbbbbbbkk','...kgbbbbbbbbggk','...kbbbbbbbbkwbgk','..kbbbbbbbbbkbbggk','p.kbbbbbbbbbggggggp','ppkbbbgkbbbbggkkkk','..kkbbbkggggkk','....kkppkkkpp'])
- }else if(name==='rock'){
+ }else if(name==='stag'){
+  stamp(-13,-32,[
+   '...............m......w','..............wm...m..m..m','...........m..mw..m..mw.m',
+   '...........wm..wwmw..wwm','............wm..wm...mw..m','.............mwwwm..mwmwm',
+   '.................wm.mw','.............gg...wmw..g','..............wggggggggw',
+   '...............kwmmmwwk','...............kwwwwwwk','..............ktwwgwwkkk',
+   '..............ktwgwkwwwkk','.............ktwgmggwwwwk','.............kgwmwggkkkk',
+   'kwk.........kgmwwygk','kgwkkkkkkkkkgmwwgyk','.kwwwwwwwwwwwwmgyk',
+   '..kgwmgwwmgwwwgyk','..kgmwggwggwwwwgk','..ktggggggggwwgk',
+   '..ktggttttttggk','..kgwkk...kkwgk','..kwkkk....kgwk','..kgkkk....kwgk',
+   '.kgk.kgk...kgkgk','.kwk.kwk...kwkwk','.kgk.kgk...kgkgk','.ktk.ktk...ktktk',
+   '.kmk.kmk...kmkmk','.kkk.kkk...kkkkk','.kkk.kkk...kkkkk'])
+ }else if(name==='rock'||name==='lava'){
+  if(name==='lava'){
+   for(const side of [-1,1])stamp(side*10-5,-21+wave,['..r...r','..or.rr','.koyyrok','kbbbyrbnk','knnoyrbnk','knnbornnk','kgnnonnnk','krggobnnk','korbbrrnk','kyorrornk','kbboyornk','knbbrnnnk','.kkkkkkk'])
+   stamp(-9,-28,['.o.............o','.yr....o......ry','.kyo..oyo...oyk','..koyyyyyyyyok','..kbbboorbbbnk','..knnooyonnnnk'])
+  }
   stamp(-10,-23,['....kkkkkkkkkk','...kgggggggbbbk','..kgbbbbbbbbbnk','..kbnkkkkkkknnk','..kbkyykkkyyknk','..knkkkkkkkkknk','...knnggggnnnk','..kkbbbbbbbbbbkk','kkggkkggggggkkggkk','kgbbnkbbbbbbkgbbnk','kbbbnknbyybknbbbnk','knnnnknbyybknnnnnk','kgggbknnbbnkkgggbk','kbbbnkggggggkbbbnk','knnnnkbbbbbnknnnnk','.kkkkknnnnnnkkkkk','....kbbkkkbbbk','...kbbbk.kbbbk','..kgggbk.kgggbk','..kbbbnk.kbbbnk','..knnnnk.knnnnk','..kkkkkk.kkkkkk'])
+  if(name==='lava')stamp(-6,-16,['.....o','....oyo','...oywyo','..royyyo','...royo','....ro','..orr....ro','.yo.......or'])
  }else{
   const seated=name==='sit'||name==='pick',run=name==='run'
   const y=seated?7+wave:run?-Math.abs(wave):name==='brace'?1:name==='recoil'?2:0

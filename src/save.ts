@@ -1,5 +1,6 @@
 import {fresh, type State} from './engine'
 import {workshop,validateArts} from './arts'
+import {sectState,validSect} from './sect'
 import {createWorld,record,realms,threshold} from './world'
 export function check(raw:unknown):State{
  const source=raw as State
@@ -9,13 +10,15 @@ export function check(raw:unknown):State{
  const legacy=!('realm' in source)
  if(!('arts' in source))s.arts=workshop()
  if(!validateArts(s.arts))fail()
+ if(!('sect' in source))s.sect=sectState()
+ if(!validSect(s.sect))fail()
  if(legacy)s.realm=createWorld(s.anchor-s.t*1000,s.t)
  for(const [key,v] of Object.entries(fresh())){
   const x=s[key as keyof State]
   if(typeof x!==typeof v||Array.isArray(x)!==Array.isArray(v))fail()
   if(typeof x==='number'&&(!Number.isSafeInteger(x)||x<(key==='foe'?-1:0)))fail()
  }
- if(!s.anchor||s.rank>4||s.stage>4||s.foe>3||s.seq>2||![15,30].includes(s.risk)||s.bag.length!==7||
+ if(!s.anchor||s.rank>7||s.stage>4||s.foe>5||s.seq>2||![15,30].includes(s.risk)||s.bag.length!==7||
  s.bag.some(n=>!Number.isSafeInteger(n)||n<0)||
  [s.wear,s.equip].some(a=>a.length!==3||a.some((n,i)=>![-1,i,i+3,i===0?6:-1].includes(n)))||
  !s.events.length||s.events.some(e=>!Number.isSafeInteger(e.t)||typeof e.msg!=='string')||
@@ -36,7 +39,7 @@ export function check(raw:unknown):State{
  !valid(p.xp,0,threshold(p))||!valid(p.favor,0,100)||!Array.isArray(p.bonds)||p.bonds.length!==4||
  p.bonds.some(n=>!valid(n,0,100)))||!Array.isArray(w.history)||!w.history.length||w.history.length>400||
  w.history.some((e,i)=>!e||!valid(e.id,i?w.history[i-1].id+1:1,w.serial)||!valid(e.t,0,s.t)||
- !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,3)||!valid(e.place,-1,3)||
+ !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,3)||!valid(e.place,-1,5)||
  !valid(e.from,0,e.id-1)||typeof e.msg!=='string'))fail()
  return s
 }

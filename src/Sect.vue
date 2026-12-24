@@ -1,0 +1,139 @@
+<script setup lang="ts">
+import {ref} from 'vue'
+import {caps,enemies,stats,planLabel,type State} from './engine'
+import {names} from './world'
+import {titles,zones,orders,requirements,rewards,goods,letters,owned,price,trade,join,accept,progress,turnIn,redeem,unlocked,raid,reply,triggers,trips,route,type Route} from './sect'
+const props=defineProps<{s:State}>()
+const emit=defineEmits<{edit:[fn:(s:State)=>void],leave:[]}>()
+const page=ref(0)
+const tabs=['山门','坊市','秘境','飞书','行程']
+function challenge(i:number){
+ emit('edit',s=>{if(raid(s,i))emit('leave')})
+}
+function answer(i:number,yes:boolean){
+ emit('edit',s=>{
+  reply(s,i,yes)
+  if(i===3&&yes&&s.sect.escort)emit('leave')
+ })
+}
+function rule(i:number,key:'when'|'act'|'limit',e:Event){
+ const v=Number((e.target as HTMLInputElement).value)
+ emit('edit',s=>{
+  const r=s.sect.routes[i]
+  r[key]=Math.min(key==='limit'&&[3,4].includes(r.when)?100:999,Math.max(0,Math.floor(v)||0))
+  if(key==='when')r.limit=[0,3,3,50,90,0][v]
+ })
+}
+function shift(i:number,offset:number){
+ emit('edit',s=>{
+  const list=s.sect.routes
+  const [r]=list.splice(i,1)
+  if(offset)list.splice(i+offset,0,r)
+ })
+}
+function add(s:State){
+ if(s.sect.routes.length<8)s.sect.routes.push({when:5,limit:0,act:2,on:false} as Route)
+}
+</script>
+<template>
+<div class="sect">
+ <div class="banner" :class="{short:page!==0}">
+  <div><strong>青云宗</strong>　{{titles[s.sect.title]}}　·　贡献 {{s.sect.credit}}</div>
+ </div>
+ <div class="tabs"><button v-for="(t,i) in tabs" :class="{on:page===i}" @click="page=i">{{t}}<sup v-if="i===3&&s.sect.letters.includes(1)">●</sup></button></div>
+ <section v-if="page===0">
+  <article>
+   <h2>弟子名册</h2>
+   <template v-if="!s.sect.title">
+    <p>修至炼气即可入门。完成悬赏积累贡献，晋升内门后可兑换结金丹。</p>
+    <button class="on" :disabled="!s.rank" @click="emit('edit',join)">{{s.rank?'拜入外门 · 领 20 灵石':'炼气后开放'}}</button>
+   </template>
+   <template v-else>
+    <p>洛尘 · {{titles[s.sect.title]}}　已完成 {{s.sect.completed}} 份悬赏</p>
+    <progress :value="s.sect.merit" max="100"/>
+    <p>累计贡献 {{s.sect.merit}}　40 入内门 · 100 晋亲传</p>
+   </template>
+   <h2>结丹之路</h2>
+   <p>筑基圆满后，修满 9600 修为、通关两处秘境、备齐结金丹，即可在历练页结丹。</p>
+   <button :disabled="s.sect.title<2||s.sect.credit<40||s.sect.elixir||s.rank>=7" @click="emit('edit',redeem)">{{s.rank>=7?'金丹已成':s.sect.elixir?'已领结金丹':'兑换结金丹 · 40 贡献'}}</button>
+   <button @click="page=2">前往秘境</button>
+  </article>
+  <article>
+   <h2>悬赏榜</h2>
+   <small>一次接一单，交付另得 15 灵石。物资任务在交付时扣料。</small>
+   <div v-for="(o,i) in orders" class="line">
+    <b>{{o}}</b> · {{rewards[i]}} 贡献
+    <p>{{['接单后击败 8 只妖兽','交付 6 份灵草','交付 3 块玄铁'][i]}}</p>
+    <template v-if="s.sect.contract===i">
+     <button class="on" :disabled="progress(s)<requirements[i]" @click="emit('edit',turnIn)">交付 {{Math.min(progress(s),requirements[i])}} / {{requirements[i]}}</button>
+     <button @click="emit('edit',g=>g.sect.contract=-1)">放弃</button>
+    </template>
+    <button v-else :disabled="!s.sect.title||s.sect.contract>=0" @click="emit('edit',g=>accept(g,i))">接取</button>
+   </div>
+  </article>
+ </section>
+ <article v-else-if="page===1">
+  <h2>清河坊市</h2>
+  <p>库存少时涨价。每个游戏日补货、消耗各一类，距下次更新 {{60-s.t%60}} 秒。商行余款 {{s.sect.cash}} 灵石。</p>
+  <div class="line market" v-for="(item,i) in goods">
+   <b>{{item}}　持有 {{owned(s)[i]}} · 在售 {{s.sect.stock[i]}}</b>
+   <div><button :disabled="!s.sect.stock[i]||s.gold<price(s,i).buy" @click="emit('edit',g=>trade(g,i,true))">买入 1 · {{price(s,i).buy}}</button>
+   <button :disabled="!owned(s)[i]||s.sect.stock[i]>=40||s.sect.cash<price(s,i).sell" @click="emit('edit',g=>trade(g,i,false))">卖出 1 · {{price(s,i).sell}}</button></div>
+  </div>
+ </article>
+ <section v-else-if="page===2">
+  <article v-for="(z,i) in zones">
+   <div class="zone" :class="{fire:i===1}"></div>
+   <h2>{{z}} · {{enemies[i+4]}}</h2>
+   <p>{{i?'每三回合重击，额外造成 16 伤害。':'每四回合打散一柄飞剑。'}}</p>
+   <p>{{i?'筑基中期且已通关寒月峡':'筑基初期开放'}} · 胜利得 {{i?75:45}} 灵石</p>
+   <button class="on" :disabled="!unlocked(s,i)||s.sect.expedition>=0||s.foe>=4" @click="challenge(i)">挑战一次</button>
+   已胜 {{s.sect.wins[i]}} 次
+   <p>当前行动结束后出发，受伤先疗伤。可在人物页试剑。</p>
+  </article>
+ </section>
+ <article v-else-if="page===3">
+  <h2>飞书 · {{s.sect.letters.filter(n=>n===1).length}} 封待回复</h2>
+  <p v-if="!s.sect.letters.some(Boolean)">尚无来信。炼气后，收获灵草、攒够玄铁或突破筑基都可能引来同门飞书。</p>
+  <template v-for="(l,i) in letters">
+   <div v-if="s.sect.letters[i]" class="line">
+    <b>{{names[l.who]}} · {{l.title}}</b><p>{{l.text}}</p>
+    <template v-if="s.sect.letters[i]===1">
+     <button class="on" :disabled="i===1?s.arts.grass<4:i===2?s.arts.ore<2:i===3&&(s.foe>=4||s.sect.expedition>=0)" @click="answer(i,true)">应允</button>
+     <button @click="answer(i,false)">婉拒</button>
+    </template>
+    <small v-else>{{s.sect.letters[i]===2?'已应允':'已婉拒'}}</small>
+   </div>
+  </template>
+ </article>
+ <article v-else>
+  <h2>自动行程</h2>
+  <p>行动结束时从上到下匹配第一条可用规则。疗伤、已安排的采药和秘境优先。未匹配时恢复「{{planLabel(s)}}」。</p>
+  <button class="on" @click="emit('edit',g=>g.sect.enabled=!g.sect.enabled)">{{s.sect.enabled?'暂停行程':'开启行程'}}</button>
+  <button :disabled="s.sect.routes.length>=8" @click="emit('edit',add)">新增规则</button>
+  <p>当前匹配 · {{trips[route(s,stats(s).max,caps[s.rank])]||'默认计划'}}</p>
+  <div class="line route" v-for="(r,i) in s.sect.routes">
+   <button :class="{on:r.on}" @click="emit('edit',g=>g.sect.routes[i].on=!r.on)">{{i+1}} · {{r.on?'开':'关'}}</button>
+   <select :aria-label="'条件'+i" :value="r.when" @change="rule(i,'when',$event)"><option v-for="(t,k) in triggers" :value="k">{{t}}</option></select>
+   <input type="number" min="0" :aria-label="'阈值'+i" :disabled="!r.when||r.when===5" :value="r.limit" @change="rule(i,'limit',$event)">
+   <select :aria-label="'行动'+i" :value="r.act" @change="rule(i,'act',$event)"><option v-for="(t,k) in trips" :value="k">{{t}}</option></select>
+   <div><button :disabled="!i" @click="shift(i,-1)">↑</button><button :disabled="i===s.sect.routes.length-1" @click="shift(i,1)">↓</button><button @click="shift(i,0)">删除</button></div>
+  </div>
+ </article>
+</div>
+</template>
+<style scoped>
+.banner,.zone{aspect-ratio:3.1;background:url('../assets/scene/sect.png') center top / 100% 302%;position:relative}
+.banner>div{position:absolute;bottom:7%;left:4%;padding:6px 14px;border-left:3px solid #e4bd6b;background:#112f32ed;color:#fff6d7}
+strong{font-size:1.35em;letter-spacing:.15em}
+.short{aspect-ratio:6;background-size:100% auto;background-position:center 10%}
+.zone{background-position:center 50%}.fire{background-position:center bottom}
+.tabs,.market,.route{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
+.tabs{padding:6px 2%;border-bottom:1px solid #c5aa7d}
+.tabs button{flex:1;padding:4px;margin:0}
+sup{color:#be5235}
+.line{padding:14px 0;border-bottom:1px dashed #c4aa7e}
+select,input{font:inherit;min-height:44px;color:inherit;background:#fff7e3;border:1px solid #b59861;border-radius:4px;min-width:0}
+input{width:65px}.route button{min-width:44px}
+@media(max-width:740px){.short{aspect-ratio:4}.tabs{gap:3px}.tabs button{font-size:14px}.route{display:grid;grid-template-columns:65px 1fr 58px}.route select:last-of-type{width:110px}.route div{grid-column:2/4;justify-self:end}input{width:100%}}
+</style>
