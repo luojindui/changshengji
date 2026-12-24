@@ -1,0 +1,137 @@
+<script setup lang="ts">
+import {computed,ref} from 'vue'
+import {date,npc,type State} from './engine'
+import {names,places,traits,roots,kinds,jobs,goals,realms,threshold,needed,location,type RecordEntry} from './world'
+const props=defineProps<{s:State,start:number}>()
+const emit=defineEmits<{give:[id:number],pick:[],plan:[goal:string]}>()
+const mode=ref(props.start<0?0:1),person=ref(Math.max(0,props.start)),place=ref(3)
+const filter=ref(-2),type=ref(-1),amount=ref(10),focus=ref(0)
+const positions=[[22,28],[78,26],[20,72],[74,74]]
+const people=computed(()=>props.s.realm.people)
+const selected=computed(()=>people.value[person.value])
+const here=(id:number)=>location(props.s,id)
+const at=(i:number)=>[0,1,2,3].filter(id=>here(id)===i)
+const stage=(id:number)=>id?realms[people.value[id].level]:props.s.stage===4?'金丹初期':'筑基圆满'
+const purpose=(id:number)=>id?jobs[people.value[id].job]:npc[props.s.stage]
+function remaining(n:number){
+ const secs=Math.max(0,n-props.s.t)
+ return secs<60?secs+' 秒':Math.floor(secs/60)+' 分 '+secs%60+' 秒'
+}
+const until=computed(()=>person.value?selected.value.end:props.s.stage===1?props.s.regen:props.s.stage===4?0:props.s.due)
+const canGive=computed(()=>person.value?selected.value.level<realms.length-1&&selected.value.grass<needed(selected.value)&&selected.value.favor<100:props.s.stage<2)
+function give(){
+ if(canGive.value&&props.s.herb&&confirm('将一株百年灵芝赠给'+names[person.value]+'？此操作会消耗药材。'))emit('give',person.value)
+}
+function show(id:number){person.value=id;mode.value=1}
+function log(id=-2){filter.value=id;type.value=-1;focus.value=0;amount.value=10;mode.value=2}
+function belongs(e:RecordEntry,id:number){return id===-2||e.person===id||(id>=0&&e.other===id)}
+const entries=computed(()=>props.s.realm.history.filter(e=>belongs(e,filter.value)&&(type.value<0||e.kind===type.value)).reverse())
+const prior=(e:RecordEntry)=>props.s.realm.history.find(x=>x.id===e.from)
+const chain=computed(()=>{
+ const list:RecordEntry[]=[]
+ let e=props.s.realm.history.find(x=>x.id===focus.value)
+ while(e){list.push(e);e=prior(e)}
+ return list
+})
+const latest=computed(()=>props.s.realm.history.filter(e=>belongs(e,person.value)).slice(-3).reverse())
+const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2)*100+'%'})
+</script>
+<template>
+<div class="world">
+ <div class="top">
+  <button v-for="(m,i) in ['九州舆图','人物志','编年史']" :class="{on:mode===i}" @click="i===2?log():mode=i">{{m}}</button>
+ </div>
+ <section v-if="mode===0" class="atlas">
+  <div class="map">
+   <button v-for="(pos,i) in positions" :style="{left:pos[0]+'%',top:pos[1]+'%'}" :aria-pressed="place===i" @click="place=i">
+    {{places[i]}} <b>{{at(i).length}}</b>
+   </button>
+   <small>数字为此地修士人数，含在途</small>
+  </div>
+  <article>
+   <h2>{{places[place]}}</h2>
+   <p>{{['青云宗弟子在此闭关，静候破境。','石傀携有灵砂，山巅常有赤焰狼出没。','竹林深处，静修时每秒积累两点修为。','赤芝与月露草各有生长周期。'][place]}}</p>
+   <template v-if="place===3">
+    <p>灵芝 · {{s.regen?remaining(s.regen)+' 后成熟':'可采'}}　持有 {{s.herb}} 株<br>月露草 · {{s.realm.harvest?remaining(s.realm.harvest)+' 后成熟':'可采'}}（修士共用）</p>
+    <button class="on" :disabled="s.pick||!!s.regen" @click="emit('pick')">{{s.pick?'已安排采药':'前往采药 · 约 20 秒'}}</button>
+   </template>
+   <template v-if="place===1||place===2">
+    <button class="on" @click="emit('plan',place===1?'持续历练':'潜心修炼')">{{place===1?'切换为持续历练':'切换为潜心修炼'}}</button>
+    <p>当前计划 · {{s.plan}}</p>
+   </template>
+   <h2>修士行踪</h2>
+   <button class="row" v-for="id in at(place)" @click="show(id)"><i :style="portrait(id)"/>{{names[id]}}<span>{{purpose(id)}} ›</span></button>
+   <p v-if="!at(place).length">暂无修士在此。</p>
+  </article>
+ </section>
+ <section v-else-if="mode===1">
+  <article>
+   <div class="roster">
+    <button v-for="(name,i) in names" :aria-pressed="person===i" @click="show(i)"><i :style="portrait(i)"/>{{name}}</button>
+   </div>
+   <div class="bio"><i :style="portrait(person)"/><div><h2>{{names[person]}}</h2>{{stage(person)}} · {{person?roots[selected.root]:'水木'}}灵根<br>{{person?traits[selected.trait]:'谨慎重情'}} · 交情 {{person?selected.favor:s.gift?55:40}}</div></div>
+   <p>志向　{{person?goals[selected.goal]:s.stage===4?'巩固金丹':'结丹问道'}}</p>
+   <p>{{places[here(person)]}} · {{purpose(person)}}　{{until?remaining(until):''}}</p>
+   <template v-if="person">
+    <p>修为 {{selected.xp}} / {{threshold(selected)}}　药材 {{selected.grass}} / {{needed(selected)}}</p>
+    <progress :value="selected.xp" :max="threshold(selected)"/>
+    <p>{{selected.level===realms.length-1?'已至本章境界上限。':selected.job===3?'药材与修为齐备，正在冲关。':selected.grass<needed(selected)?'尚缺药材，可赠灵芝补足。':'药材已齐，积满修为后闭关。'}}</p>
+   </template>
+   <p v-else>{{['正赶往药谷，想为结金丹采一株灵芝。','灵芝已被采走，等下一株成熟再出发。','药材齐备，正在准备结金丹。','已炼成结金丹，闭关冲击金丹。','金丹已成，留在宗门巩固修为。'][s.stage]}}</p>
+   <p v-if="selected.thanksDue">已记下赠药之情，突破后将寄来 12 灵石。</p>
+   <button v-if="canGive" :disabled="!s.herb" @click="give">赠予一株灵芝 · 持有 {{s.herb}}</button>
+   <button @click="place=here(person);mode=0">地图定位</button>
+  </article>
+  <article>
+   <h2>师友往来</h2>
+   <button class="row" v-for="j in [0,1,2,3].filter(i=>i!==person)" @click="show(j)">
+    <i :style="portrait(j)"/>{{names[j]}}<span>{{!person&&j===2?'师父':person===2&&!j?'弟子':selected.bonds[j]>=50?'挚友 '+selected.bonds[j]:selected.bonds[j]?'切磋之交 '+selected.bonds[j]:'同门'}} ›</span>
+   </button>
+   <h2>近况</h2>
+   <p v-for="e in latest"><small>{{date(e.t)}}</small><br>{{e.msg}}</p>
+   <p v-if="!latest.length">尚未留下行迹。</p>
+   <button @click="log(person)">查看生平 →</button>
+  </article>
+ </section>
+ <article v-else class="history">
+  <template v-if="!chain.length">
+   <select v-model="filter" aria-label="人物筛选"><option :value="-2">全部人物</option><option :value="-1">洛尘</option><option v-for="(name,i) in names" :value="i">{{name}}</option></select>
+   <select v-model="type" aria-label="事件筛选"><option :value="-1">全部事件</option><option v-for="(name,i) in kinds" :value="i">{{name}}</option></select>
+  </template>
+  <button v-else @click="focus=0">← 返回列表 · 此前行迹</button>
+  <p v-if="!entries.length">尚无符合条件的记录。</p>
+  <div class="event" v-for="e in chain.length?chain:entries.slice(0,amount)" :key="e.id">
+   <div><small>{{date(e.t)}} · {{places[e.place]||'旧闻'}} · {{kinds[e.kind]}}</small><br>{{e.msg}}</div>
+   <button v-if="e.person>=0" @click="show(e.person)">人物志</button>
+   <button v-if="!chain.length&&prior(e)" @click="focus=e.id">追溯</button>
+  </div>
+  <button v-if="!chain.length&&entries.length>amount" @click="amount+=10">更早的记录</button>
+ </article>
+</div>
+</template>
+<style scoped>
+.top{text-align:center;padding:10px 0;border-bottom:1px solid #b69869}
+.top button{min-width:26%}
+.atlas{grid-template-columns:1.65fr 1fr}
+.map{position:relative;background:url('../assets/world/map.png') center / 100% 100%;aspect-ratio:1.5;align-self:center}
+.map button{position:absolute;transform:translate(-50%,-50%);background:#fff8e5f5;color:#283f38;border:2px solid #b5945c;box-shadow:0 3px 10px #142c3960;white-space:nowrap;border-radius:20px}
+.map button[aria-pressed=true]{background:#155b54;color:#fff9dd;border-color:#ffde88}
+.map b{color:white;background:#9e4130;border-radius:50%;display:inline-block;min-width:1.5em}
+.map small{position:absolute;bottom:0;right:0;background:#fff9e2e0;padding:1px 6px}
+i{display:block;border:1px solid #b79965;border-radius:50%;width:38px;aspect-ratio:1;background:url('../assets/world/faces.png') 0 0 / 200% 200%}
+.row,.bio,.roster,.event{display:flex;align-items:center;gap:10px}
+.row{width:100%;padding:6px 8px}
+.row span{margin-left:auto;font-size:14px}
+.roster{gap:3px}
+.roster button{flex:1;margin:0;padding:4px 0;border-color:transparent;font-size:14px}
+.roster button[aria-pressed=true]{border-color:#ae8745;background:#d8e4cf;color:#194843}
+.roster i{margin:0 auto;width:42px}
+.bio{gap:18px;margin:18px 0}
+.bio i{width:30%;border-radius:8px}
+.bio h2{margin:0 0 6px}
+.history{max-width:820px;margin:auto}
+select{font:inherit;color:inherit;min-height:44px;background:#fff6df;border:1px solid #b79965;padding:0 12px;margin:2px}
+.event{border-left:2px solid #b79965;padding:12px;flex-wrap:wrap;margin-left:6px;border-bottom:1px dashed #b7996580}
+.event div{flex:1;min-width:min(100%,240px)}
+@media(max-width:800px){.atlas{display:block}.map button{font-size:14px;padding:4px 9px}.map small{font-size:11px}.row{margin:3px 0}}
+</style>

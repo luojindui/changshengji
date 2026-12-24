@@ -1,3 +1,4 @@
+import {createWorld,record,progressWorld,places} from './world'
 export const ranks=['凡人','炼气初期','炼气中期','炼气圆满','筑基初期']
 export const caps=[120,300,480,900,900]
 export const enemies=['山鼠','青狼','石傀','赤焰狼']
@@ -6,11 +7,14 @@ export const gear=['木剑','布衣','玉佩','流光剑','云纹衣','回春佩
 export const effects=['攻 +2','防 +2','气血 +20','攻 +2 · 多一剑','防 +2 · 盾 +15','气血 +20 · 疗伤快 5 秒','攻 +5']
 export const npc=['前往百草谷','等待灵芝再生','准备炼丹','闭关凝丹','金丹初期']
 export function fresh(anchor=Date.now()){
- return {version:1,anchor,t:0,seed:1234,rank:0,xp:0,hp:100,gold:0,sand:0,herb:0,
+ const realm=createWorld(anchor,0)
+ const first='林晚舟动身前往百草谷，寻找百年灵芝。'
+ realm.history.push({t:0,msg:first,id:++realm.serial,person:0,other:-1,place:3,kind:0,from:0})
+ return {version:1,realm,anchor,t:0,seed:1234,rank:0,xp:0,hp:100,gold:0,sand:0,herb:0,
  bag:gear.map(()=>0),equip:[-1,-1,-1],wear:[-1,-1,-1],guard:true,opening:true,plan:'准备筑基',risk:30,
  loc:'栖云居',dest:'',action:'打坐',left:0,pick:false,won:false,fails:0,seq:0,
  foe:-1,life:0,round:0,shield:0,swords:0,report:[] as string[],kills:0,
- stage:0,due:100,regen:0,gift:false,events:[{t:0,msg:'林晚舟动身前往百草谷，寻找百年灵芝。'}]}
+ stage:0,due:100,regen:0,gift:false,events:[{t:0,msg:first}]}
 }
 export type State=ReturnType<typeof fresh>
 export function date(t:number){
@@ -23,7 +27,10 @@ export function stats(s:State){
  atk:[12,16,20,24,32][s.rank]+(a<0?0:a===6?5:2),
  def:[3,5,7,9,12][s.rank]+(b<0?0:2)}
 }
-function note(s:State,msg:string){s.events.push({t:s.t,msg})}
+function note(s:State,msg:string,person=-1,place=places.indexOf(s.loc),kind=0){
+ s.events.push({t:s.t,msg})
+ record(s,msg,person,place,kind)
+}
 function rand(s:State){
  s.seed=(Math.imul(1664525,s.seed)+1013904223)>>>0
  return s.seed/4294967296
@@ -31,7 +38,7 @@ function rand(s:State){
 function prepare(s:State){s.stage=2;s.due=s.t+5400}
 export function gift(s:State){
  if(!s.herb||s.stage>=2)return
- s.herb--;s.gift=true;prepare(s);note(s,'赠药林晚舟，交情 +15。她开始准备炼丹。')
+ s.herb--;s.gift=true;prepare(s);note(s,'赠药林晚舟，交情 +15。她开始准备炼丹。',0,3,3)
 }
 function world(s:State){
  if(s.regen===s.t){
@@ -40,19 +47,19 @@ function world(s:State){
  }
  if(s.t!==s.due)return
  if(s.stage===0){
-  if(s.regen){s.stage=1;note(s,'林晚舟到谷时灵芝已被采走，只得改期。')}
-  else {s.regen=s.t+1800;prepare(s);note(s,'林晚舟采得灵芝，回宗备丹。')}
+  if(s.regen){s.stage=1;note(s,'林晚舟到谷时灵芝已被采走，只得改期。',0,3)}
+  else {s.regen=s.t+1800;prepare(s);note(s,'林晚舟采得灵芝，回宗备丹。',0,3,1)}
  }else if(s.stage===2){
-  s.stage=3;s.due+=5400;note(s,'林晚舟炼成结金丹，开始闭关。')
+  s.stage=3;s.due+=5400;note(s,'林晚舟炼成结金丹，开始闭关。',0,0,1)
  }else if(s.stage===3){
-  s.stage=4;note(s,'林晚舟突破金丹！')
-  if(s.gift)note(s,'林晚舟来信「若无当日赠药，怎有今日丹成。多谢道友！」')
+  s.stage=4;note(s,'林晚舟突破金丹！',0,0,2)
+  if(s.gift)note(s,'林晚舟来信「若无当日赠药，怎有今日丹成。多谢道友！」',0,0,3)
  }
 }
 export function ready(s:State){return s.rank===3&&s.xp===900&&s.sand>=3&&s.won}
 export function rise(s:State){
  if(!ready(s))return
- s.sand-=3;s.rank++;s.xp=0;s.hp=stats(s).max;note(s,'筑基成功，第一章完成。')
+ s.sand-=3;s.rank++;s.xp=0;s.hp=stats(s).max;note(s,'筑基成功，第一章完成。',-1,undefined,2)
 }
 export function encounter(s:State,id:number){
  s.wear=s.equip.slice()
@@ -156,9 +163,10 @@ export function step(s:State,emit?:(event:Strike)=>void){
   }
  }
  world(s)
+ progressWorld(s)
  if(s.rank<4)s.xp=Math.min(caps[s.rank],s.xp+gain)
  if(s.rank<3&&s.xp>=caps[s.rank]){
-  s.rank++;s.xp=0;s.hp=stats(s).max;note(s,'晋入'+ranks[s.rank])
+  s.rank++;s.xp=0;s.hp=stats(s).max;note(s,'晋入'+ranks[s.rank],-1,undefined,2)
  }
 }
 export function advance(s:State,now:number,emit?:(event:Strike)=>void){

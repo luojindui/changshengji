@@ -1,9 +1,12 @@
 import {fresh, type State} from './engine'
+import {createWorld,record,realms,threshold} from './world'
 export function check(raw:unknown):State{
  const source=raw as State
  if(!source||source.version!==1)throw Error('不支持的存档版本')
  const s={guard:true,opening:true,...raw as Partial<State>} as State
  const fail=()=>{throw Error('存档损坏或版本不支持')}
+ const legacy=!('realm' in source)
+ if(legacy)s.realm=createWorld(s.anchor-s.t*1000,s.t)
  for(const [key,v] of Object.entries(fresh())){
   const x=s[key as keyof State]
   if(typeof x!==typeof v||Array.isArray(x)!==Array.isArray(v))fail()
@@ -14,6 +17,24 @@ export function check(raw:unknown):State{
  [s.wear,s.equip].some(a=>a.length!==3||a.some((n,i)=>![-1,i,i+3,i===0?6:-1].includes(n)))||
  !s.events.length||s.events.some(e=>!Number.isSafeInteger(e.t)||typeof e.msg!=='string')||
  s.report.some(m=>typeof m!=='string'))fail()
+ if(legacy){
+  for(const e of s.events){
+   const lin=/林晚舟|结金丹/.test(e.msg)
+   const entry=record(s,e.msg,lin?0:-1,lin?(/金丹/.test(e.msg)?0:3):-1,/突破|晋入/.test(e.msg)?2:0)
+   entry.t=e.t
+  }
+ }
+ const w=s.realm
+ const valid=(x:number,lo:number,hi=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=lo&&x<=hi
+ if(!w||!valid(w.serial,1)||!valid(w.harvest,0)||(w.harvest&&w.harvest<=s.t)||
+ !Array.isArray(w.people)||w.people.length!==4||w.people.some((p,i)=>!p||
+ typeof p.thanksDue!=='boolean'||!valid(p.root,0,4)||!valid(p.trait,0,2)||!valid(p.goal,0,2)||!valid(p.level,0,realms.length-1)||
+ !valid(p.job,0,3)||!valid(p.end,i?s.t+1:0)||!valid(p.count,0)||!valid(p.grass,0,2)||
+ !valid(p.xp,0,threshold(p))||!valid(p.favor,0,100)||!Array.isArray(p.bonds)||p.bonds.length!==4||
+ p.bonds.some(n=>!valid(n,0,100)))||!Array.isArray(w.history)||!w.history.length||w.history.length>400||
+ w.history.some((e,i)=>!e||!valid(e.id,i?w.history[i-1].id+1:1,w.serial)||!valid(e.t,0,s.t)||
+ !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,3)||!valid(e.place,-1,3)||
+ !valid(e.from,0,e.id-1)||typeof e.msg!=='string'))fail()
  return s
 }
 export async function openSave(){
