@@ -5,7 +5,7 @@ import Relic from './Relic.vue'
 import type {Arts} from './arts'
 import type {Profile} from './journey'
 const props=defineProps<{
- profile:Profile,gold:number,herb:number,equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
+ drop:number,opponent:number,profile:Profile,gold:number,herb:number,equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
  risk:number,rank:number,sand:number,arts:Arts
 }>()
 const emit=defineEmits<{apply:[items:number[],guard:boolean]}>()
@@ -21,10 +21,11 @@ function inspectItem(id:number){
  inspect.value=id
  if(id<7){slot.value=id%3;draft.value[slot.value]=id}
 }
-const slot=ref(0),target=ref(3),practice=ref(true)
+const slot=ref(0),target=ref(props.opponent),practice=ref(false)
 const slots=['佩剑','道袍','玉佩']
 const colors=['#946341','#557686','#48836a','#127a81','#525f97','#428044','#ad432f']
 const ids=computed(()=>gear.map((_,i)=>i).filter(i=>i%3===slot.value))
+if(props.drop>=0)inspectItem(props.drop)
 const missing=computed(()=>draft.value.filter(i=>i>=0&&!props.bag[i]).map(i=>gear[i]))
 const changed=computed(()=>draft.value.some((id,i)=>id!==props.equip[i])||guard.value!==props.guard)
 const pending=computed(()=>props.wear.some((id,i)=>id!==props.equip[i])||props.opening!==props.guard)
@@ -65,12 +66,12 @@ function reset(){draft.value=[...props.equip];guard.value=props.guard}
   <small>当前穿戴　{{wear.map(i=>gear[i]||'空').join(' / ')}}</small>
  </article>
  <article>
-  <h2 ref="pouch">行囊 · {{inventory.filter(Boolean).length}} 种</h2>
+  <h2 ref="pouch">行囊 · 持有 {{inventory.filter(Boolean).length}} 种</h2>
   <button v-for="(label,i) in ['全部','装备','材料','丹药']" :class="{on:i===category}" @click="category=i;inspect=-1">{{label}}</button>
   <div class="pouch">
    <template v-for="(label,i) in allNames">
     <button v-if="!category||category===(i<7?1:i<12?2:3)" :aria-pressed="inspect===i" @click="inspectItem(i)">
-     <Relic :id="i" :class="{empty:!inventory[i]}"/>{{label}}<small>×{{inventory[i]}}</small>
+     <Relic :id="i" :class="{empty:!inventory[i]}"/>{{label}}<small>{{inventory[i]?'×'+inventory[i]:i<7?'仅试用':'未持有'}}</small>
     </button>
    </template>
   </div>
@@ -82,7 +83,7 @@ function reset(){draft.value=[...props.equip];guard.value=props.guard}
    <select aria-label="试剑境界" v-model="practice"><option :value="true">预演 · 炼气圆满</option><option :value="false">当前 · {{ranks[rank]}}</option></select>
   </div>
   <p>双方满血，按 {{risk}}% 撤退线推演。试剑不耗时，也不发放奖励。</p>
-  <table><thead><tr><th>对阵{{enemies[target]}}</th><th>已保存</th><th>试配</th></tr></thead>
+  <table><caption>{{practice?'假设境界':'当前境界'}} · {{ranks[trialRank]}} {{missing.length?' · 含未持有装备':''}}</caption><thead><tr><th>对阵{{enemies[target]}}</th><th>已保存</th><th>试配</th></tr></thead>
    <tbody><tr v-for="(key,k) in ['结果','交战时长','首次归宗','剩余气血']">
     <td>{{key}}</td><td>{{summary(base)[k]}}</td><td>{{summary(trial)[k]}}</td>
    </tr></tbody>
@@ -119,7 +120,10 @@ li span{display:inline-block;width:4em}
 .pouch small{display:block;color:#f2d090}
 .empty{opacity:.45;filter:grayscale(1)}
 .description{color:#854731;min-height:2em}
-.pouch .empty{opacity:.85;filter:none}
+.pouch .empty{opacity:.62;filter:grayscale(.85)}
+.pouch button:has(.empty):not([aria-pressed=true]):not(:hover){background:#ede6d3;color:#655b4a}
+.pouch button:has(.empty):not([aria-pressed=true]):not(:hover) small{color:#6a5840}
+caption{background:#214b44;color:#fff1cc;padding:7px}
 .pouch button:has(.empty){background:#2d4844}
 .pouch button[aria-pressed=true]:has(.empty){background:#79462e}
 .quick,.back-kit{display:none}

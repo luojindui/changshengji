@@ -1,3 +1,4 @@
+import {reviewLoot} from './loot'
 import type {State} from './engine'
 
 export const affinities=['金','木','水','火','土','金木']
@@ -21,13 +22,15 @@ export function bonuses(p:Profile){
 export function guide(s:State){
  const steps=[
   [s.arts.crops>0||s.arts.field>0,'竹舍初逢','林晚舟留下一包青露草种。去洞府的灵田里播下第一茬。','洞府'],
-  [s.rank>=1,'引气入体','打坐积累 120 修为。保持默认计划，约一分钟即可进入炼气。','历练'],
+  [s.rank>=1,'引气入体','积满 120 修为进入炼气。'+(s.plan==='持续历练'?'你选择了持续历练，途中也能积累修为。':'打坐时修炼更快。'),'历练'],
   [s.sect.title>0,'青云来信','苏长老已递来名帖。去宗门拜入外门，领取入门灵石。','宗门'],
-  [s.kills>0,'山中试剑','在历练中选择持续历练，击败第一只妖兽。','历练'],
+  [s.kills>0,'山中试剑',s.plan==='潜心修炼'?'切换到准备筑基或持续历练，击败第一只妖兽。':'计划会自动挑战妖兽，无需切换。山鼠、青狼之后的石傀掉落灵砂。','历练'],
   [s.arts.cycles>0,'一炉丹香','回到洞府收获灵草，切换至丹炉，炼完一炉回春丹。','洞府'],
-  [s.rank>=4,'问道筑基','恢复准备筑基计划。收集三份灵砂、首胜赤焰狼后，修满再手动突破。','历练']
+  [s.rank>=4,'问道筑基',s.plan==='准备筑基'?'击败石傀收集三份灵砂、首胜赤焰狼后，修满手动突破。':'切回准备筑基，自动收集灵砂并挑战赤焰狼。','历练']
  ] as const
- const current=steps.find(v=>!v[0])
+ // At a breakthrough, keep optional chores out of the critical path.
+ const order=s.rank>=4?[2]:s.rank===3?[5,2,3]:s.rank?[2,3,0,4,5]:[0,1]
+ const current=order.map(i=>steps[i]).find(v=>!v[0])
  return {current,done:steps.filter(v=>v[0]).length,total:steps.length}
 }
 export function mark(s:State){
@@ -36,12 +39,13 @@ export function mark(s:State){
 }
 export function summarize(s:State,b:ReturnType<typeof mark>,seconds:number){
  const events=s.realm.history.filter(e=>e.id>b.serial)
+ const items=s.bag.map((n,i)=>n-b.gear[i])
  const top=events.filter(e=>e.kind>=2)
  return {seconds,from:b.rank,to:s.rank,experience:s.xp,changes:[
   ['击败妖兽',s.kills-b.kills],['灵石',s.gold-b.gold],['灵砂',s.sand-b.sand],
   ['玄铁',s.arts.ore-b.ore],['百年灵芝',s.herb-b.herbs],['收获茬数',s.arts.crops-b.crops],
   ['开炉完成',s.arts.cycles-b.cycles],['新增见闻',s.realm.serial-b.serial]
- ] as [string,number][],items:s.bag.map((n,i)=>n-b.gear[i]),
+ ] as [string,number][],items,loot:reviewLoot(s,items,b.gear),
  news:(top.length?top:events).slice(-3).reverse()}
 }
 export function duration(n:number){

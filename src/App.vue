@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {watch,ref,computed} from 'vue'
+import {nextTick,watch,ref,computed} from 'vue'
 import {outlook,retreat,date,ranks,caps,stats,gear,ready,rise,gift,enemies,applyKit,planLabel} from './engine'
 import World from './World.vue'
 import Court from './Court.vue'
@@ -31,6 +31,21 @@ const quest=computed(()=>guide(game.value))
 watch(revision,()=>{tab.value='历练';mini.value=false;start.value=-1})
 watch(tab,()=>window.scrollTo(0,0))
 function close(){if(active.value>=0&&!busy.value)panel.value=''}
+const riseButton=ref<HTMLButtonElement>()
+const selectedDrop=ref(-1)
+async function locateRise(){
+ if(busy.value)return
+ close();mini.value=false;tab.value='历练'
+ await nextTick()
+ riseButton.value?.scrollIntoView({block:'center'})
+ riseButton.value?.focus({preventScroll:true})
+}
+function tryDrop(id:number){
+ if(busy.value)return
+ selectedDrop.value=id
+ close();mini.value=false;tab.value='人物'
+}
+watch(tab,t=>{if(t!=='人物')selectedDrop.value=-1})
 const documentFullscreen=document.fullscreenEnabled
 async function fullscreen(){
  try{
@@ -76,7 +91,7 @@ const objective=computed(()=>{
  if(s.fails>=2)return '两次退避，请换装后重试'
  if(s.plan==='潜心修炼'&&(!s.won||s.sand<3))return '打坐无法获取灵砂或挑战赤焰狼，切回准备筑基可自动前往。'
  if(s.plan==='持续历练'&&!s.won&&s.sand>=3)return '切回准备筑基，炼气圆满后自动挑战赤焰狼。'
- if(!s.rank)return '先入炼气，再赴青云山'
+ if(!s.rank)return s.plan==='持续历练'?'历练途中也能积累修为，满 120 进入炼气。':'先入炼气，再赴青云山'
  if(s.sand<3)return '击败石傀收集灵砂 '+s.sand+' / 3'
  if(s.rank<3)return '灵砂已足，修至炼气圆满'
  return s.won?'积满修为即可筑基':'挑战赤焰狼，取得首胜'
@@ -103,7 +118,7 @@ const objective=computed(()=>{
 <nav><button v-for="(t,i) in ['历练','洞府','人物','世界','宗门']" :class="{on:t===tab}" @click="start=-1;tab=t"><svg aria-hidden="true" viewBox="0 0 24 24"><path :d="emblems[i]"/></svg>{{t}}<sup v-if="t==='历练'&&visitor>=0">帖</sup><sup v-if="t==='宗门'&&game.sect.letters.includes(1)">●</sup></button></nav>
 <button v-if="message" class="notice" @click="message=''">{{message}}　×</button>
 <fieldset :disabled="busy||!owner">
-<aside class="scroll" v-if="game.profile.guide&&quest.current">
+<aside class="scroll" v-if="game.profile.guide&&quest.current&&!ready(game)">
  <div><b>问道 · {{quest.done}} / {{quest.total}}　{{quest.current[1]}}</b><br>{{quest.current[2]}}</div>
  <button class="on" v-if="tab!==quest.current[3]" @click="tab=quest.current[3]">去{{quest.current[3]}}</button>
  <button @click="edit(s=>s.profile.guide=false)">收起</button>
@@ -117,7 +132,7 @@ const objective=computed(()=>{
  <li v-for="[label,done] in milestones" :class="{met:done}"><i>{{done?'✓':'◇'}}</i>{{label}}</li>
 </ol>
 <p class="hint">{{objective}}</p>
-<button v-if="ready(game)" class="on" @click="edit(rise)">{{game.rank===3?'消耗 3 灵砂 · 筑基':'服用结金丹 · 突破'}}</button>
+<button ref="riseButton" v-if="ready(game)" class="on" @click="edit(rise)">{{game.rank===3?'消耗 3 灵砂 · 筑基':'服用结金丹 · 突破'}}</button>
 <button v-if="game.sect.enabled||game.sect.letters.includes(1)" @click="tab='宗门'">{{game.sect.enabled?'自动行程开启中':'有同门来信'}} · 查看宗门</button>
 <button v-if="game.fails>=2" @click="edit(s=>{s.fails=0;s.plan='准备筑基'})">重试</button>
 <p>当前行动完成后执行新计划。气血低于 {{game.risk}}% 自动回府。</p>
@@ -137,7 +152,7 @@ const objective=computed(()=>{
 <details><summary>近二十回合</summary><p v-for="line in game.report">{{line}}</p></details></article></section>
 <Court v-if="tab==='洞府'" :key="revision" :s="{...game}" @edit="edit"/>
 <Sect v-if="tab==='宗门'" :key="revision" :s="{...game}" @edit="edit" @leave="followRaid"/>
-<Forge :profile="game.profile" v-if="tab==='人物'" :key="revision" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
+<Forge :opponent="selectedDrop>=0?summary?.loot.target??3:3" :drop="selectedDrop" :profile="game.profile" v-if="tab==='人物'" :key="revision+'-'+selectedDrop" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
  :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand" :arts="{...game.arts}" :herb="game.herb" :gold="game.gold"
  @apply="(items,guard)=>edit(s=>applyKit(s,items,guard))"/>
 <World v-if="tab==='世界'" :key="revision" :s="{...game}" :start="start"
@@ -169,8 +184,21 @@ const objective=computed(()=>{
  <template v-if="panel==='归来'&&summary">
  <h2>{{game.profile.name}} · 离开 {{duration(summary.seconds)}}</h2>
  <p>{{ranks[summary.from]}} → {{ranks[summary.to]}}　归来时修为 {{summary.experience}}</p>
+ <div v-if="ready(game)" class="invitation">
+  <b>{{game.rank===3?'已可筑基 · 需 3 灵砂':'已可结丹 · 需结金丹'}}</b>
+  <button class="on" :disabled="busy" @click="locateRise">前往确认突破</button>
+ </div>
+ <p v-else>当前目标 · {{objective}}</p>
  <div class="ledger"><div v-for="[name,n] in summary.changes">{{name}} <b>{{n>0?'+':''}}{{n}}</b></div></div>
+ <div v-if="summary.items.some(Boolean)">
+ <h2>战利品 · 重复 {{summary.loot.duplicates}} 件</h2>
+ <template v-if="summary.loot.candidates.length">
+ <small>归来时以{{ranks[summary.to]}}单件替换，对阵{{enemies[summary.loot.target]}}。点选试配，不自动穿戴。</small>
+ <button v-for="c in summary.loot.candidates" :disabled="busy" @click="tryDrop(c.id)">试配{{gear[c.id]}} · {{c.reason}}</button>
+ </template>
+ <details><summary>全部掉落</summary>
  <span v-for="(n,i) in summary.items"><b v-if="n>0">{{gear[i]}} × {{n}}　</b></span>
+ </details></div>
  <p v-for="event in summary.news">{{event.msg}}</p>
  <button class="on" @click="close">继续修行</button>
  </template>

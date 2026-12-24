@@ -187,7 +187,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 .network button{background-color:#fff6df;padding:5px 8px}
 .network i,.self .portrait{margin:0 auto 3px;width:clamp(38px,5vw,65px)}
 .self{left:50%;top:50%;padding:4px 10px;background:#163733;color:#fff0c9;border:1px solid #ba9b5b;border-radius:6px;max-width:45%;white-space:normal;overflow-wrap:anywhere}
-@media(max-width:520px){.network button{font-size:12px}.faces i{width:23px}.map .faces{bottom:89%}.network{aspect-ratio:1}.top button{font-size:14px}.self{max-width:37%;font-size:12px}}
+@media(max-width:520px){.network button{font-size:12px}.faces i{width:23px}.map .faces{bottom:89%}.network{aspect-ratio:1.24}.network+article{padding-block:4px}.network+article p{margin:4px 0}.top button{font-size:14px}.self{max-width:37%;font-size:12px}}
 .atlas{grid-template-columns:1.65fr 1fr}
 .place-detail{scroll-margin-bottom:72px}
 .map{position:relative;background-size:100% 100%;aspect-ratio:1.5;align-self:center}

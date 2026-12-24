@@ -64,3 +64,7 @@ main .scroll{padding-block:8px}
  .opening header{min-height:38px}
  .land .caption{max-height:38%;overflow:auto}
 }
+.invitation{display:flex;align-items:center;gap:5px;justify-content:space-between;flex-wrap:wrap;background:#e0e9d6;border-left:3px solid #91603c;padding:8px 12px;margin-bottom:12px}
+.paper details{margin-top:10px}
+.paper details summary{line-height:44px}
+.hint+button:focus{outline:3px solid #b55e32;outline-offset:3px}

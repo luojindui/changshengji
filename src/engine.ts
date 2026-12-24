@@ -177,7 +177,7 @@ export function intent(s:State){
  const study=s.rank>=4&&s.rank<7&&s.xp<caps[s.rank]&&s.sect.contract!==0&&s.sect.contract!==2
  const train=next===2||(next<0&&s.plan==='潜心修炼')||(auto&&(!s.rank||(s.rank<3&&s.sand>=3)||study))
  const reason=next>=0?'宗门行程':!auto?s.plan:boss?'争取首胜':train?'积累修为':
-  s.rank<4&&s.sand<3?'收集灵砂':s.sect.contract===0?'巡山悬赏':s.sect.contract===2?'收集玄铁':'历练寻宝'
+  s.rank<4&&s.sand<3?(s.seq===2?'收集灵砂':'清路寻石傀'):s.sect.contract===0?'巡山悬赏':s.sect.contract===2?'收集玄铁':'历练寻宝'
  return {to:train?'栖云居':'青云山',action:train?'打坐':'历练',reason,enemy:train?-1:boss?3:s.seq}
 }
 export function outlook(s:State){

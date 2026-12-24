@@ -96,7 +96,7 @@ function buy(i:number){
   <h2>修行安排</h2>
   <p>{{planLabel(s)}} · 打坐每秒 {{2+(s.arts.active.includes(2)?s.arts.books[2]:0)+Number(s.arts.boost>s.t)}} 修为</p>
   <small v-if="bonuses(s.profile).study">灵根与天赋每逢整 5 秒打坐额外获得 {{bonuses(s.profile).study}} 修为。<br></small>
-  <small>建筑每升一级增加 10 点灵气。每逢整 10 秒，打坐额外获得 {{aura(s.arts)/10}} 修为。</small><br>
+  <small>建筑每升一级增加 10 点灵气。{{aura(s.arts)?'每逢整 10 秒，打坐额外获得 '+aura(s.arts)/10+' 修为。':'首次升级任意建筑后，每逢整 10 秒打坐额外获得 1 修为。'}}</small><br>
   <button v-for="goal in ['潜心修炼','准备筑基','持续历练']" :class="{on:s.plan===goal}" @click="emit('edit',g=>g.plan=goal)">{{planLabel(s,goal)}}</button>
   <p>庭院可远程照管。{{s.arts.automatic?'自动执行中':'可在挂机编排中开启自动生产'}}。</p>
   <h2>洞府记事</h2>
@@ -143,14 +143,14 @@ select,input{min-width:0;width:100%;font:inherit;color:inherit;min-height:44px;b
 .rule{grid-template-columns:72px 1fr 62px;gap:4px}
 .rule select:last-of-type{grid-column:1/2;width:115px}
 .rule div{grid-column:2/4;justify-self:end}
-.panorama{aspect-ratio:1.72;background-size:100% 201%;background-position:center bottom}
-.panorama button{width:94%;padding:4px}
+.panorama{aspect-ratio:1.65;background-size:100% 201%;background-position:center bottom}
+.panorama button{width:90%;padding:2px 0;font-size:14px;line-height:1.35}
 .summary{gap:6px;font-size:14px}
 }
 .court-title{position:absolute;top:4%;left:2%;background:#112f32ed;color:#ffe9ba;border-left:3px solid #cfaa64;padding:4px 12px;font-size:14px}
 .panorama button{background:#172f30ed;color:#ffedc0;border:1px solid #d4b775;border-radius:2px;outline:1px solid #e8c27a66;outline-offset:-4px}
 .panorama button.on{background:#863926;color:#fff7cf}
 .panorama small{display:block;color:inherit;font-size:12px}
-.landmark{position:absolute;width:25%;top:26%;bottom:20%;cursor:pointer}
+.landmark{position:absolute;width:25%;top:26%;bottom:26%;cursor:pointer}
 .panorama button:focus-visible .landmark{outline:2px dashed white}
 </style>
