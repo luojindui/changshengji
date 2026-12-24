@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
 import {gear,effects,enemies,ranks,spar} from './engine'
+import type {Arts} from './arts'
 const props=defineProps<{
  equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
- risk:number,rank:number,sand:number
+ risk:number,rank:number,sand:number,arts:Arts
 }>()
 const emit=defineEmits<{apply:[items:number[],guard:boolean]}>()
 const draft=ref([...props.equip]),guard=ref(props.guard)
@@ -15,8 +16,8 @@ const missing=computed(()=>draft.value.filter(i=>i>=0&&!props.bag[i]).map(i=>gea
 const changed=computed(()=>draft.value.some((id,i)=>id!==props.equip[i])||guard.value!==props.guard)
 const pending=computed(()=>props.wear.some((id,i)=>id!==props.equip[i])||props.opening!==props.guard)
 const trialRank=computed(()=>practice.value?3:props.rank)
-const trial=computed(()=>spar(draft.value,guard.value,target.value,trialRank.value,props.risk))
-const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.value,props.risk))
+const trial=computed(()=>spar(draft.value,guard.value,target.value,trialRank.value,props.risk,props.arts))
+const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.value,props.risk,props.arts))
 function summary(r:ReturnType<typeof spar>){
  return [r.won?'胜':'撤退',r.moves.length+' 回合',r.firstBurst?'第 '+r.firstBurst+' 回合':'未施展',r.hp+' / '+r.stats.max]
 }
@@ -34,11 +35,11 @@ function reset(){draft.value=[...props.equip];guard.value=props.guard}
      <g v-if="i===1"><path d="M17 6 5 11 1 28 10 32 15 21 9 42 39 42 33 21 38 32 47 28 43 11 31 6 24 10Z"/><path d="m16 8 10 11m6-11L18 24l-5 16m3-16h16" stroke="#ffe2a4" stroke-width="3" fill="none"/></g>
      <g v-else-if="i===2"><path d="M24 6V1m0 28v13m-3-7-2 10m8-10 2 10" stroke="#ad442f" stroke-width="3"/><circle cx="24" cy="19" r="13"/><circle cx="24" cy="19" r="5" fill="#fff3d5"/><path d="M15 18Q16 10 24 10" fill="none" stroke="#fff8d2" stroke-width="2"/></g>
     </svg>
-    <small>{{slots[i]}}</small><b>{{gear[id]||'未装备'}}</b>
+    <small>{{slots[i]}}</small><b>{{gear[id]||'未装备'}}{{arts.forged[id]?' +'+arts.forged[id]:''}}</b>
    </button>
   </div>
   <button class="item" :class="{selected:draft[slot]===i}" v-for="i in ids" :key="i" @click="draft[slot]=i">
-   <b :style="{color:colors[i]}">{{gear[i]}}</b><span>{{effects[i]}}</span><small>{{bag[i]?'× '+bag[i]:'仅试用'}}</small>
+   <b :style="{color:colors[i]}">{{gear[i]}}{{arts.forged[i]?' +'+arts.forged[i]:''}}</b><span>{{effects[i]}}</span><small>{{bag[i]?'× '+bag[i]:'仅试用'}}</small>
   </button>
   <button @click="draft[slot]=-1">卸下{{slots[slot]}}</button>
   <h2>首领起手</h2>

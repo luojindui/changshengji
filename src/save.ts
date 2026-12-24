@@ -1,4 +1,5 @@
 import {fresh, type State} from './engine'
+import {workshop,validateArts} from './arts'
 import {createWorld,record,realms,threshold} from './world'
 export function check(raw:unknown):State{
  const source=raw as State
@@ -6,6 +7,8 @@ export function check(raw:unknown):State{
  const s={guard:true,opening:true,...raw as Partial<State>} as State
  const fail=()=>{throw Error('存档损坏或版本不支持')}
  const legacy=!('realm' in source)
+ if(!('arts' in source))s.arts=workshop()
+ if(!validateArts(s.arts))fail()
  if(legacy)s.realm=createWorld(s.anchor-s.t*1000,s.t)
  for(const [key,v] of Object.entries(fresh())){
   const x=s[key as keyof State]

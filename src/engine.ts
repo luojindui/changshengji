@@ -1,4 +1,5 @@
 import {createWorld,record,progressWorld,places} from './world'
+import {workshop,tend,practice,aura,type Arts} from './arts'
 export const ranks=['凡人','炼气初期','炼气中期','炼气圆满','筑基初期']
 export const caps=[120,300,480,900,900]
 export const enemies=['山鼠','青狼','石傀','赤焰狼']
@@ -10,7 +11,7 @@ export function fresh(anchor=Date.now()){
  const realm=createWorld(anchor,0)
  const first='林晚舟动身前往百草谷，寻找百年灵芝。'
  realm.history.push({t:0,msg:first,id:++realm.serial,person:0,other:-1,place:3,kind:0,from:0})
- return {version:1,realm,anchor,t:0,seed:1234,rank:0,xp:0,hp:100,gold:0,sand:0,herb:0,
+ return {version:1,realm,arts:workshop(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100,gold:0,sand:0,herb:0,
  bag:gear.map(()=>0),equip:[-1,-1,-1],wear:[-1,-1,-1],guard:true,opening:true,plan:'准备筑基',risk:30,
  loc:'栖云居',dest:'',action:'打坐',left:0,pick:false,won:false,fails:0,seq:0,
  foe:-1,life:0,round:0,shield:0,swords:0,report:[] as string[],kills:0,
@@ -23,9 +24,10 @@ export function date(t:number){
 }
 export function stats(s:State){
  const [a,b,c]=s.wear
- return {max:[100,140,180,220,300][s.rank]+(c<0?0:20),
- atk:[12,16,20,24,32][s.rank]+(a<0?0:a===6?5:2),
- def:[3,5,7,9,12][s.rank]+(b<0?0:2)}
+ const plus=(id:number)=>s.arts.forged[id]??0
+ return {max:[100,140,180,220,300][s.rank]+(c<0?0:20)+10*plus(c),
+ atk:[12,16,20,24,32][s.rank]+(a<0?0:a===6?5:2)+2*plus(a)+2*practice(s.arts,0),
+ def:[3,5,7,9,12][s.rank]+(b<0?0:2)+plus(b)+practice(s.arts,1)}
 }
 function note(s:State,msg:string,person=-1,place=places.indexOf(s.loc),kind=0){
  s.events.push({t:s.t,msg})
@@ -91,7 +93,7 @@ function round(s:State,emit?:(event:Strike)=>void){
   s.gold+=[2,3,5,30][id];s.kills++
   if(id===3){s.won=true;s.bag[6]++;note(s,'击败赤焰狼，获得赤纹剑。')}
   else{
-   if(id===2)s.sand++
+   if(id===2){s.sand++;s.arts.ore++}
    s.seq=(id+1)%3
    if(rand(s)<.2)s.bag[Math.floor(rand(s)*3)+(rand(s)<.25?3:0)]++
   }
@@ -102,7 +104,7 @@ function round(s:State,emit?:(event:Strike)=>void){
  }else s.left=2
  if(emit){
   const item=s.bag.findIndex((n,i)=>n>bag[i])
-  const loot=[s.gold>gold?'灵石 +'+(s.gold-gold):'',s.sand>sand?'灵砂 +1':'',gear[item]].filter(Boolean).join(' · ')
+  const loot=[s.gold>gold?'灵石 +'+(s.gold-gold):'',s.sand>sand?'灵砂、玄铁 +1':'',gear[item]].filter(Boolean).join(' · ')
   emit({foe:id,move,hit,hurt:before-s.hp,loot})
  }
 }
@@ -114,8 +116,9 @@ export function applyKit(s:State,items:number[],guard:boolean){
 }
 
 // A fixed-rank duel uses a private world, including its own drops and RNG.
-export function spar(items:number[],guard:boolean,enemy:number,rank:number,risk:number){
+export function spar(items:number[],guard:boolean,enemy:number,rank:number,risk:number,arts?:Arts){
  const duel=fresh(0)
+ if(arts)duel.arts={...arts}
  duel.rank=rank
  duel.risk=risk
  duel.equip=items.slice()
@@ -151,7 +154,8 @@ function choose(s:State){
 export function step(s:State,emit?:(event:Strike)=>void){
  if(!s.left)choose(s)
  s.t++;s.anchor+=1000
- const gain=s.action==='打坐'?2:1
+ const bonus=s.t%10===0?aura(s.arts)/10:0
+ const gain=(s.action==='打坐'?2+practice(s.arts,2)+bonus:1)+Number(s.arts.boost>=s.t)
  if(s.left&&!--s.left){
   if(s.foe>=0)round(s,emit)
   else if(s.action==='赶路')s.loc=s.dest
@@ -164,6 +168,7 @@ export function step(s:State,emit?:(event:Strike)=>void){
  }
  world(s)
  progressWorld(s)
+ tend(s,stats(s).max,caps[s.rank])
  if(s.rank<4)s.xp=Math.min(caps[s.rank],s.xp+gain)
  if(s.rank<3&&s.xp>=caps[s.rank]){
   s.rank++;s.xp=0;s.hp=stats(s).max;note(s,'晋入'+ranks[s.rank],-1,undefined,2)
