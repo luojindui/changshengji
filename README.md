@@ -1,5 +1,7 @@
 # 长生纪
 
+[AI 评测团队与发布标准](docs/17-ai-review.md) · [V1.2 首轮独立试评](docs/reviews/v1.2-pilot.md)
+
 **V1.2 山河卷**　[本地试玩](dist/play.html) · [五屏实装与复测](docs/16-jade.md) · [概念稿](assets/concepts/v12.png)
 
 新卷预览出身属性，历练与迷你模式同步显示行意。点选行囊试配装备，在像素庭院操作建筑，打开「世界 → 师友谱」查看修士近况与关系。
