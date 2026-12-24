@@ -6,7 +6,7 @@ import {vitality,type State,type Strike} from './engine'
 import atlas from '../assets/scene/lands.png'
 import mountains from '../assets/scene/sect.png'
 
-const props=defineProps<{state:State,strike?:Strike,remote:boolean}>()
+const props=defineProps<{state:State,strike?:Strike,remote:boolean,motion:boolean,fps:number}>()
 const host=ref<HTMLDivElement>()
 const feedback=ref<Strike>()
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -44,9 +44,9 @@ onMounted(async()=>{
  const sin=Math.sin
  function draw(){
   if(document.hidden)return
-  const s=props.state, now=performance.now(), t=reduced.matches?0:now/1000
+  const s=props.state, now=performance.now(), t=(reduced.matches||!props.motion)?0:now/1000
   const age=(now-started)/1000, effect=age<1.75?feedback.value:undefined
-  const impact=effect&&age<.6&&!reduced.matches
+  const impact=effect&&age<.6&&!(reduced.matches||!props.motion)
   const run=(s.action==='赶路'||s.action==='寻敌')&&!effect&&!!s.left
   const meditate=s.action==='打坐'||s.action==='疗伤'
   const id=impact?effect.foe:s.foe
@@ -56,7 +56,7 @@ onMounted(async()=>{
   const y=107, x=W*(meditate?.49:run?.42:id>=0?.29:.4),target=W*.76
   const f=Math.floor(t*(run?9:4))%4
   const index=s.loc==='栖云居'?0:s.loc==='百草谷'||s.loc==='赤龙渊'?2:1
-  const progress=s.action==='赶路'&&!reduced.matches?Math.min(1,(10-s.left+Math.max(0,Date.now()-s.anchor)/1000)/10):.5
+  const progress=s.action==='赶路'&&!(reduced.matches||!props.motion)?Math.min(1,(10-s.left+Math.max(0,Date.now()-s.anchor)/1000)/10):.5
   el.style.backgroundPosition=(progress*100)+'% '+index*50+'%'
   rear.clear();front.clear()
   actors.forEach(a=>a.visible=false)
@@ -79,7 +79,7 @@ onMounted(async()=>{
   sprite(0,'shadow',x,y+5,1.45)
   sprite(1,'shadow',fox,y+3,.88)
   sprite(2,'fox',fox,y+2-(run?Math.abs(sin(t*8))*4:0),1.05,f)
-  const recoil=effect&&effect.hurt>0&&age>.68&&age<.94&&!reduced.matches
+  const recoil=effect&&effect.hurt>0&&age>.68&&age<.94&&!(reduced.matches||!props.motion)
   const pose:Pose=recoil?'recoil':impact?effect.hit?'cast':'brace':run?'run':meditate?'sit':s.action==='采药'?'pick':'idle'
   const shift=recoil?-6*sin((age-.68)*12):impact?sin(age*5)*4:0
   sprite(3,pose,x+shift,y-(meditate?4+sin(t*2):0),1.48,f)
@@ -105,7 +105,7 @@ onMounted(async()=>{
   if(id>=0){
    const size=[1.3,1.48,1.65,2.1,1.8,2.2][id]
    sprite(5,'shadow',target,y+6,size)
-   const lunge=effect&&!effect.loot&&!reduced.matches&&age>.55&&age<.95?sin((age-.55)*Math.PI/.4):0
+   const lunge=effect&&!effect.loot&&!(reduced.matches||!props.motion)&&age>.55&&age<.95?sin((age-.55)*Math.PI/.4):0
    const foe=sprite(6,(['mouse','wolf','rock','boss','stag','lava'] as const)[id],target+(impact&&age>.36?4:0)-lunge*14,y-lunge*3,size*(1+sin(t*4)*.016),f,id!==2&&id!==5)
    if(lunge>.45){
     for(let i=0;i<3;i++)front.moveTo(x+22+i*5,y-42).lineTo(x-8+i*5,y-14).stroke({color:0xffaa74,width:1.3,alpha:lunge})
@@ -138,7 +138,7 @@ onMounted(async()=>{
    }
   }
  }
- function cadence(){app.ticker.maxFPS=reduced.matches?4:30}
+ function cadence(){app.ticker.maxFPS=(reduced.matches||!props.motion)?4:props.fps}
  cadence()
  reduced.addEventListener('change',cadence)
  app.ticker.add(draw)
@@ -148,7 +148,7 @@ onMounted(async()=>{
 </script>
 <template>
  <div ref="host" class="landscape" :style="{backgroundImage:'url('+(remote?mountains:atlas)+')'}" aria-hidden="true"></div>
- <div v-if="feedback" class="fx" :key="started">
+ <div v-if="feedback" class="fx" :class="{still:!motion}" :key="started">
   <b>{{feedback.move}}{{feedback.hurt?' · −'+feedback.hurt:''}}</b>
   <b v-if="feedback.hit">−{{feedback.hit}}</b>
   <span v-if="feedback.loot">{{feedback.loot}}</span>
@@ -163,5 +163,6 @@ onMounted(async()=>{
 .fx b+b{left:76%;color:#ffe698;font-size:1.3em}
 .fx span{top:24%;left:67%;max-width:94%;font-size:clamp(12px,1.6vw,18px);color:#ffe599;padding:4px 10px;background:#362419eb;border-radius:4px;animation-delay:.55s}
 @keyframes drift{from{opacity:0}25%,78%{opacity:1}to{opacity:0;translate:0 -24px}}
+.fx.still b,.fx.still span{animation:none}
 @media(prefers-reduced-motion:reduce){.fx b,.fx span{animation:none}}
 </style>

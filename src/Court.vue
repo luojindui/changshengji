@@ -4,6 +4,7 @@ import {aura} from './arts'
 import {gear,caps,stats,planLabel,type State} from './engine'
 import {books,pills,conditions,commands,buildings,chance,water,upgrade,toggleBook,allowed,execute,condition,forgeCost,total,type Rule} from './arts'
 
+import {bonuses} from './journey'
 const props=defineProps<{s:State}>()
 const emit=defineEmits<{edit:[action:(s:State)=>void]}>()
 const page=ref(0)
@@ -72,7 +73,7 @@ function buy(i:number){
     <b>{{gear[i]}} +{{s.arts.forged[i]}}</b>　每级{{['攻击 +2','防御 +1','气血 +10'][i%3]}}
     <br><button :disabled="s.foe>=0||!s.arts.ore||s.gold<forgeCost(s.arts,i)||s.arts.forged[i]>=s.arts.buildings[2]" @click="emit('edit',g=>upgrade(g,'forge',i))">{{s.arts.forged[i]>=s.arts.buildings[2]?'已达当前上限':'强化 · 玄铁 1 · 灵石 '+forgeCost(s.arts,i)}}</button>
    </div></template>
-   <h2>置办装备</h2><small>洛尘在栖云居时可购买，每件 60 灵石。</small><br>
+   <h2>置办装备</h2><small>{{s.profile.name}}在栖云居时可购买，每件 60 灵石。</small><br>
    <button v-for="i in [0,1,2]" :disabled="s.gold<60||s.loc!=='栖云居'" @click="buy(i)">{{gear[i]}} × {{s.bag[i]}}</button>
   </template>
   <template v-if="page===3">
@@ -91,6 +92,7 @@ function buy(i:number){
  <article>
   <h2>修行安排</h2>
   <p>{{planLabel(s)}} · 打坐每秒 {{2+(s.arts.active.includes(2)?s.arts.books[2]:0)+Number(s.arts.boost>s.t)}} 修为</p>
+  <small v-if="bonuses(s.profile).study">灵根与天赋每逢整 5 秒打坐额外获得 {{bonuses(s.profile).study}} 修为。<br></small>
   <small>建筑每升一级增加 10 点灵气。每逢整 10 秒，打坐额外获得 {{aura(s.arts)/10}} 修为。</small><br>
   <button v-for="goal in ['潜心修炼','准备筑基','持续历练']" :class="{on:s.plan===goal}" @click="emit('edit',g=>g.plan=goal)">{{planLabel(s,goal)}}</button>
   <p>庭院可远程照管。{{s.arts.automatic?'自动执行中':'可在挂机编排中开启自动生产'}}。</p>

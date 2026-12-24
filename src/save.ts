@@ -1,4 +1,5 @@
 import {fresh, type State} from './engine'
+import {legacyProfile,validProfile} from './journey'
 import {workshop,validateArts} from './arts'
 import {sectState,validSect} from './sect'
 import {createWorld,record,realms,threshold} from './world'
@@ -7,6 +8,8 @@ export function check(raw:unknown):State{
  if(!source||source.version!==1)throw Error('不支持的存档版本')
  const s={guard:true,opening:true,...raw as Partial<State>} as State
  const fail=()=>{throw Error('存档损坏或版本不支持')}
+ if(!('profile' in source))s.profile=legacyProfile()
+ if(!validProfile(s.profile))fail()
  const legacy=!('realm' in source)
  if(!('arts' in source))s.arts=workshop()
  if(!validateArts(s.arts))fail()
@@ -50,10 +53,11 @@ export async function openSave(){
   req.onsuccess=()=>ok(req.result)
   req.onerror=()=>no(req.error)
  })
- return (s?:State)=>new Promise<State|undefined>((ok,no)=>{
+ return (key:string,s?:State,activate=false)=>new Promise<unknown>((ok,no)=>{
   const tx=db.transaction('game',s?'readwrite':'readonly')
   const store=tx.objectStore('game')
-  const req=s?store.put(s,'main'):store.get('main')
+  const req=s?store.put(s,key):store.get(key)
+  if(s&&activate)store.put(key,'current')
   tx.oncomplete=()=>ok(s?undefined:req.result)
   tx.onabort=()=>no(tx.error)
  })

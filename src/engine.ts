@@ -1,4 +1,5 @@
 import {createWorld,record,progressWorld,places} from './world'
+import {legacyProfile,bonuses,type Profile} from './journey'
 import {workshop,tend,practice,aura,type Arts} from './arts'
 import {daily,route,sectState,zones} from './sect'
 export const ranks=['凡人','炼气初期','炼气中期','炼气圆满','筑基初期','筑基中期','筑基圆满','金丹初期']
@@ -8,11 +9,11 @@ export const vitality=[40,65,90,260,510,920]
 export const gear=['木剑','布衣','玉佩','流光剑','云纹衣','回春佩','赤纹剑']
 export const effects=['攻 +2','防 +2','气血 +20','攻 +2 · 多一剑','防 +2 · 盾 +15','气血 +20 · 疗伤快 5 秒','攻 +5']
 export const npc=['前往百草谷','等待灵芝再生','准备炼丹','闭关凝丹','金丹初期']
-export function fresh(anchor=Date.now()){
+export function fresh(anchor=Date.now(),profile=legacyProfile()){
  const realm=createWorld(anchor,0)
  const first='林晚舟动身前往百草谷，寻找百年灵芝。'
  realm.history.push({t:0,msg:first,id:++realm.serial,person:0,other:-1,place:3,kind:0,from:0})
- return {version:1,realm,arts:workshop(),sect:sectState(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100,gold:0,sand:0,herb:0,
+ return {version:1,profile,realm,arts:workshop(),sect:sectState(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100+bonuses(profile).hp,gold:0,sand:0,herb:0,
  bag:gear.map(()=>0),equip:[-1,-1,-1],wear:[-1,-1,-1],guard:true,opening:true,plan:'准备筑基',risk:30,
  loc:'栖云居',dest:'',action:'打坐',left:0,pick:false,won:false,fails:0,seq:0,
  foe:-1,life:0,round:0,shield:0,swords:0,report:[] as string[],kills:0,
@@ -27,11 +28,12 @@ export function planLabel(s:State,plan=s.plan){
  return plan==='准备筑基'&&s.rank>=4?(s.rank===7?'宗门修行':'准备结丹'):plan
 }
 export function stats(s:State){
+ const bonus=bonuses(s.profile)
  const [a,b,c]=s.wear
  const plus=(id:number)=>s.arts.forged[id]??0
- return {max:[100,140,180,220,300,380,480,640][s.rank]+(c<0?0:20)+10*plus(c),
- atk:[12,16,20,24,32,41,53,70][s.rank]+(a<0?0:a===6?5:2)+2*plus(a)+2*practice(s.arts,0),
- def:[3,5,7,9,12,16,21,28][s.rank]+(b<0?0:2)+plus(b)+practice(s.arts,1)}
+ return {max:bonus.hp+[100,140,180,220,300,380,480,640][s.rank]+(c<0?0:20)+10*plus(c),
+ atk:bonus.atk+[12,16,20,24,32,41,53,70][s.rank]+(a<0?0:a===6?5:2)+2*plus(a)+2*practice(s.arts,0),
+ def:bonus.def+[3,5,7,9,12,16,21,28][s.rank]+(b<0?0:2)+plus(b)+practice(s.arts,1)}
 }
 function note(s:State,msg:string,person=-1,place=places.indexOf(s.loc),kind=0){
  s.events.push({t:s.t,msg})
@@ -132,8 +134,8 @@ export function applyKit(s:State,items:number[],guard:boolean){
 }
 
 // A fixed-rank duel uses a private world, including its own drops and RNG.
-export function spar(items:number[],guard:boolean,enemy:number,rank:number,risk:number,arts?:Arts){
- const duel=fresh(0)
+export function spar(items:number[],guard:boolean,enemy:number,rank:number,risk:number,arts?:Arts,profile?:Profile){
+ const duel=fresh(0,profile)
  if(arts)duel.arts={...arts}
  duel.rank=rank
  duel.risk=risk
@@ -183,7 +185,7 @@ function choose(s:State){
 export function step(s:State,emit?:(event:Strike)=>void){
  if(!s.left)choose(s)
  s.t++;s.anchor+=1000
- const bonus=s.t%10===0?aura(s.arts)/10:0
+ const bonus=(s.t%10===0?aura(s.arts)/10:0)+(s.t%5===0?bonuses(s.profile).study:0)
  const gain=(s.action==='打坐'?2+practice(s.arts,2)+bonus:1)+Number(s.arts.boost>=s.t)
  if(s.left&&!--s.left){
   if(s.foe>=0)round(s,emit)

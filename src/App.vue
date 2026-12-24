@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {shallowRef,triggerRef,ref,computed} from 'vue'
-import {fresh,date,ranks,caps,stats,gear,ready,rise,advance,gift,enemies,applyKit,planLabel,type State} from './engine'
+import {watch,ref,computed} from 'vue'
+import {date,ranks,caps,stats,gear,ready,rise,gift,enemies,applyKit,planLabel} from './engine'
 import World from './World.vue'
 import Court from './Court.vue'
 import Sect from './Sect.vue'
@@ -10,73 +10,24 @@ const start=ref(-1)
 function visit(id:number){start.value=id;tab.value='世界'}
 function followRaid(){tab.value='历练';window.scrollTo(0,0)}
 import Forge from './Forge.vue'
-const revision=ref(0)
-import {openSave,check} from './save'
 import Landscape from './Landscape.vue'
-import type {Strike} from './engine'
-const strike=shallowRef<Strike>()
-const game=shallowRef(fresh()), tab=ref('历练'),mini=ref(false),busy=ref(true),owner=ref(false)
-const message=ref(''),status=ref('读取存档中')
+import Origin from './Origin.vue'
+import {useJourney} from './useJourney'
+import {guide,affinities,talents,rootsInfo,talentsInfo,duration} from './journey'
+import './journey.css'
+const {game,strike,summary,slots,active,revision,owner,busy,panel,message,status,config,save,edit,select,download,upload}=useJourney()
+const tab=ref('历练'),mini=ref(false),file=ref<HTMLInputElement>()
 const attr=computed(()=>stats(game.value))
-let io:Awaited<ReturnType<typeof openSave>>
-async function save(){
- if(!owner.value)return
- try{await io(game.value);status.value='已存档'}catch{status.value='无法保存，请导出'}
-}
-function edit(fn:(s:State)=>void){
- if(!owner.value||busy.value)return
- fn(game.value);triggerRef(game);void save()
-}
-async function tick(){
- if(busy.value||!owner.value)return
- const s=game.value,now=Date.now(),gap=Math.floor((now-s.anchor)/1000)
- if(gap<1)return
- const gold=s.gold,k=s.kills,serial=s.realm.serial,crops=s.arts.crops,cycles=s.arts.cycles
- busy.value=gap>3600
- while(now-s.anchor>=3600000){
-  advance(s,s.anchor+3600000);await save()
- }
- advance(s,now,event=>strike.value=event)
- if(gap>=30){
-  const recent=s.realm.history.filter(e=>e.id>serial)
-  const highlight=recent.filter(e=>e.kind===2).at(-1)??recent.at(-1)
-  message.value='离开 '+gap+' 秒 · 击败 '+(s.kills-k)+' 只 · 灵石 +'+(s.gold-gold)+' · 新增 '+(s.realm.serial-serial)+' 条见闻 '+(highlight?.msg??'')
-  if(crops!==s.arts.crops||cycles!==s.arts.cycles)message.value+=' · 收获 '+(s.arts.crops-crops)+' 茬 · 完成 '+(s.arts.cycles-cycles)+' 炉'
- }
- triggerRef(game)
- if(gap>1||s.t%15===0)await save()
- busy.value=false
-}
-async function boot(write:boolean){
- io=await openSave()
- const raw=await io()
- if(raw)game.value=check(raw)
- owner.value=write;busy.value=false
- status.value=write?'自动存档':'其他页面正在运行 · 只读快照'
- if(!write)return
- await tick();await save()
- setInterval(()=>{if(!document.hidden)void tick()},500)
- document.addEventListener('visibilitychange',()=>document.hidden?void save():void tick())
- window.addEventListener('pagehide',()=>void save())
- await new Promise(()=>{})
-}
-const init=navigator.locks?navigator.locks.request('csj-main',{ifAvailable:true},l=>boot(!!l)):boot(true)
-init.catch(()=>{status.value='存档不可用 · 仅供预览';busy.value=false;owner.value=false})
-function download(){
- const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify(game.value)]))
- a.download='长生纪-'+game.value.t+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-}
-async function upload(e:Event){
- const input=e.target as HTMLInputElement,file=input.files?.[0];input.value=''
- if(!file||!owner.value)return
+const quest=computed(()=>guide(game.value))
+watch(revision,()=>{tab.value='历练';mini.value=false;start.value=-1})
+watch(tab,()=>window.scrollTo(0,0))
+function close(){if(active.value>=0&&!busy.value)panel.value=''}
+const documentFullscreen=document.fullscreenEnabled
+async function fullscreen(){
  try{
-  const next=check(JSON.parse(await file.text()))
-  if(busy.value||!confirm('将替换当前进度，是否继续？'))return
-  busy.value=true
-  try{await io(next);game.value=next;revision.value++}finally{busy.value=false}
-  await tick();triggerRef(game)
- }catch{message.value='导入失败，请检查存档版本和内容。'}
+  if(document.fullscreenElement)await document.exitFullscreen()
+  else await document.documentElement.requestFullscreen()
+ }catch{message.value='此浏览器暂不支持全屏'}
 }
 const objective=computed(()=>{
  const s=game.value
@@ -98,11 +49,11 @@ const objective=computed(()=>{
 })
 </script>
 <template>
-<main :class="{mini}">
-<header><strong :data-chapter="game.rank>=4?'仙途':'初章'">长生纪</strong><span>{{date(game.t)}}</span><button @click="mini=!mini">{{mini?'展开':'迷你模式'}}</button></header>
+<main v-if="active>=0" :class="{mini}" :inert="!!panel">
+<header><strong :data-chapter="game.rank>=4?'仙途':'初章'">长生纪</strong><span>{{date(game.t)}}</span><button v-if="!mini" @click="panel='存档'">存档</button><button v-if="!mini" @click="panel='设置'">设置</button><button @click="mini=!mini">{{mini?'展开':'迷你'}}</button></header>
 <div class="land" v-if="mini||tab==='历练'||tab==='人物'">
- <Landscape :key="revision" :state="game" :strike="strike" :remote="zones.includes(game.loc)"/>
- <div class="caption"><b>洛尘 · {{ranks[game.rank]}}</b>
+ <Landscape :key="[revision,config.motion,config.fps].join()" :motion="config.motion" :fps="config.fps" :state="game" :strike="strike" :remote="zones.includes(game.loc)"/>
+ <div class="caption"><b>{{game.profile.name}} · {{ranks[game.rank]}}</b>
  <span>{{game.action==='赶路'?'前往'+game.dest:game.loc}} · {{game.action}} {{game.left?game.left+'s':''}}</span>
  <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life}}</span></div>
 </div>
@@ -112,6 +63,13 @@ const objective=computed(()=>{
 <nav><button v-for="t in ['历练','洞府','人物','世界','宗门']" :class="{on:t===tab}" @click="start=-1;tab=t">{{t}}<sup v-if="t==='宗门'&&game.sect.letters.includes(1)">●</sup></button></nav>
 <button v-if="message" class="notice" @click="message=''">{{message}}　×</button>
 <fieldset :disabled="busy||!owner">
+<aside class="scroll" v-if="game.profile.guide&&quest.current">
+ <div><b>问道 · {{quest.done}} / {{quest.total}}　{{quest.current[1]}}</b><br>{{quest.current[2]}}</div>
+ <button class="on" v-if="tab!==quest.current[3]" @click="tab=quest.current[3]">去{{quest.current[3]}}</button>
+ <button @click="edit(s=>s.profile.guide=false)">收起</button>
+</aside>
+<aside class="scroll" v-if="tab==='人物'"><div><b>{{game.profile.name}} · {{affinities[game.profile.root]}}灵根</b>　{{rootsInfo[game.profile.root]}}</div>
+<div><b>{{talents[game.profile.talent]}}</b>　{{talentsInfo[game.profile.talent]}}</div></aside>
 <section v-if="tab==='历练'"><article><h2>修行计划</h2>
 <button v-for="p in ['准备筑基','潜心修炼','持续历练']" :class="{on:game.plan===p}" @click="edit(s=>s.plan=p)">{{planLabel(game,p)}}</button>
 <small v-if="game.rank>=4&&game.rank<7&&game.plan==='准备筑基'" style="display:block">默认回府修炼，接到巡山或锻台悬赏时外出历练。</small>
@@ -127,12 +85,41 @@ const objective=computed(()=>{
 <details><summary>近二十回合</summary><p v-for="line in game.report">{{line}}</p></details></article></section>
 <Court v-if="tab==='洞府'" :key="revision" :s="{...game}" @edit="edit"/>
 <Sect v-if="tab==='宗门'" :key="revision" :s="{...game}" @edit="edit" @leave="followRaid"/>
-<Forge v-if="tab==='人物'" :key="revision" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
+<Forge :profile="game.profile" v-if="tab==='人物'" :key="revision" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
  :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand" :arts="game.arts"
  @apply="(items,guard)=>edit(s=>applyKit(s,items,guard))"/>
 <World v-if="tab==='世界'" :key="revision" :s="{...game}" :start="start"
  @give="id=>edit(s=>id?offer(s,id):gift(s))" @pick="edit(s=>s.pick=true)" @plan="goal=>edit(s=>s.plan=goal)"/>
 </fieldset>
-<footer>{{busy?'同步中…':status}}<button @click="download">导出</button><button :disabled="busy||!owner" @click="($refs.file as HTMLInputElement).click()">导入</button><input hidden ref="file" type="file" accept=".json" @change="upload"></footer>
+<footer>{{busy?'同步中…':status}}<button :disabled="busy||!owner" @click="save">保存</button><button @click="download">导出</button><button :disabled="busy||!owner" @click="file?.click()">导入</button></footer>
 </template></main>
+<input hidden ref="file" type="file" accept=".json" @change="upload">
+<div v-if="panel||active<0" class="veil" role="dialog" aria-modal="true" :aria-label="panel||status" @keydown.esc="close">
+ <div class="paper">
+ <header><strong>长生纪</strong><span>{{panel==='归来'?'久别归山':panel||status}}</span><button v-if="active>=0" :disabled="busy" @click="close">返回</button></header>
+ <article>
+ <p v-if="message" role="alert">{{message}}</p>
+ <p v-if="busy">正在推演仙途…</p><p v-else-if="!owner">{{status}}</p>
+ <fieldset v-if="panel==='存档'" :disabled="!owner||busy">
+ <Origin :slots="slots" :active="active" @choose="select" @import="file?.click()"/>
+ </fieldset>
+ <template v-if="panel==='设置'">
+ <h2>游玩偏好</h2>
+ <label>定时存档<select v-model="config.interval"><option v-for="n in [0,15,30,60]" :value="n">{{n?n+' 秒':'关闭'}}</option></select></label>
+ <small>重要操作、切档及切到后台时仍会保存。</small>
+ <label>场景帧率<select v-model="config.fps"><option v-for="n in [15,30,60]" :value="n">{{n}} FPS</option></select></label>
+ <label>历练动画<input type="checkbox" v-model="config.motion"></label>
+ <label>问道引导 · {{quest.done}} / {{quest.total}}<input type="checkbox" :checked="game.profile.guide" :disabled="!owner||busy" @change="edit(s=>s.profile.guide=!s.profile.guide)"></label>
+ <button v-if="documentFullscreen" @click="fullscreen">切换全屏</button>
+ <button v-if="summary" @click="panel='归来'">回看归来结算</button>
+ </template>
+ <template v-if="panel==='归来'&&summary">
+ <h2>{{game.profile.name}} · 离开 {{duration(summary.seconds)}}</h2>
+ <p>{{ranks[summary.from]}} → {{ranks[summary.to]}}　归来时修为 {{summary.experience}}</p>
+ <div class="ledger"><div v-for="[name,n] in summary.changes">{{name}} <b>{{n>0?'+':''}}{{n}}</b></div></div>
+ <span v-for="(n,i) in summary.items"><b v-if="n>0">{{gear[i]}} × {{n}}　</b></span>
+ <p v-for="event in summary.news">{{event.msg}}</p>
+ <button class="on" @click="close">继续修行</button>
+ </template>
+ </article></div></div>
 </template>

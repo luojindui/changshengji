@@ -2,8 +2,9 @@
 import {computed,ref} from 'vue'
 import {gear,effects,enemies,ranks,spar} from './engine'
 import type {Arts} from './arts'
+import type {Profile} from './journey'
 const props=defineProps<{
- equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
+ profile:Profile,equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
  risk:number,rank:number,sand:number,arts:Arts
 }>()
 const emit=defineEmits<{apply:[items:number[],guard:boolean]}>()
@@ -16,8 +17,8 @@ const missing=computed(()=>draft.value.filter(i=>i>=0&&!props.bag[i]).map(i=>gea
 const changed=computed(()=>draft.value.some((id,i)=>id!==props.equip[i])||guard.value!==props.guard)
 const pending=computed(()=>props.wear.some((id,i)=>id!==props.equip[i])||props.opening!==props.guard)
 const trialRank=computed(()=>practice.value?3:props.rank)
-const trial=computed(()=>spar(draft.value,guard.value,target.value,trialRank.value,props.risk,props.arts))
-const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.value,props.risk,props.arts))
+const trial=computed(()=>spar(draft.value,guard.value,target.value,trialRank.value,props.risk,props.arts,props.profile))
+const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.value,props.risk,props.arts,props.profile))
 function summary(r:ReturnType<typeof spar>){
  return [r.won?'胜':'撤退',r.moves.length+' 回合',r.firstBurst?'第 '+r.firstBurst+' 回合':'未施展',r.hp+' / '+r.stats.max]
 }
@@ -27,7 +28,7 @@ function reset(){draft.value=[...props.equip];guard.value=props.guard}
 <section class="forge">
  <article>
   <h2>行囊 · {{ranks[rank]}}</h2>
-  <small>金木双灵根　灵砂 {{sand}}　·　点选部位试配</small>
+  <small>灵砂 {{sand}}　·　点选部位试配</small>
   <div class="slots">
    <button v-for="(id,i) in draft" :key="i" :aria-pressed="slot===i" @click="slot=i">
     <svg viewBox="0 0 48 48" :style="{color:colors[id]||'#9a9282'}" fill="currentColor" stroke="#443928" stroke-width="1.3" aria-hidden="true">

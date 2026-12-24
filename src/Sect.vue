@@ -49,7 +49,7 @@ function add(s:State){
     <button class="on" :disabled="!s.rank" @click="emit('edit',join)">{{s.rank?'拜入外门 · 领 20 灵石':'炼气后开放'}}</button>
    </template>
    <template v-else>
-    <p>洛尘 · {{titles[s.sect.title]}}　已完成 {{s.sect.completed}} 份悬赏</p>
+    <p>{{s.profile.name}} · {{titles[s.sect.title]}}　已完成 {{s.sect.completed}} 份悬赏</p>
     <progress :value="s.sect.merit" max="100"/>
     <p>累计贡献 {{s.sect.merit}}　40 入内门 · 100 晋亲传</p>
    </template>

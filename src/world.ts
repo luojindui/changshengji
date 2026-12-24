@@ -61,7 +61,7 @@ export function offer(s:State,id:number){
  const p=s.realm.people[id]
  if(!id||!p||s.herb<1||p.favor>=100||p.level===realms.length-1||p.grass>=needed(p))return
  s.herb--;p.grass=needed(p);p.favor=Math.min(100,p.favor+15);p.thanksDue=true
- record(s,'洛尘赠予'+names[id]+'一株灵芝，补齐突破药材。',id,location(s,id),3)
+ record(s,s.profile.name+'赠予'+names[id]+'一株灵芝，补齐突破药材。',id,location(s,id),3)
  if(p.job===0||p.xp>=threshold(p))decide(s,id)
 }
 

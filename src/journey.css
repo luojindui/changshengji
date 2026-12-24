@@ -1,0 +1,36 @@
+:root{--world-map:url('../assets/world/map.png')}
+body{margin:0}
+body:has(.veil){overflow:hidden}
+main header,.paper header{background:linear-gradient(90deg,#fff9ec 3%,#fff9ec99 58%,#fffaeedb),var(--world-map) center 38%/cover}
+header button+button{margin-left:0}
+main .scroll{background:linear-gradient(115deg,#e4eddf,#faf1dc);border-bottom:1px solid #cbb68a;padding:12px 3%;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scroll div:first-child{flex:1 1 60%}
+.scroll b,.ledger b{color:#905035}
+.veil{position:fixed;inset:0;z-index:100;overflow:auto;overscroll-behavior:contain;background:linear-gradient(#122e2ea6,#122e2ee6),var(--world-map) center/cover;display:flex;padding:4vh 12px}
+.paper{width:min(100%,568px);margin:auto;background:linear-gradient(130deg,#fffaf0,#f4ecd8);box-shadow:0 25px 80px #00171780;outline:1px solid #b79a60;outline-offset:-6px}
+.paper header{padding:18px 6%;border-bottom:1px solid #b79a60}
+.paper article{padding:18px 6% 24px}
+.paper label,.paper .talent,.ledger div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.paper label{min-height:54px;border-bottom:1px solid #d9ccb1}
+.paper input,.paper select{font:inherit;color:inherit;background:#fffaf0;border:1px solid #b8a175;border-radius:4px;padding:6px;max-width:70%;min-height:44px;accent-color:#21665c}
+.paper input[type=checkbox]{width:24px}
+.paper .talent,.paper .embark{width:100%;margin:3px 0}
+.paper .embark{margin:16px 0}
+.volumes,.ledger{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.volumes button{margin:0;padding:7px 2px;overflow-wrap:anywhere;min-width:0}
+.volumes b{display:block}
+.paper button.on small,.paper button:enabled:hover small{color:inherit}
+.paper label button{flex:none}
+.ledger{grid-template-columns:1fr 1fr;background:#eae6d4;padding:12px;gap:6px 18px}
+@media(max-width:740px){
+ main:not(.mini){margin-bottom:calc(70px + env(safe-area-inset-bottom))}
+ main nav{position:fixed;bottom:0;inset-inline:0;background:#f8efdb;box-shadow:0 -4px 18px #183b3826;z-index:30;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+ main header button,main footer button{padding-inline:8px}
+ main header span{order:5;width:100%;font-size:12px}
+ main .scroll{font-size:14px}
+ .scroll div:first-child{flex-basis:100%}
+ .paper article{padding-inline:5%}
+ .paper .talent{padding-inline:7px}
+ .ledger{font-size:14px}
+ .veil{padding:12px 6px}
+}

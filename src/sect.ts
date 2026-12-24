@@ -75,7 +75,7 @@ export function join(s:State){
  const g=s.sect
  if(g.title||s.rank<1)return
  g.title=1;g.letters[0]=2;s.gold+=20
- record(s,'洛尘拜入青云宗外门，获灵石 20。',-1,0,3)
+ record(s,s.profile.name+'拜入青云宗外门，获灵石 20。',-1,0,3)
 }
 export function accept(s:State,id:number){
  const g=s.sect

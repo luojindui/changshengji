@@ -95,7 +95,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
  </section>
  <article v-else class="history">
   <template v-if="!chain.length">
-   <select v-model="filter" aria-label="人物筛选"><option :value="-2">全部人物</option><option :value="-1">洛尘</option><option v-for="(name,i) in names" :value="i">{{name}}</option></select>
+   <select v-model="filter" aria-label="人物筛选"><option :value="-2">全部人物</option><option :value="-1">{{s.profile.name}}</option><option v-for="(name,i) in names" :value="i">{{name}}</option></select>
    <select v-model="type" aria-label="事件筛选"><option :value="-1">全部事件</option><option v-for="(name,i) in kinds" :value="i">{{name}}</option></select>
   </template>
   <button v-else @click="focus=0">← 返回列表 · 此前行迹</button>
@@ -113,7 +113,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 .top{text-align:center;padding:10px 0;border-bottom:1px solid #b69869}
 .top button{min-width:26%}
 .atlas{grid-template-columns:1.65fr 1fr}
-.map{position:relative;background:url('../assets/world/map.png') center / 100% 100%;aspect-ratio:1.5;align-self:center}
+.map{position:relative;background:var(--world-map) center / 100% 100%;aspect-ratio:1.5;align-self:center}
 .map button{position:absolute;transform:translate(-50%,-50%);background:#fff8e5f5;color:#283f38;border:2px solid #b5945c;box-shadow:0 3px 10px #142c3960;white-space:nowrap;border-radius:20px}
 .map button[aria-pressed=true]{background:#155b54;color:#fff9dd;border-color:#ffde88}
 .map b{color:white;background:#9e4130;border-radius:50%;display:inline-block;min-width:1.5em}
