@@ -5,7 +5,9 @@ const hue=['#b97e42','#9dc9d3','#5ac998','#74edff','#9dadf6','#77da65','#ff7b46'
 <template>
 <svg viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges" stroke="#372e29" stroke-linejoin="round" :fill="hue[id]">
  <g v-if="id===0||id===3||id===6">
-  <path d="M6 15 18 3 22 2 21 6 9 18Z"/><path d="M8 15 20 4" stroke="#fffada"/>
+  <path v-if="id===6" d="M5 14 12 7 12 10 17 3 23 1 21 9 10 19Z"/>
+  <path v-else-if="id===3" d="M6 15 23 1 9 18Z M3 11 12 4 8 10Z M13 17 21 10 17 17Z"/>
+  <path v-else d="M6 15 18 3 22 2 21 6 9 18Z"/><path d="M8 15 20 4" stroke="#fffada"/>
   <path d="m3 12 3 1 5 5 1 3-4-2-4 4-3-3 4-4Z" fill="#e3b966"/>
  </g>
  <g v-else-if="id===1||id===4">

@@ -95,7 +95,7 @@ export function execute(s:State,id:number,max:number,cap:number){
   const amount=2+a.buildings[0]
   a.field=0;a.grass+=amount;a.crops++;log(s,'收获灵草 × '+amount)
  }else if(id===1){
-  a.field=s.t+60;a.watered=false;log(s,'播下青露草')
+  a.field=s.t+60;a.watered=false;log(s,a.crops?'播下青露草':'播下林晚舟赠予的青露草种')
  }else if(id<4){
   a.grass-=id;a.recipe=id-2;a.furnace=s.t+20;a.chance=chance(a,a.recipe)
   log(s,'开炉 · '+pills[a.recipe])

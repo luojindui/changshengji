@@ -26,3 +26,12 @@ it('赤纹剑后续秘境对照',()=>{
   expect(trials[2].moves[1].hit).toBeGreaterThan(trials[0].moves[1].hit)
  }
 })
+it('同部位只推荐一件，仍保留完整掉落',()=>{
+ const s=fresh(1)
+ s.rank=3
+ const before=mark(s)
+ s.bag=[2,3,4,5,6,7,1]
+ const report=summarize(s,before,3600)
+ expect(report.items).toEqual(s.bag)
+ expect(report.loot.candidates.map(c=>c.id)).toEqual([3,4,2])
+})

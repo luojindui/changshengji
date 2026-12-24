@@ -150,7 +150,7 @@ const objective=computed(()=>{
 <button v-if="game.realm.history.at(-1)?.person!==0" @click="visit(game.realm.history.at(-1)?.person??-1)">查看{{names[game.realm.history.at(-1)?.person??-1]||'九州舆图'}} →</button>
 <h2>战报 · {{game.kills}} 胜</h2><p>{{game.report[0]||'初入仙途，尚未交锋。'}}</p>
 <details><summary>近二十回合</summary><p v-for="line in game.report">{{line}}</p></details></article></section>
-<Court v-if="tab==='洞府'" :key="revision" :s="{...game}" @edit="edit"/>
+<Court @friend="visit(0)" v-if="tab==='洞府'" :key="revision" :s="{...game}" @edit="edit"/>
 <Sect v-if="tab==='宗门'" :key="revision" :s="{...game}" @edit="edit" @leave="followRaid"/>
 <Forge :opponent="selectedDrop>=0?summary?.loot.target??3:3" :drop="selectedDrop" :profile="game.profile" v-if="tab==='人物'" :key="revision+'-'+selectedDrop" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
  :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand" :arts="{...game.arts}" :herb="game.herb" :gold="game.gold"
@@ -193,8 +193,8 @@ const objective=computed(()=>{
  <div v-if="summary.items.some(Boolean)">
  <h2>战利品 · 重复 {{summary.loot.duplicates}} 件</h2>
  <template v-if="summary.loot.candidates.length">
- <small>归来时以{{ranks[summary.to]}}单件替换，对阵{{enemies[summary.loot.target]}}。点选试配，不自动穿戴。</small>
- <button v-for="c in summary.loot.candidates" :disabled="busy" @click="tryDrop(c.id)">试配{{gear[c.id]}} · {{c.reason}}</button>
+ <small>归来时以{{ranks[summary.to]}}单件替换，对阵{{enemies[summary.loot.target]}}。每部位优先少回合，同回合优先剩余气血。点选仅试配。</small>
+ <button class="drop-choice" v-for="c in summary.loot.candidates" :disabled="busy" @click="tryDrop(c.id)"><b>试配{{gear[c.id]}}</b><span>{{c.reason}} ›</span></button>
  </template>
  <details><summary>全部掉落</summary>
  <span v-for="(n,i) in summary.items"><b v-if="n>0">{{gear[i]}} × {{n}}　</b></span>

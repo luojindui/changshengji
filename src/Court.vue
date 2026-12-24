@@ -6,7 +6,7 @@ import {books,pills,conditions,commands,buildings,chance,water,upgrade,toggleBoo
 
 import {bonuses} from './journey'
 const props=defineProps<{s:State}>()
-const emit=defineEmits<{edit:[action:(s:State)=>void]}>()
+const emit=defineEmits<{friend:[],edit:[action:(s:State)=>void]}>()
 const page=ref(0)
 const next=ref(1)
 const notes=['收获量 +1','成丹率 +5%','开放更高强化','开放更高功法']
@@ -51,6 +51,7 @@ function buy(i:number){
   <h2>{{buildings[page]}} · {{s.arts.buildings[page]}} 级</h2>
   <template v-if="page===0">
    <p>{{!s.arts.field?'药圃空闲，青露草可免费播种。':s.arts.field>s.t?'青露草生长中 · '+(s.arts.field-s.t)+' 秒后成熟':'青露草成熟，可收获。'}}</p>
+   <div v-if="s.arts.field&&!s.arts.crops">首茬种子来自林晚舟。<button @click="emit('friend')">看看她的近况 →</button></div>
    <progress max="60" :value="s.arts.field?60-Math.max(0,s.arts.field-s.t):0"/>
    <button class="on" :disabled="!possible(1)" @click="action(1)">播种</button>
    <button :disabled="s.arts.field<=s.t||s.arts.watered" @click="emit('edit',water)">浇灌 −15 秒</button>
