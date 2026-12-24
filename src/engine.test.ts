@@ -1,5 +1,17 @@
 import {it,expect} from 'vitest'
 import {fresh,step,advance,ready,rise,gift,encounter} from './engine'
+it('结算首胜仅发送一次实伤和战利品，补算不重播',()=>{
+ const s=fresh(0)
+ s.rank=3;s.hp=220;s.loc='青云山'
+ encounter(s,3)
+ const frames:unknown[]=[]
+ const receive=(event:unknown)=>frames.push(event)
+ advance(s,17000,receive)
+ expect(frames).toHaveLength(0)
+ advance(s,18000,receive)
+ advance(s,18000,receive)
+ expect(frames).toEqual([{foe:3,move:'万剑归宗',hurt:0,hit:55,loot:'灵石 +30 · 赤纹剑'}])
+})
 it('挂机筑基只扣一次',()=>{
  const s=fresh(0);advance(s,60000);expect(s.rank).toBe(1)
  while(!ready(s)&&s.t<2101)step(s)

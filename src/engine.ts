@@ -59,7 +59,10 @@ export function encounter(s:State,id:number){
  s.foe=id;s.life=[40,65,90,260][id];s.shield=s.wear[1]===4?15:0
  s.action='交战';s.left=2;s.round=s.swords=0
 }
-function round(s:State){
+export type Strike={foe:number,move:string,hit:number,hurt:number,loot:string}
+function round(s:State,emit?:(event:Strike)=>void){
+ const before=s.hp, gold=s.gold, sand=s.sand
+ const bag=emit?s.bag.slice():[]
  const id=s.foe,{atk,def,max}=stats(s)
  s.round++
  let move='灵风护体',hit=0
@@ -88,6 +91,11 @@ function round(s:State){
   if(id===3)s.fails++
   s.foe=-1;s.left=0;s.action='撤退'
  }else s.left=2
+ if(emit){
+  const item=s.bag.findIndex((n,i)=>n>bag[i])
+  const loot=[s.gold>gold?'灵石 +'+(s.gold-gold):'',s.sand>sand?'灵砂 +1':'',gear[item]].filter(Boolean).join(' · ')
+  emit({foe:id,move,hit,hurt:before-s.hp,loot})
+ }
 }
 function travel(s:State,to:string){
  s.dest=to;s.action='赶路';s.left=10
@@ -110,12 +118,12 @@ function choose(s:State){
  if(train)s.action='打坐'
  else encounter(s,boss?3:s.seq)
 }
-export function step(s:State){
+export function step(s:State,emit?:(event:Strike)=>void){
  if(!s.left)choose(s)
  s.t++;s.anchor+=1000
  const gain=s.action==='打坐'?2:1
  if(s.left&&!--s.left){
-  if(s.foe>=0)round(s)
+  if(s.foe>=0)round(s,emit)
   else if(s.action==='赶路')s.loc=s.dest
   else if(s.action==='疗伤')s.hp=stats(s).max
   else if(s.action==='采药'){
@@ -130,8 +138,8 @@ export function step(s:State){
   s.rank++;s.xp=0;s.hp=stats(s).max;note(s,'晋入'+ranks[s.rank])
  }
 }
-export function advance(s:State,now:number){
+export function advance(s:State,now:number,emit?:(event:Strike)=>void){
  const n=Math.max(0,Math.floor((now-s.anchor)/1000))
- for(let i=0;i<n;i++)step(s)
+ for(let i=0;i<n;i++)step(s,n===1?emit:undefined)
  return n
 }

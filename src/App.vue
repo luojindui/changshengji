@@ -2,6 +2,9 @@
 import {shallowRef,triggerRef,ref,computed} from 'vue'
 import {fresh,date,ranks,caps,stats,npc,gear,effects,ready,rise,advance,gift,enemies,type State} from './engine'
 import {openSave,check} from './save'
+import Landscape from './Landscape.vue'
+import type {Strike} from './engine'
+const strike=shallowRef<Strike>()
 const game=shallowRef(fresh()), tab=ref('历练'),mini=ref(false),busy=ref(true),owner=ref(false)
 const message=ref(''),status=ref('读取存档中')
 const attr=computed(()=>stats(game.value))
@@ -23,7 +26,7 @@ async function tick(){
  while(now-s.anchor>=3600000){
   advance(s,s.anchor+3600000);await save()
  }
- advance(s,now)
+ advance(s,now,event=>strike.value=event)
  if(gap>=30)message.value='离开 '+gap+' 秒 · 击败 '+(s.kills-k)+' 只 · 灵石 +'+(s.gold-gold)+' · '+s.events.at(-1)?.msg
  triggerRef(game)
  if(gap>1||s.t%15===0)await save()
@@ -74,7 +77,8 @@ const objective=computed(()=>{
 <template>
 <main :class="{mini}">
 <header><strong>长生纪</strong><span>{{date(game.t)}}</span><button @click="mini=!mini">{{mini?'展开':'迷你模式'}}</button></header>
-<div class="land" :class="game.action==='赶路'?'road':game.loc==='栖云居'?'home':game.loc==='百草谷'?'valley':'hill'">
+<div class="land">
+ <Landscape :state="game" :strike="strike"/>
  <div class="caption"><b>洛尘 · {{ranks[game.rank]}}</b>
  <span>{{game.action==='赶路'?'前往'+game.dest:game.loc}} · {{game.action}} {{game.left?game.left+'s':''}}</span>
  <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life}}</span></div>

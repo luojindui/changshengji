@@ -1,4 +1,4 @@
-﻿# 长生纪
+# 长生纪
 
 单机 Web 修仙挂机游戏。已完成首轮概念图和 [九章游戏策划](docs/00-design.md)，已有首章可玩原型。打开 [index.html](index.html) 查看概念图，页面可离线使用。构建后打开 [游戏](dist/play.html) 即可本地试玩。详见 [技术架构与运行](docs/10-architecture.md)。
 
@@ -21,3 +21,4 @@
 第二批界面见 [百草谷事件与世界观察](docs/world.md)，含手机地图和事件分支。
 
 
+v0.2 已加入 PixiJS 像素场景、战斗与掉落反馈，兼容 v1 存档。见 [场景生成提示词](assets/scene/prompt.md)。

@@ -9,12 +9,8 @@ button,summary{font:inherit;cursor:pointer;color:inherit;min-height:44px}
 button{border:1px solid #bb9d65;background:#fffaf055;padding:6px 12px;border-radius:5px;margin:2px}
 button:disabled{opacity:.5;cursor:default}
 button.on,button:enabled:hover{background:#21665c;color:#fff8e5}
-.land{position:relative;aspect-ratio:3.4;background-repeat:no-repeat;border-block:2px solid #aa884d}
-.home{background-image:url('../assets/concepts/04-home.png');background-size:100% auto;background-position:center 51%}
-.hill{background-image:url('../assets/concepts/02-journey.png');background-size:100% auto;background-position:center 62%}
-.road{background-image:url('../assets/concepts/03-mini.png');background-size:100% auto;background-position:center bottom}
-.valley{background-image:url('../assets/concepts/07-world.png');background-size:145% auto;background-position:left 78%}
-.caption{position:absolute;bottom:6%;left:3%;background:#102d30e6;color:#fff4db;border-left:3px solid #ebbe71;padding:6px 16px;display:flex;gap:14px;flex-wrap:wrap}
+.land{position:relative;aspect-ratio:2.8;overflow:hidden;background-repeat:no-repeat;border-block:2px solid #aa884d}
+.caption{position:absolute;top:4%;left:2%;background:#102d30e6;color:#fff4db;border-left:3px solid #ebbe71;padding:6px 16px;display:flex;gap:14px;flex-wrap:wrap}
 .meters label{flex:1}
 progress{display:block;height:8px;width:100%;margin:5px 0;accent-color:#237565}
 label+label progress{accent-color:#ae5038}
@@ -35,7 +31,29 @@ body{padding:0}section{display:block}article+article{border-left:none;border-top
 header strong{font-size:21px}header strong:after{display:none}
 header,.meters,nav,footer{gap:4px;font-size:14px;padding:6px 2%}
 button{padding:5px 7px}nav button{letter-spacing:0}
-.land{aspect-ratio:2.1}.home{background-size:132% auto}.hill{aspect-ratio:3.45}.road{aspect-ratio:3.3}
-.caption{font-size:13px;bottom:0;left:0;width:100%;padding:3px 6px;gap:5px}
+ .land{aspect-ratio:1.85}
+.caption{font-size:13px;top:0;left:0;width:100%;padding:3px 6px;gap:5px}
 article{padding:10px 4%}
 }
+
+
+/* 青玉与宣纸 */
+body{background:radial-gradient(ellipse at top,#2d5551,#102629 85%) fixed}
+main{background:radial-gradient(ellipse at 0 100%,#e0e5d7,transparent 52%),linear-gradient(110deg,#fffaf0,#f6eddb)}
+header{background:linear-gradient(165deg,transparent 60%,#71978818 60.2%,transparent 77%),linear-gradient(195deg,transparent 48%,#7aa9a715 48.2%,transparent 68%)}
+header strong:after{content:"初章"}
+header span,small{color:#786142}
+header button,footer button{border-radius:22px;padding-inline:16px}
+button.on{background:linear-gradient(125deg,#194d49,#32786a);box-shadow:inset 0 0 0 2px #26554a,inset 0 0 0 3px #e2c28480}
+nav{background:linear-gradient(#ead9b94a,#d6bf9040);padding-block:6px}
+nav button{border:1px solid transparent;background:none;font-weight:bold;font-size:18px}
+nav button.on{clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
+h2{display:flex;align-items:center}
+h2:after{content:"";height:1px;flex:1;margin-left:14px;background:linear-gradient(to right,#b99e69,transparent)}
+progress{appearance:none;border:0;border-radius:5px;overflow:hidden}
+progress::-webkit-progress-bar{background:#e0d6be}
+progress::-webkit-progress-value{background:linear-gradient(to right,#1e625a,#56ae95)}
+label+label progress::-webkit-progress-value{background:linear-gradient(to right,#963f37,#d87955)}
+.meters{gap:4%;font-variant-numeric:tabular-nums}
+.caption{font-weight:normal;line-height:1.4}
+@media(max-width:740px){nav button{font-size:16px}.caption{font-size:12px;gap:4px}.meters{gap:2%}}

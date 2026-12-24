@@ -1,0 +1,62 @@
+// One character per pixel. Sprite origins sit on the stone path.
+const ink: Record<string,string> = {
+ k:'#171831',n:'#303052',b:'#494d72',g:'#a2b2d2',w:'#fff9e6',s:'#ffcb95',
+ p:'#dd856a',t:'#12536a',j:'#12958d',m:'#63e5c1',y:'#ffca4c',r:'#d4393c',o:'#ff782d'
+}
+export type Pose='sit'|'idle'|'run'|'cast'|'pick'
+
+export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'herb'|'shadow',i=0){
+ const tile=document.createElement('canvas')
+ tile.width=64;tile.height=64
+ const c=tile.getContext('2d')!
+ function stamp(x:number,y:number,rows:string[],palette=ink){
+  rows.forEach((row,dy)=>[...row].forEach((key,dx)=>{
+   if(palette[key]){c.fillStyle=palette[key];c.fillRect(32+x+dx,64+y+dy,1,1)}
+  }))
+ }
+ const wave=[0,-1,0,1][i],step=[-3,0,3,0][i]
+ if(name==='shadow'){
+  c.fillStyle='#10173375';c.beginPath();c.ellipse(32,60,14,3,0,0,7);c.fill()
+ }else if(name==='sword'){
+  stamp(-14,-4,['......y','.....kyk','rykkkywyggggggggggggggggg','....kywwwwwwwwwwwwwwwwwwwww','.....kykmmmmmmmmmmmmmmmmm','......y'])
+ }else if(name==='herb'){
+  stamp(-9,-15,['....kkkkkk','..kkoyyyyykk','korroooooryok','krrrkkorrrrok','kyyk..krrryyk','.kk..kyyyyk','....kokkkk...kk','....kyk....kjmk','kmjkkyk...kjjk','.kjjkok.kkjtk','..kttkktjttk','....kjtjkk','..kkttkk'])
+ }else if(name==='fox'||name==='wolf'||name==='boss'){
+  const pal=name==='fox'?ink:{...ink,w:name==='boss'?'#c64330':'#446683',g:name==='boss'?'#7a2134':'#233957',s:name==='boss'?'#ffab22':'#a2cece',p:'#fff3aa'}
+  stamp(-17,-13+wave,['..kkkkk','.kwwwwwkk','kwwggwwwwk','kgk..kwwwwk','.k....kgwwk','.......kgggk','........kkk'],pal)
+  stamp(-8+step,-5,['kggk.....kgk','kgk......kgk','kkk......kkk'],pal)
+  stamp(-6-step,-5,['kwgk.....kwgk','kwk......kwk','kkkk.....kkkk'],pal)
+  stamp(-10,-18,[
+  '..........k.....k','..........kk...kk','..........kwkkkwk','.........kwpwwspk','.........kwwwwwwk',
+  '........kgwwwwkwk','...kkkkkkgwwwwkwwkk','.kkwwwwwkgwwswwwwwk','kwwwwwwwwkgwwwwkkk',
+  'kwwwwwwwwgrrrrk','kwwwwwwwwgkyyk','kgwwwggwwwkyk','.kgwgkkkgwwk','..kkk...kkk'],pal)
+  if(name==='boss')for(let a=0;a<4;a++)stamp(-13+a*5,-17+(a%2?wave:-wave),['...r','..rr','..or.r','.roorr','royyo','oyyo','yoo'])
+ }else if(name==='mouse'){
+  stamp(-16,-13,['...........kkkk','..........kppppk','......kkkkkpgppk','....kkgbbbbbbbkk','...kgbbbbbbbbggk','...kbbbbbbbbkwbgk','..kbbbbbbbbbkbbggk','p.kbbbbbbbbbggggggp','ppkbbbgkbbbbggkkkk','..kkbbbkggggkk','....kkppkkkpp'])
+ }else if(name==='rock'){
+  stamp(-10,-23,['....kkkkkkkkkk','...kgggggggbbbk','..kgbbbbbbbbbnk','..kbnkkkkkkknnk','..kbkyykkkyyknk','..knkkkkkkkkknk','...knnggggnnnk','..kkbbbbbbbbbbkk','kkggkkggggggkkggkk','kgbbnkbbbbbbkgbbnk','kbbbnknbyybknbbbnk','knnnnknbyybknnnnnk','kgggbknnbbnkkgggbk','kbbbnkggggggkbbbnk','knnnnkbbbbbnknnnnk','.kkkkknnnnnnkkkkk','....kbbkkkbbbk','...kbbbk.kbbbk','..kgggbk.kgggbk','..kbbbnk.kbbbnk','..knnnnk.knnnnk','..kkkkkk.kkkkkk'])
+ }else{
+  const seated=name==='sit'||name==='pick',run=name==='run'
+  const y=seated?7+wave:run?-Math.abs(wave):0
+  const x=run?3:name==='pick'?4:0
+  if(!seated)for(const side of [-1,1]){
+   const foot=side*(run?step*2:4)
+   stamp(foot-2,-9+(run&&side*wave>0?-3:0),['kbbbk','knnnk','kngk','knnk','knnk','ktjk','knnk','knnnkk','kkkkkk'])
+  }
+  stamp(-24,-32+y+wave,[
+   '.............kkkkkk','...........kkbbnnnnkk','.........kkbnnnnnkkk','........kbnnnkkk','.......kbnnkk','.....kkbnkk','...kkbnkk','kkknnkk','.kkkk'])
+  stamp(x-9,-38+y,[
+   '...kkkkk','..knbbbnk','..kbnknnk','...kkyyykkkk','...kyyknbbbbkk','..kkknnnbbnnnnk','..kknbnbnnnnnnnk',
+   '.kknnbnnnnknnnkk','.kknnnnnnksknnnk','.kknnknnkspskknk','.kkknkpkssskssk','.kkknkpsssskssk',
+   '..kkknkkpssssspk','...kkknkppssssk','....kkkkkpppkk','......kppsk'])
+  stamp(-21,-17+y+wave,['...............rrrrrrrr','..........rrrrrr','.......rrrooo','..rrrrrr','rrr'])
+  stamp(-11,-23+y,[
+   '.......kttkppkk','.....kkgjmwkwwk','....kgwwwgmwwjkk','...kgwwwwwwjmgwk','...kgwwggwwmtgwk',
+   '..kgwgkgwwmtgggk','..kggkkggjtgggk','.kgwgkkyyyyyyyk','kgwwkkttrrykttk','kggkkjtgggwttjmk',
+   'kkkgjtkggwwwttjmk','..kmtkggwwwwwttjmk','.kjtkgwwwwwwwgttjmk','kjtkgwwwwwwwwggttjmk','kttgggggggggggggtttk','kkkkkkkkkkkkkkkkkkk'])
+  if(seated)stamp(-10,-6,['..kkkkkk.....kkkkkk','.kggggwwkkkkkwwggggk','kgwwwgggwwwwwggwwwggk','kgggggttgggggttgggggk','.ktttjjjjjjjjjjttttk','..kkkkkkkkkkkkkkkkk'])
+  if(name==='cast'||name==='pick')stamp(1,-22+y,['.kkkkkkkkk....kkkk','kgwwwwwwmjkkksssssk','kgwwggwwmjsssss','kggggggwmjkkkkk','..kkkkkkk'])
+  else stamp(-6,-20+y,['.kkkk','kgwwgk','kgwwwgk','kgwwwwkk','kggwwgmjkkk','.kgggmjssssk','..kkkkkkkkk'])
+ }
+ return tile
+}
