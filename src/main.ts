@@ -1,6 +1,8 @@
 import {createApp} from 'vue'
 import App from './App.vue'
 import './style.css'
+import './jade.css'
+import jade from '../assets/scene/jade.png'
 import map from '../assets/world/map.png'
 import faces from '../assets/world/faces.png'
 
@@ -17,4 +19,5 @@ function artwork(name:string,source:string){
 }
 artwork('--world-map',map)
 artwork('--faces',faces)
+artwork('--jade',jade)
 createApp(App).mount('#app')

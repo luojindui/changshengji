@@ -37,7 +37,10 @@ function buy(i:number){
 <template>
 <div class="court">
  <div class="panorama">
-  <button v-for="(b,i) in buildings" :class="{on:page===i}" @click="page=i">{{b}}</button>
+  <div class="court-title">栖云居 · {{s.arts.crops}} 茬收成　{{s.arts.cycles}} 炉丹</div>
+  <button v-for="(b,i) in buildings" :class="{on:page===i}" @click="page=i" :aria-pressed="page===i">
+   <span class="landmark" aria-hidden="true" :style="{left:i*25+'%'}"></span>{{b}}<small>{{i===0&&s.arts.field?(s.arts.field<=s.t?'可收获':(s.arts.field-s.t)+' 秒'):i===1&&s.arts.furnace?(s.arts.furnace-s.t)+' 秒':s.arts.buildings[i]+' 级'}}</small>
+  </button>
  </div>
  <div class="summary">
   <b>栖云居</b><span>灵草 {{s.arts.grass}}</span><span>玄铁 {{s.arts.ore}}</span><span>灵气 {{100+aura(s.arts)}}%</span>
@@ -125,7 +128,7 @@ function buy(i:number){
 </div>
 </template>
 <style scoped>
-.panorama{display:grid;grid-template-columns:repeat(4,1fr);align-items:end;justify-items:center;background:url('../assets/scene/court.png') center/cover;aspect-ratio:3;padding-bottom:1.3%}
+.panorama{display:grid;grid-template-columns:repeat(4,1fr);align-items:end;justify-items:center;position:relative;background:var(--jade) center 92%/100% auto;aspect-ratio:2.5;padding-bottom:1.3%}
 .panorama button{width:74%;max-width:135px;background-color:#fff8e8ed;font-weight:bold;box-shadow:0 3px 8px #30200e55}
 .summary,.rule{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 4%;border-bottom:1px solid #c5ac81}
 .summary button{margin-left:auto}
@@ -140,8 +143,14 @@ select,input{min-width:0;width:100%;font:inherit;color:inherit;min-height:44px;b
 .rule{grid-template-columns:72px 1fr 62px;gap:4px}
 .rule select:last-of-type{grid-column:1/2;width:115px}
 .rule div{grid-column:2/4;justify-self:end}
-.panorama{aspect-ratio:2.25;background-size:100% 100%}
+.panorama{aspect-ratio:1.72;background-size:100% 201%;background-position:center bottom}
 .panorama button{width:94%;padding:4px}
 .summary{gap:6px;font-size:14px}
 }
+.court-title{position:absolute;top:4%;left:2%;background:#112f32ed;color:#ffe9ba;border-left:3px solid #cfaa64;padding:4px 12px;font-size:14px}
+.panorama button{background:#172f30ed;color:#ffedc0;border:1px solid #d4b775;border-radius:2px;outline:1px solid #e8c27a66;outline-offset:-4px}
+.panorama button.on{background:#863926;color:#fff7cf}
+.panorama small{display:block;color:inherit;font-size:12px}
+.landmark{position:absolute;width:25%;top:26%;bottom:20%;cursor:pointer}
+.panorama button:focus-visible .landmark{outline:2px dashed white}
 </style>

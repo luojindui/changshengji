@@ -6,6 +6,7 @@ const props=defineProps<{s:State,start:number}>()
 const emit=defineEmits<{give:[id:number],pick:[],plan:[goal:string]}>()
 const mode=ref(props.start<0?0:1),person=ref(Math.max(0,props.start)),place=ref(3)
 const filter=ref(-2),type=ref(-1),amount=ref(10),focus=ref(0)
+const ties=[[24,22],[76,22],[24,78],[76,78]]
 const positions=[[22,28],[78,26],[20,72],[74,74]]
 const expanded=ref(false),detail=ref<HTMLElement>()
 const marker='csj-location-'+Date.now()
@@ -68,11 +69,13 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 <template>
 <div class="world">
  <div class="top">
-  <button v-for="(m,i) in ['九州舆图','人物志','编年史']" :class="{on:mode===i}" @click="switchView(i)">{{m}}</button>
+  <button v-for="(m,i) in ['九州舆图','人物志','编年史','师友谱']" :class="{on:mode===i}" @click="switchView(i)">{{m}}</button>
  </div>
  <section v-if="mode===0" class="atlas">
   <div class="map">
+   <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M22 28Q40 13 78 26L74 74Q50 87 20 72Z M20 72Q35 38 78 26" fill="none" stroke="#794b27" stroke-dasharray="1 1" stroke-width=".48"/></svg>
    <button v-for="(pos,i) in positions" :style="{left:pos[0]+'%',top:pos[1]+'%'}" :aria-pressed="expanded&&place===i" @click="locate(i)">
+    <span class="faces"><i v-for="id in at(i)" :style="portrait(id)"/></span>
     {{places[i]}} <b>{{at(i).length}}</b>
    </button>
    <small>数字为此地修士人数，含在途</small>
@@ -81,6 +84,8 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
    <h2>行迹寻踪</h2>
    <p>轻触地名查看修士行踪。查看地图不会改变修行计划。</p>
    <button @click="locate(3)">查看百草谷</button>
+   <h2>此刻山中</h2>
+   <button class="row" v-for="(name,id) in names" @click="show(id)"><i :style="portrait(id)"/>{{name}}<span>{{purpose(id)}} ›</span></button>
   </article>
   <article v-else ref="detail" class="place-detail">
    <button style="float:right" @click="collapse">收起</button>
@@ -128,6 +133,32 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
    <button @click="log(person)">查看生平 →</button>
   </article>
  </section>
+ <section v-else-if="mode===3">
+  <div class="network">
+   <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M24 22L76 78M24 78L76 22" stroke="#337369" stroke-width=".6"/>
+    <path d="M24 22V78" stroke="#ae5038" stroke-width="1"/>
+    <template v-for="(p,i) in people">
+     <line v-for="(n,j) in p.bonds" v-show="j>i&&n>0" :x1="ties[i][0]" :y1="ties[i][1]" :x2="ties[j][0]" :y2="ties[j][1]" stroke="#8f692e" :stroke-width="n>=50?1:.5" stroke-dasharray="2 1"/>
+    </template>
+   </svg>
+   <div class="self"><div class="portrait"/>{{s.profile.name}}</div>
+   <button v-for="(pos,id) in ties" :style="{left:pos[0]+'%',top:pos[1]+'%'}" :class="{on:person===id}" @click="person=id">
+    <i :style="portrait(id)"/>{{names[id]}} · {{people[id].favor}}
+   </button>
+  </div>
+  <article>
+   <h2>{{names[person]}} · {{stage(person)}}</h2>
+   <p>与你的交情 {{selected.favor}} / 100</p>
+   <progress :value="selected.favor" max="100"/>
+   <p>{{latest[0]?.msg||'尚未留下行迹。'}}</p>
+   <button class="on" @click="show(person)">查看人物志</button>
+   <button @click="log(person)">查看生平 →</button>
+   <h2>门中故交</h2>
+   <button class="row" v-for="j in [0,1,2,3].filter(i=>i!==person)" @click="person=j"><i :style="portrait(j)"/>{{names[j]}}<span>{{!person&&j===2?'师父':person===2&&!j?'弟子':selected.bonds[j]>=50?'挚友':selected.bonds[j]?'切磋之交':'同门'}} {{selected.bonds[j]||''}}</span></button>
+   <small>青线连你与同门，朱线为师承，金色虚线为切磋之交。点头像查看近况。</small>
+  </article>
+ </section>
  <article v-else class="history">
   <template v-if="!chain.length">
    <select v-model="filter" aria-label="人物筛选"><option :value="-2">全部人物</option><option :value="-1">{{s.profile.name}}</option><option v-for="(name,i) in names" :value="i">{{name}}</option></select>
@@ -146,7 +177,17 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 </template>
 <style scoped>
 .top{text-align:center;padding:10px 0;border-bottom:1px solid #b69869}
-.top button{min-width:26%}
+.top{display:flex;justify-content:center;gap:3px}
+.top button{width:22%;padding:4px 0;margin:0}
+.map svg,.network svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.faces{display:flex;position:absolute;bottom:92%;left:50%;transform:translateX(-50%)}
+.faces i{width:32px;margin:0 -4px}
+.network{position:relative;aspect-ratio:1.16;align-self:center;background:linear-gradient(#fdf5e1bf,#fdf5e1c9),var(--world-map) center/cover}
+.network button,.self{position:absolute;transform:translate(-50%,-50%);font-size:14px;text-align:center;white-space:nowrap}
+.network button{background-color:#fff6df;padding:5px 8px}
+.network i,.self .portrait{margin:0 auto 3px;width:clamp(38px,5vw,65px)}
+.self{left:50%;top:50%;padding:4px 10px;background:#163733;color:#fff0c9;border:1px solid #ba9b5b;border-radius:6px;max-width:45%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:520px){.network button{font-size:12px}.faces i{width:23px}.map .faces{bottom:89%}.network{aspect-ratio:1}.top button{font-size:14px}.self{max-width:37%;font-size:12px}}
 .atlas{grid-template-columns:1.65fr 1fr}
 .place-detail{scroll-margin-bottom:72px}
 .map{position:relative;background-size:100% 100%;aspect-ratio:1.5;align-self:center}

@@ -6,6 +6,13 @@ import Court from './Court.vue'
 import Sect from './Sect.vue'
 import {zones} from './sect'
 import {offer,names} from './world'
+const emblems=[
+ 'M7 14 18 3l3-1-1 4L10 17M4 12l8 8M8 16l-5 5',
+ 'M2 11l10-8 10 8H2M5 11v9h14v-9M10 20v-6h4v6',
+ 'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M3 21c0-10 18-10 18 0H3M8 14l5 6 3-6',
+ 'M1 19 9 5l8 14H1M13 12l4-5 6 12h-6M6 11l3 2 3-2',
+ 'M12 2v3M3 9l9-4 9 4H3M5 10l-3 4h20l-3-4M6 14v7m12-7v7M3 21h18M12 14v7'
+]
 const start=ref(-1)
 function visit(id:number){start.value=id;tab.value='世界'}
 function followRaid(){tab.value='历练';window.scrollTo(0,0)}
@@ -78,10 +85,10 @@ const objective=computed(()=>{
 <template>
 <main v-if="active>=0" :class="{mini}" :inert="!!panel">
 <header><strong :data-chapter="game.rank>=4?'仙途':'初章'">长生纪</strong><span>{{date(game.t)}} · {{light}}</span><button v-if="!mini" @click="panel='存档'">存档</button><button v-if="!mini" @click="panel='设置'">设置</button><button @click="mini=!mini">{{mini?'展开':'迷你'}}</button></header>
-<div class="land" :data-light="light" :class="{calm:!config.motion}" v-if="mini||tab==='历练'||tab==='人物'">
+<div class="land" :data-light="light" :class="{calm:!config.motion}" v-if="mini||tab==='历练'">
  <Landscape :key="[revision,config.motion,config.fps].join()" :motion="config.motion" :fps="config.fps" :state="game" :strike="strike" :remote="zones.includes(game.loc)"/>
  <div v-if="ascent" class="ascend" role="status" :key="ascent">破境 · {{ascent}}</div>
- <div class="caption"><b>{{game.profile.name}} · {{ranks[game.rank]}}</b>
+ <div class="caption"><i class="portrait"/><b>{{game.profile.name}} · {{ranks[game.rank]}}</b>
  <span>{{game.action==='赶路'?'前往'+game.dest:game.loc}} · {{game.action}} {{game.left?game.left+'s':''}}</span>
  <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life}} · 剑势 {{game.swords}}/6</span></div>
 </div>
@@ -93,7 +100,7 @@ const objective=computed(()=>{
  <button v-else-if="mini&&visitor>=0" @click="mini=false;tab='历练'">{{names[visitor]}}来帖</button>
 </div>
 <template v-if="!mini">
-<nav><button v-for="t in ['历练','洞府','人物','世界','宗门']" :class="{on:t===tab}" @click="start=-1;tab=t">{{t}}<sup v-if="t==='历练'&&visitor>=0">帖</sup><sup v-if="t==='宗门'&&game.sect.letters.includes(1)">●</sup></button></nav>
+<nav><button v-for="(t,i) in ['历练','洞府','人物','世界','宗门']" :class="{on:t===tab}" @click="start=-1;tab=t"><svg aria-hidden="true" viewBox="0 0 24 24"><path :d="emblems[i]"/></svg>{{t}}<sup v-if="t==='历练'&&visitor>=0">帖</sup><sup v-if="t==='宗门'&&game.sect.letters.includes(1)">●</sup></button></nav>
 <button v-if="message" class="notice" @click="message=''">{{message}}　×</button>
 <fieldset :disabled="busy||!owner">
 <aside class="scroll" v-if="game.profile.guide&&quest.current">
@@ -125,13 +132,13 @@ const objective=computed(()=>{
 </div>
 <h2>仙界见闻</h2>
 <button @click="visit(0)">林晚舟 · {{['前往百草谷','灵芝被采，改期','备丹中','闭关中','金丹已成'][game.stage]}} ›</button><p>{{game.realm.history.at(-1)?.msg}}</p>
-<button @click="visit(game.realm.history.at(-1)?.person??-1)">查看{{names[game.realm.history.at(-1)?.person??-1]||'九州舆图'}} →</button>
+<button v-if="game.realm.history.at(-1)?.person!==0" @click="visit(game.realm.history.at(-1)?.person??-1)">查看{{names[game.realm.history.at(-1)?.person??-1]||'九州舆图'}} →</button>
 <h2>战报 · {{game.kills}} 胜</h2><p>{{game.report[0]||'初入仙途，尚未交锋。'}}</p>
 <details><summary>近二十回合</summary><p v-for="line in game.report">{{line}}</p></details></article></section>
 <Court v-if="tab==='洞府'" :key="revision" :s="{...game}" @edit="edit"/>
 <Sect v-if="tab==='宗门'" :key="revision" :s="{...game}" @edit="edit" @leave="followRaid"/>
 <Forge :profile="game.profile" v-if="tab==='人物'" :key="revision" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
- :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand" :arts="game.arts"
+ :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand" :arts="{...game.arts}" :herb="game.herb" :gold="game.gold"
  @apply="(items,guard)=>edit(s=>applyKit(s,items,guard))"/>
 <World v-if="tab==='世界'" :key="revision" :s="{...game}" :start="start"
  @give="id=>edit(s=>id?offer(s,id):gift(s))" @pick="edit(s=>s.pick=true)" @plan="goal=>edit(s=>s.plan=goal)"/>
@@ -140,8 +147,9 @@ const objective=computed(()=>{
 </template></main>
 <input hidden ref="file" type="file" accept=".json" @change="upload">
 <div v-if="panel||active<0" class="veil" role="dialog" aria-modal="true" :aria-label="panel||status" @keydown.esc="close">
- <div class="paper">
+ <div class="paper" :class="{opening:panel==='存档'}">
  <header><strong>长生纪</strong><span>{{panel==='归来'?'久别归山':panel||status}}</span><button v-if="active>=0" :disabled="busy" @click="close">返回</button></header>
+ <div v-if="panel==='存档'" class="frontispiece"><strong>长生纪</strong><span>山河有故人</span></div>
  <article>
  <p v-if="message" role="alert">{{message}}</p>
  <p v-if="busy">正在推演仙途…</p><p v-else-if="!owner">{{status}}</p>

@@ -1,14 +1,26 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
 import {gear,effects,enemies,ranks,spar} from './engine'
+import Relic from './Relic.vue'
 import type {Arts} from './arts'
 import type {Profile} from './journey'
 const props=defineProps<{
- profile:Profile,equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
+ profile:Profile,gold:number,herb:number,equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
  risk:number,rank:number,sand:number,arts:Arts
 }>()
 const emit=defineEmits<{apply:[items:number[],guard:boolean]}>()
 const draft=ref([...props.equip]),guard=ref(props.guard)
+const kit=ref<HTMLElement>(),pouch=ref<HTMLElement>(),trialPanel=ref<HTMLElement>()
+function jump(i:number){[kit,pouch,trialPanel][i].value?.scrollIntoView({block:'start'})}
+const category=ref(0),inspect=ref(-1)
+const allNames=[...gear,'灵石','灵砂','玄铁','灵草','灵芝','回春丹','聚气丹']
+const details=['洞府置办装备、宗门坊市交易','收集三份用于筑基','在洞府锻台强化装备','收获自灵田，可投入丹炉','采自百草谷，可在人物志赠予修士','在丹炉服用，回复气血','在丹炉服用，打坐和历练加快修行']
+const inventory=computed(()=>[...props.bag,props.gold,props.sand,props.arts.ore,props.arts.grass,props.herb,
+ props.arts.stock[0]+props.arts.stock[1],props.arts.stock[2]+props.arts.stock[3]])
+function inspectItem(id:number){
+ inspect.value=id
+ if(id<7){slot.value=id%3;draft.value[slot.value]=id}
+}
 const slot=ref(0),target=ref(3),practice=ref(true)
 const slots=['佩剑','道袍','玉佩']
 const colors=['#946341','#557686','#48836a','#127a81','#525f97','#428044','#ad432f']
@@ -25,17 +37,17 @@ function summary(r:ReturnType<typeof spar>){
 function reset(){draft.value=[...props.equip];guard.value=props.guard}
 </script>
 <template>
+<div class="quick">
+ <button v-for="(part,i) in ['随身装备','行囊','试剑场']" @click="jump(i)">{{part}}</button>
+</div>
 <section class="forge">
  <article>
-  <h2>行囊 · {{ranks[rank]}}</h2>
+  <div class="likeness"><b>{{profile.name}}</b><span>{{ranks[rank]}}</span></div>
+  <h2 ref="kit">随身装备</h2>
   <small>灵砂 {{sand}}　·　点选部位试配</small>
   <div class="slots">
    <button v-for="(id,i) in draft" :key="i" :aria-pressed="slot===i" @click="slot=i">
-    <svg viewBox="0 0 48 48" :style="{color:colors[id]||'#9a9282'}" fill="currentColor" stroke="#443928" stroke-width="1.3" aria-hidden="true">
-     <g v-if="i===0"><path d="M14 29 36 5 44 4 43 12 19 34Z"/><path d="M15 30 41 7 18 33" fill="#fff4ce" stroke="none"/><path fill="#d5a34e" d="M8 26 14 27 23 36 23 40 17 36 9 44 5 40 13 32Z"/></g>
-     <g v-if="i===1"><path d="M17 6 5 11 1 28 10 32 15 21 9 42 39 42 33 21 38 32 47 28 43 11 31 6 24 10Z"/><path d="m16 8 10 11m6-11L18 24l-5 16m3-16h16" stroke="#ffe2a4" stroke-width="3" fill="none"/></g>
-     <g v-else-if="i===2"><path d="M24 6V1m0 28v13m-3-7-2 10m8-10 2 10" stroke="#ad442f" stroke-width="3"/><circle cx="24" cy="19" r="13"/><circle cx="24" cy="19" r="5" fill="#fff3d5"/><path d="M15 18Q16 10 24 10" fill="none" stroke="#fff8d2" stroke-width="2"/></g>
-    </svg>
+    <Relic :id="id<0?i:id" :class="{empty:id<0}"/>
     <small>{{slots[i]}}</small><b>{{gear[id]||'未装备'}}{{arts.forged[id]?' +'+arts.forged[id]:''}}</b>
    </button>
   </div>
@@ -53,7 +65,18 @@ function reset(){draft.value=[...props.equip];guard.value=props.guard}
   <small>当前穿戴　{{wear.map(i=>gear[i]||'空').join(' / ')}}</small>
  </article>
  <article>
-  <h2>试剑场</h2>
+  <h2 ref="pouch">行囊 · {{inventory.filter(Boolean).length}} 种</h2>
+  <button v-for="(label,i) in ['全部','装备','材料','丹药']" :class="{on:i===category}" @click="category=i;inspect=-1">{{label}}</button>
+  <div class="pouch">
+   <template v-for="(label,i) in allNames">
+    <button v-if="!category||category===(i<7?1:i<12?2:3)" :aria-pressed="inspect===i" @click="inspectItem(i)">
+     <Relic :id="i" :class="{empty:!inventory[i]}"/>{{label}}<small>×{{inventory[i]}}</small>
+    </button>
+   </template>
+  </div>
+  <button v-if="inspect>=0&&inspect<7" class="back-kit" @click="jump(0)">返回试配 ↑</button>
+  <p class="description" aria-live="polite">{{inspect<0?'点装备可试配，点材料或丹药查看用途。':allNames[inspect]+' · '+(inspect<7?effects[inspect]+(inventory[inspect]?' · 已试配':' · 仅试用'):details[inspect-7])}}</p>
+  <h2 ref="trialPanel">试剑场</h2>
   <div class="selectors">
    <select aria-label="试剑目标" v-model="target"><option v-for="(e,i) in enemies" :value="i">{{e}}</option></select>
    <select aria-label="试剑境界" v-model="practice"><option :value="true">预演 · 炼气圆满</option><option :value="false">当前 · {{ranks[rank]}}</option></select>
@@ -88,4 +111,22 @@ li{padding:4px 0;border-bottom:1px dashed #b8b59c}
 li span{display:inline-block;width:4em}
 .burst{color:#9f3a24;font-weight:bold}
 @media(max-width:420px){.item,table,li{font-size:14px}}
+.likeness{aspect-ratio:2.5;background:linear-gradient(90deg,#142d2c88,transparent 43%),var(--jade) center 1%/100% auto;display:flex;flex-direction:column;justify-content:end;color:white;padding:12px;text-shadow:0 1px 4px #193333}
+.likeness b{font-size:22px}
+.pouch{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;margin-top:10px}
+.pouch button{font-size:13px;background:#173739;color:#ffecc9;margin:0;padding:6px 1px;line-height:1.35}
+.pouch button[aria-pressed=true]{background:#7a432c;outline:2px solid #cca055}
+.pouch small{display:block;color:#f2d090}
+.empty{opacity:.45;filter:grayscale(1)}
+.description{color:#854731;min-height:2em}
+.pouch .empty{opacity:.85;filter:none}
+.pouch button:has(.empty){background:#2d4844}
+.pouch button[aria-pressed=true]:has(.empty){background:#79462e}
+.quick,.back-kit{display:none}
+@media(max-width:740px){
+ .quick{display:flex;padding:6px 3%;gap:4px}
+ .quick button{flex:1}
+ .back-kit{display:block}
+ .forge h2{scroll-margin-top:10px}
+}
 </style>

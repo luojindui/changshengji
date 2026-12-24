@@ -1,0 +1,66 @@
+/* 山河卷 · common shell */
+body{background:radial-gradient(ellipse at top,#335f59,#102629 85%) fixed;padding:clamp(0px,1.4vw,20px)}
+main{max-width:1160px}
+main header{padding-block:7px}
+main header strong,.frontispiece strong,.paper header strong{font-family:STKaiti,KaiTi,serif}
+main header button,.paper header button{border-radius:3px;background:#fffaf0ba}
+main header strong:after{background:#a0422b}
+main nav,.meters{background:linear-gradient(105deg,#102e2f,#224c48 60%,#102e2f);color:#fff2cf}
+main nav{border-block:1px solid #b99d62;padding:5px 2%;gap:6px}
+main nav button{display:flex;justify-content:center;align-items:center;gap:8px;border-radius:2px;position:relative}
+main nav svg{width:21px;height:21px;fill:none;stroke:#dfc494;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+main nav button.on,main nav button.on:enabled:hover{background:#f7e8c4;color:#213d38;box-shadow:inset 0 0 0 3px #d4b982;clip-path:none}
+main nav button.on svg{stroke:#953f29}
+main nav sup{position:absolute;right:4%;top:1px;color:#ffd489}
+main nav .on sup{color:#a33b24}
+.meters{padding-block:8px;font-size:14px}
+.meters progress{height:6px}
+.meters progress::-webkit-progress-bar{background:#092323}
+.meters span{border:1px solid #bd9e6580;color:#ffe4a6;padding:5px 14px;border-radius:24px}
+.meters span:before{content:'◆';color:#70d3be;margin-right:8px}
+.direction{background:linear-gradient(90deg,#e8ddc4,#fbf6e8);min-height:44px}
+.caption{align-items:center;border:1px solid #c29d61;box-shadow:inset 0 0 0 3px #112e30,0 3px 10px #08202655;gap:9px;padding:5px 14px 5px 6px}
+.portrait{background:var(--jade) 51% 3%/360% auto;display:block;width:44px;aspect-ratio:1;border:2px solid #c9a36a;border-radius:50%}
+main .scroll{padding-block:8px}
+.paper.opening{width:min(1040px,100%);display:grid;grid-template-columns:46% 54%;position:relative}
+.opening header strong{display:none}
+.opening header:before{content:'选择卷宗';font-size:20px;font-weight:bold}
+.opening header span{display:none}
+.opening header{grid-column:2;justify-content:space-between;padding-block:12px}
+.opening article{grid-column:2;grid-row:2;padding-top:10px}
+.frontispiece{grid-area:1/1/3/2;background:var(--jade) 51% top/auto 201%;position:relative;min-height:420px;box-shadow:inset -12px 0 18px -14px #54331066}
+.frontispiece strong,.frontispiece span{position:absolute;writing-mode:vertical-rl;letter-spacing:.12em;left:6%;top:8%;font-size:clamp(38px,5vw,64px);line-height:1;color:#172e2a;text-shadow:0 0 9px #fff9dc,0 0 3px #fff9dc}
+.frontispiece span{top:auto;bottom:8%;background:#963922;color:#fff2ce;font-size:16px;padding:9px 5px;text-shadow:none}
+.innate{text-align:center;font-size:14px;color:#89452f;margin-top:10px}
+.paper .embark{letter-spacing:.15em;margin:10px 0}
+.paper.opening h2{margin:6px 0}
+@media(max-width:740px){
+ body{padding:0}
+ main nav{padding:4px 1% calc(4px + env(safe-area-inset-bottom));gap:2px}
+ main nav button{flex-direction:column;gap:0;font-size:14px;line-height:1.4}
+ main nav svg{width:19px;height:19px}
+ .paper.opening{display:block;max-width:500px}
+ .frontispiece{min-height:0;aspect-ratio:2.75;background-size:100% auto;background-position:center 3%}
+ .frontispiece strong{font-size:clamp(26px,8vw,36px)}
+ .frontispiece span{bottom:auto;top:10%;left:auto;right:5%;font-size:12px}
+ .opening header{padding-block:3px}
+ .opening header strong{font-size:17px}
+ .opening article{padding-top:8px}
+ .meters{font-size:12px}
+ .meters span{padding:3px 5px}
+ .caption{font-size:12px;padding:3px;gap:5px}
+ .portrait{width:28px}
+ .paper.opening h2{font-size:18px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ main nav button{flex-direction:row;gap:2px;font-size:14px}
+}
+.opening header{min-height:46px}
+.opening header:before{letter-spacing:.18em}
+.frontispiece strong{background:linear-gradient(#fff7eabd,#fff7ea80);padding:10px 4px;border-block:1px solid #977850}
+@media(max-width:740px){
+ .frontispiece strong{padding:3px 0}
+ .opening header:before{font-size:17px}
+ .opening header{min-height:38px}
+ .land .caption{max-height:38%;overflow:auto}
+}
