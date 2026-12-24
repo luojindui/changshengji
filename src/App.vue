@@ -29,11 +29,32 @@ async function fullscreen(){
   else await document.documentElement.requestFullscreen()
  }catch{message.value='此浏览器暂不支持全屏'}
 }
+const light=computed(()=>['晨','昼','暮','夜'][Math.floor(game.value.t/15)%4])
+const ascent=ref('')
+let fade=0
+watch(()=>[game.value.rank,revision.value,game.value.t] as const,([rank,id,t],[prev,lastId,lastTime])=>{
+ if(id!==lastId){ascent.value='';return}
+ if(rank<=prev||t-lastTime>2)return
+ ascent.value=ranks[rank]
+ clearTimeout(fade)
+ fade=window.setTimeout(()=>ascent.value='',3200)
+})
+const milestones=computed(()=>{
+ const s=game.value
+ const full=(s.rank===3||s.rank===6)&&s.xp===caps[s.rank]
+ return s.rank<4?[
+  ['炼气圆满',s.rank===3],['灵砂 '+Math.min(3,s.sand)+'/3',s.sand>=3],
+  ['首胜赤焰狼',s.won],['修为满',full]
+ ]:[
+  ['结金丹',s.sect.elixir],['寒月峡',!!s.sect.wins[0]],['赤龙渊',!!s.sect.wins[1]],['筑基圆满 · 满修为',full]
+ ]
+})
 const objective=computed(()=>{
  const s=game.value
  if(s.rank===7)return '金丹初成 · 第二章完成'
  if(s.sect.expedition>=0)return '已安排前往'+zones[s.sect.expedition]
  if(s.rank>=4){
+  if(!s.sect.title)return '前往宗门拜入青云宗，开启悬赏和秘境'
   if(!s.sect.elixir)return '在宗门完成悬赏，以 40 贡献兑换结金丹'
   if(!s.sect.wins[0])return '前往宗门，挑战寒月峡'
   if(s.rank<5)return '修至筑基中期，开启赤龙渊'
@@ -42,6 +63,8 @@ const objective=computed(()=>{
  }
  if(ready(s))return '万事俱备，可突破筑基'
  if(s.fails>=2)return '两次退避，请换装后重试'
+ if(s.plan==='潜心修炼'&&(!s.won||s.sand<3))return '打坐无法获取灵砂或挑战赤焰狼，切回准备筑基可自动前往。'
+ if(s.plan==='持续历练'&&!s.won&&s.sand>=3)return '切回准备筑基，炼气圆满后自动挑战赤焰狼。'
  if(!s.rank)return '先入炼气，再赴青云山'
  if(s.sand<3)return '击败石傀收集灵砂 '+s.sand+' / 3'
  if(s.rank<3)return '灵砂已足，修至炼气圆满'
@@ -50,12 +73,13 @@ const objective=computed(()=>{
 </script>
 <template>
 <main v-if="active>=0" :class="{mini}" :inert="!!panel">
-<header><strong :data-chapter="game.rank>=4?'仙途':'初章'">长生纪</strong><span>{{date(game.t)}}</span><button v-if="!mini" @click="panel='存档'">存档</button><button v-if="!mini" @click="panel='设置'">设置</button><button @click="mini=!mini">{{mini?'展开':'迷你'}}</button></header>
-<div class="land" v-if="mini||tab==='历练'||tab==='人物'">
+<header><strong :data-chapter="game.rank>=4?'仙途':'初章'">长生纪</strong><span>{{date(game.t)}} · {{light}}</span><button v-if="!mini" @click="panel='存档'">存档</button><button v-if="!mini" @click="panel='设置'">设置</button><button @click="mini=!mini">{{mini?'展开':'迷你'}}</button></header>
+<div class="land" :data-light="light" :class="{calm:!config.motion}" v-if="mini||tab==='历练'||tab==='人物'">
  <Landscape :key="[revision,config.motion,config.fps].join()" :motion="config.motion" :fps="config.fps" :state="game" :strike="strike" :remote="zones.includes(game.loc)"/>
+ <div v-if="ascent" class="ascend" role="status" :key="ascent">破境 · {{ascent}}</div>
  <div class="caption"><b>{{game.profile.name}} · {{ranks[game.rank]}}</b>
  <span>{{game.action==='赶路'?'前往'+game.dest:game.loc}} · {{game.action}} {{game.left?game.left+'s':''}}</span>
- <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life}}</span></div>
+ <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life}} · 剑势 {{game.swords}}/6</span></div>
 </div>
 <div class="meters"><label>修为 {{game.rank===7?'圆满':game.xp+' / '+caps[game.rank]}}<progress :value="game.rank===7?1:game.xp" :max="caps[game.rank]"/></label>
 <label>气血 {{game.hp}} / {{attr.max}}<progress :value="game.hp" :max="attr.max"/></label><span>灵石 {{game.gold}}</span></div>
@@ -73,7 +97,10 @@ const objective=computed(()=>{
 <section v-if="tab==='历练'"><article><h2>修行计划</h2>
 <button v-for="p in ['准备筑基','潜心修炼','持续历练']" :class="{on:game.plan===p}" @click="edit(s=>s.plan=p)">{{planLabel(game,p)}}</button>
 <small v-if="game.rank>=4&&game.rank<7&&game.plan==='准备筑基'" style="display:block">默认回府修炼，接到巡山或锻台悬赏时外出历练。</small>
-<p>{{objective}}</p>
+<ol v-if="game.rank<7" class="pathway" :aria-label="game.rank<4?'筑基条件':'结丹条件'">
+ <li v-for="[label,done] in milestones" :class="{met:done}"><i>{{done?'✓':'◇'}}</i>{{label}}</li>
+</ol>
+<p class="hint">{{objective}}</p>
 <button v-if="ready(game)" class="on" @click="edit(rise)">{{game.rank===3?'消耗 3 灵砂 · 筑基':'服用结金丹 · 突破'}}</button>
 <button v-if="game.sect.enabled||game.sect.letters.includes(1)" @click="tab='宗门'">{{game.sect.enabled?'自动行程开启中':'有同门来信'}} · 查看宗门</button>
 <button v-if="game.fails>=2" @click="edit(s=>{s.fails=0;s.plan='准备筑基'})">重试</button>
