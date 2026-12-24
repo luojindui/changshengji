@@ -1,12 +1,11 @@
-:root{--world-map:url('../assets/world/map.png')}
 body{margin:0}
 body:has(.veil){overflow:hidden}
-main header,.paper header{background:linear-gradient(90deg,#fff9ec 3%,#fff9ec99 58%,#fffaeedb),var(--world-map) center 38%/cover}
+main header,.paper header{--wash:linear-gradient(90deg,#fff9ec 3%,#fff9ec99 58%,#fffaeedb);background-position:center 38%;background-size:cover}
 header button+button{margin-left:0}
 main .scroll{background:linear-gradient(115deg,#e4eddf,#faf1dc);border-bottom:1px solid #cbb68a;padding:12px 3%;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .scroll div:first-child{flex:1 1 60%}
 .scroll b,.ledger b{color:#905035}
-.veil{position:fixed;inset:0;z-index:100;overflow:auto;overscroll-behavior:contain;background:linear-gradient(#122e2ea6,#122e2ee6),var(--world-map) center/cover;display:flex;padding:4vh 12px}
+.veil{position:fixed;inset:0;z-index:100;overflow:auto;overscroll-behavior:contain;--wash:linear-gradient(#122e2ea6,#122e2ee6);background-position:center;background-size:cover;display:flex;padding:4vh 12px}
 .paper{width:min(100%,568px);margin:auto;background:linear-gradient(130deg,#fffaf0,#f4ecd8);box-shadow:0 25px 80px #00171780;outline:1px solid #b79a60;outline-offset:-6px}
 .paper header{padding:18px 6%;border-bottom:1px solid #b79a60}
 .paper article{padding:18px 6% 24px}

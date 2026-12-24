@@ -1,11 +1,11 @@
 # 存档验收
 
-用 Python Playwright 和本机 Chrome 在独立临时浏览器上下文运行 `python scripts/storage-review.py dist/play.html`。本轮实测使用相同配置构建的 `dist-storage/play.html`，以下用例全部通过。
+用 Python Playwright 和本机 Chrome 在独立临时浏览器上下文运行 `python scripts/storage-review.py dist/play.html`。以下用例全部通过。
 
 | 操作 | 结果 |
 | --- | --- |
 | 新建角色后再开同源标签 | 第二页提示只读，操作区禁用 |
-| 依次导入截断 JSON、版本 999、未知行动 | 每次提示导入失败，导出的完整对象均与原档相同 |
+| 依次导入截断 JSON、版本 999、未知行动、无效拜帖状态 | 每次提示导入失败，导出的完整对象均与原档相同 |
 | 导入缺少角色字段的旧档 | 自动补齐洛尘，关闭新手引导 |
 | 模拟进入后台，时钟前进 8 小时，连续触发两次恢复 | 显示归来结算，模拟时间恰好增加 28800 秒 |
 | 保持同一时刻刷新 | 不再显示结算，完整导出对象与刷新前相同 |

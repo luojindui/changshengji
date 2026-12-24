@@ -149,12 +149,12 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 .top button{min-width:26%}
 .atlas{grid-template-columns:1.65fr 1fr}
 .place-detail{scroll-margin-bottom:72px}
-.map{position:relative;background:var(--world-map) center / 100% 100%;aspect-ratio:1.5;align-self:center}
+.map{position:relative;background-size:100% 100%;aspect-ratio:1.5;align-self:center}
 .map button{position:absolute;transform:translate(-50%,-50%);background:#fff8e5f5;color:#283f38;border:2px solid #b5945c;box-shadow:0 3px 10px #142c3960;white-space:nowrap;border-radius:20px}
 .map button[aria-pressed=true]{background:#155b54;color:#fff9dd;border-color:#ffde88}
 .map b{color:white;background:#9e4130;border-radius:50%;display:inline-block;min-width:1.5em}
 .map small{position:absolute;bottom:0;right:0;background:#fff9e2e0;padding:1px 6px}
-i{display:block;border:1px solid #b79965;border-radius:50%;width:38px;aspect-ratio:1;background:var(--faces) 0 0 / 200% 200%}
+i{display:block;border:1px solid #b79965;border-radius:50%;width:38px;aspect-ratio:1}
 .row,.bio,.roster,.event{display:flex;align-items:center;gap:10px}
 .row{width:100%;padding:6px 8px}
 .row span{margin-left:auto;font-size:14px}

@@ -76,8 +76,9 @@ nav sup{color:#c66a37;font-size:10px}
 .calm .ascend{animation:none}
 .calm:after{transition:none}
 @media(prefers-reduced-motion:reduce){.ascend{animation:none}.land:after{transition:none}}
-:root{--faces:url('../assets/world/faces.png')}
+.world i,.letter i{background-image:var(--faces);background-size:200% 200%}
+.world .map,main header,.paper header,.veil{background-image:var(--wash,none),var(--world-map)}
 .letter{border:1px solid #cca869;background:linear-gradient(115deg,#fff9ed,#eee3c7);padding:8px 14px 14px}
-.letter i{width:48px;aspect-ratio:1;border:1px solid #aa8352;border-radius:50%;background:var(--faces) 0 0/200% 200%;margin-right:10px;flex:none}
+.letter i{width:48px;aspect-ratio:1;border:1px solid #aa8352;border-radius:50%;margin-right:10px;flex:none}
 .letter h2:before{display:none}
 .letter small{display:block}
