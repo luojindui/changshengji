@@ -1,0 +1,137 @@
+export const ranks=['凡人','炼气初期','炼气中期','炼气圆满','筑基初期']
+export const caps=[120,300,480,900,900]
+export const enemies=['山鼠','青狼','石傀','赤焰狼']
+export const gear=['木剑','布衣','玉佩','流光剑','云纹衣','回春佩','赤纹剑']
+export const effects=['攻 +2','防 +2','气血 +20','攻 +2 · 多一剑','防 +2 · 盾 +15','气血 +20 · 疗伤快 5 秒','攻 +5']
+export const npc=['前往百草谷','等待灵芝再生','准备炼丹','闭关凝丹','金丹初期']
+export function fresh(anchor=Date.now()){
+ return {version:1,anchor,t:0,seed:1234,rank:0,xp:0,hp:100,gold:0,sand:0,herb:0,
+ bag:gear.map(()=>0),equip:[-1,-1,-1],wear:[-1,-1,-1],plan:'准备筑基',risk:30,
+ loc:'栖云居',dest:'',action:'打坐',left:0,pick:false,won:false,fails:0,seq:0,
+ foe:-1,life:0,round:0,shield:0,swords:0,report:[] as string[],kills:0,
+ stage:0,due:100,regen:0,gift:false,events:[{t:0,msg:'林晚舟动身前往百草谷，寻找百年灵芝。'}]}
+}
+export type State=ReturnType<typeof fresh>
+export function date(t:number){
+ const d=Math.floor(t/60)+60
+ return '天元 '+(123+Math.floor(d/360))+' 年 '+(Math.floor(d/30)%12+1)+' 月 '+(d%30+1)+' 日'
+}
+export function stats(s:State){
+ const [a,b,c]=s.wear
+ return {max:[100,140,180,220,300][s.rank]+(c<0?0:20),
+ atk:[12,16,20,24,32][s.rank]+(a<0?0:a===6?5:2),
+ def:[3,5,7,9,12][s.rank]+(b<0?0:2)}
+}
+function note(s:State,msg:string){s.events.push({t:s.t,msg})}
+function rand(s:State){
+ s.seed=(Math.imul(1664525,s.seed)+1013904223)>>>0
+ return s.seed/4294967296
+}
+function prepare(s:State){s.stage=2;s.due=s.t+5400}
+export function gift(s:State){
+ if(!s.herb||s.stage>=2)return
+ s.herb--;s.gift=true;prepare(s);note(s,'赠药林晚舟，交情 +15。她开始准备炼丹。')
+}
+function world(s:State){
+ if(s.regen===s.t){
+  s.regen=0
+  if(s.stage===1){s.stage=0;s.due=s.t+100}
+ }
+ if(s.t!==s.due)return
+ if(s.stage===0){
+  if(s.regen){s.stage=1;note(s,'林晚舟到谷时灵芝已被采走，只得改期。')}
+  else {s.regen=s.t+1800;prepare(s);note(s,'林晚舟采得灵芝，回宗备丹。')}
+ }else if(s.stage===2){
+  s.stage=3;s.due+=5400;note(s,'林晚舟炼成结金丹，开始闭关。')
+ }else if(s.stage===3){
+  s.stage=4;note(s,'林晚舟突破金丹！')
+  if(s.gift)note(s,'林晚舟来信「若无当日赠药，怎有今日丹成。多谢道友！」')
+ }
+}
+export function ready(s:State){return s.rank===3&&s.xp===900&&s.sand>=3&&s.won}
+export function rise(s:State){
+ if(!ready(s))return
+ s.sand-=3;s.rank++;s.xp=0;s.hp=stats(s).max;note(s,'筑基成功，第一章完成。')
+}
+export function encounter(s:State,id:number){
+ s.wear=s.equip.slice()
+ s.hp=Math.min(s.hp,stats(s).max)
+ s.foe=id;s.life=[40,65,90,260][id];s.shield=s.wear[1]===4?15:0
+ s.action='交战';s.left=2;s.round=s.swords=0
+}
+function round(s:State){
+ const id=s.foe,{atk,def,max}=stats(s)
+ s.round++
+ let move='灵风护体',hit=0
+ if(id===3&&s.round===1)s.shield+=40
+ else{
+  const burst=s.rank>=2&&s.swords===6
+  move=burst?'万剑归宗':s.rank?'御剑术':'普攻'
+  hit=Math.min(s.life,Math.max(1,Math.floor(atk*(burst?4:1)*(s.rank?110:100)/100)-[1,3,6,8][id]))
+  s.life-=hit
+  s.swords=burst||!s.rank?0:Math.min(6,s.swords+(s.wear[0]===3?3:2))
+ }
+ const dmg=s.life?Math.max(1,[7,10,13,26][id]-def):0
+ s.hp=Math.max(0,s.hp-Math.max(0,dmg-s.shield));s.shield=Math.max(0,s.shield-dmg)
+ s.report.unshift(enemies[id]+' · '+move+' 伤害 '+hit+' · 盾 '+s.shield+' · 剑 '+s.swords)
+ s.report.length=Math.min(20,s.report.length)
+ if(!s.life){
+  s.gold+=[2,3,5,30][id];s.kills++
+  if(id===3){s.won=true;s.bag[6]++;note(s,'击败赤焰狼，获得赤纹剑。')}
+  else{
+   if(id===2)s.sand++
+   s.seq=(id+1)%3
+   if(rand(s)<.2)s.bag[Math.floor(rand(s)*3)+(rand(s)<.25?3:0)]++
+  }
+  s.foe=-1;s.left=4;s.action='寻敌'
+ }else if(s.hp*100<max*s.risk){
+  if(id===3)s.fails++
+  s.foe=-1;s.left=0;s.action='撤退'
+ }else s.left=2
+}
+function travel(s:State,to:string){
+ s.dest=to;s.action='赶路';s.left=10
+}
+function choose(s:State){
+ const max=stats(s).max
+ if(s.hp*100<max*s.risk||s.action==='撤退'){
+  if(s.loc!=='栖云居')return travel(s,'栖云居')
+  s.action='疗伤';s.left=s.wear[2]===5?15:20;return
+ }
+ if(s.pick){
+  if(s.loc!=='百草谷')return travel(s,'百草谷')
+  s.action='采药';s.left=10;return
+ }
+ const auto=s.plan==='准备筑基'
+ const boss=auto&&s.rank===3&&s.sand>=3&&!s.won&&s.fails<2
+ const train=s.plan==='潜心修炼'||(auto&&(!s.rank||(s.rank<3&&s.sand>=3)))
+ const to=train?'栖云居':'青云山'
+ if(to!==s.loc)return travel(s,to)
+ if(train)s.action='打坐'
+ else encounter(s,boss?3:s.seq)
+}
+export function step(s:State){
+ if(!s.left)choose(s)
+ s.t++;s.anchor+=1000
+ const gain=s.action==='打坐'?2:1
+ if(s.left&&!--s.left){
+  if(s.foe>=0)round(s)
+  else if(s.action==='赶路')s.loc=s.dest
+  else if(s.action==='疗伤')s.hp=stats(s).max
+  else if(s.action==='采药'){
+   s.pick=false
+   if(!s.regen){s.herb++;s.regen=s.t+1800;note(s,'你采得百年灵芝，可在世界页赠药。')}
+   else note(s,'灵芝已被采走，本次空手而归。')
+  }
+ }
+ world(s)
+ if(s.rank<4)s.xp=Math.min(caps[s.rank],s.xp+gain)
+ if(s.rank<3&&s.xp>=caps[s.rank]){
+  s.rank++;s.xp=0;s.hp=stats(s).max;note(s,'晋入'+ranks[s.rank])
+ }
+}
+export function advance(s:State,now:number){
+ const n=Math.max(0,Math.floor((now-s.anchor)/1000))
+ for(let i=0;i<n;i++)step(s)
+ return n
+}

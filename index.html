@@ -1,0 +1,48 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>长生纪 · 界面图录</title>
+<style>
+body{margin:auto;width:min(94%,1240px);background:#f7f2e7;color:#1b4039;font:16px/1.6 "Songti SC",SimSun,serif}
+header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{letter-spacing:.18em;margin:16px 0}small{background:#a03a2d;color:white;padding:2px 8px}
+nav{border-block:1px solid #b5a57e;padding:8px 0;gap:4px}
+a{color:inherit;text-decoration:none}nav a{padding:10px 14px;min-height:24px}nav a[aria-current],nav a:hover{background:#20564f;color:white}
+img{display:block;margin:20px auto;max-width:100%;max-height:78vh;box-shadow:0 8px 24px #45392122}
+p{text-align:center;margin-bottom:32px}
+@media(max-width:560px){nav{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}nav a{padding:10px 0}}
+</style>
+<header><h1>长生纪</h1><small>界面图录</small></header>
+<nav aria-label="概念图"></nav>
+<main><a id="original" target="_blank" rel="noopener"><img alt=""></a><nav id="related" aria-label="关联画面"></nav><p>点击画面查看原图 · 静态概念稿</p></main>
+<script>
+const pages=['01-title','02-journey','03-mini','04-home','05-character','06-mobile','07-world','08-arts','09-npc','10-history','11-heaven','12-world-mobile']
+const titles=['启动页','青云山','迷你挂机','栖云居','角色装备','手机历练','九州舆图','功法阁','人物志','编年史','天道','手机地图']
+const routes=[[1,5],[5,7,6],[1,3],[4,1],[7,8],[11,1],[8,9,11],[4,1],[9,6,10],[8,6,1],[8,9],[6,8,5]]
+const links=pages.map((id,i)=>{
+ const link=document.createElement('a')
+ link.href='#'+id
+ link.textContent=titles[i]
+ document.querySelector('nav').append(link)
+ return link
+})
+function show(){
+ let i=pages.indexOf(location.hash.slice(1))
+ if(i<0)i=matchMedia('(max-width:600px)').matches?5:1
+ links.forEach((link,j)=>j===i?link.setAttribute('aria-current','page'):link.removeAttribute('aria-current'))
+ const img=document.querySelector('img')
+ img.alt=titles[i]
+ document.querySelector('main p').textContent=i===6?'地图稿底栏误选了「历练」，实装应选中「世界」。点击画面查看原图。':'点击画面查看原图 · 静态概念稿'
+ document.title=titles[i]+' · 长生纪'
+ document.querySelector('#related').replaceChildren(...routes[i].map(j=>{
+   const a=document.createElement('a')
+   a.href='#'+pages[j]
+   a.textContent='→ '+titles[j]
+   return a
+ }))
+ img.src=document.querySelector('#original').href='assets/concepts/'+pages[i]+'.png'
+}
+window.addEventListener('hashchange',show)
+show()
+</script>
+</html>

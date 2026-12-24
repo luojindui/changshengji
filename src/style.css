@@ -1,0 +1,41 @@
+*{box-sizing:border-box}
+body{background:#102d30;color:#203d39;font:16px/1.6 "Songti SC",SimSun,serif;padding:clamp(0px,2vw,32px)}
+main{max-width:1080px;margin:auto;background:linear-gradient(105deg,#fcf6e9,#f5ecd8);border:1px solid #b69962;box-shadow:0 16px 70px #00191988}
+header,footer,.meters,nav{display:flex;align-items:center;gap:12px;padding:10px 3%;flex-wrap:wrap}
+header strong{font-size:30px;letter-spacing:.15em}
+header strong:after{content:"纪元";display:inline-block;writing-mode:vertical-rl;font-size:11px;background:#a64130;color:white;margin-left:6px;padding:4px;vertical-align:middle}
+header button,footer button:first-child{margin-left:auto}
+button,summary{font:inherit;cursor:pointer;color:inherit;min-height:44px}
+button{border:1px solid #bb9d65;background:#fffaf055;padding:6px 12px;border-radius:5px;margin:2px}
+button:disabled{opacity:.5;cursor:default}
+button.on,button:enabled:hover{background:#21665c;color:#fff8e5}
+.land{position:relative;aspect-ratio:3.4;background-repeat:no-repeat;border-block:2px solid #aa884d}
+.home{background-image:url('../assets/concepts/04-home.png');background-size:100% auto;background-position:center 51%}
+.hill{background-image:url('../assets/concepts/02-journey.png');background-size:100% auto;background-position:center 62%}
+.road{background-image:url('../assets/concepts/03-mini.png');background-size:100% auto;background-position:center bottom}
+.valley{background-image:url('../assets/concepts/07-world.png');background-size:145% auto;background-position:left 78%}
+.caption{position:absolute;bottom:6%;left:3%;background:#102d30e6;color:#fff4db;border-left:3px solid #ebbe71;padding:6px 16px;display:flex;gap:14px;flex-wrap:wrap}
+.meters label{flex:1}
+progress{display:block;height:8px;width:100%;margin:5px 0;accent-color:#237565}
+label+label progress{accent-color:#ae5038}
+nav{border-block:1px solid #c1a472;background:#ecdfc5}
+nav button{flex:1;letter-spacing:.18em}
+fieldset{border:none;padding:0;margin:0;min-width:0}
+section{display:grid;grid-template-columns:1fr 1fr}
+article{padding:16px 6%;min-width:0}
+article+article{border-left:1px solid #cebd98}
+h2{font-size:21px;margin:10px 0;letter-spacing:.08em}
+h2:before{content:"◆";color:#ae5038;font-size:13px;margin-right:10px}
+p{margin:12px 0}small,footer{color:#706042}
+footer{border-top:1px solid #cebd98;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.notice{width:94%;margin:12px 3% 0}
+.mini{max-width:760px}
+@media(max-width:740px){
+body{padding:0}section{display:block}article+article{border-left:none;border-top:1px solid #cebd98}
+header strong{font-size:21px}header strong:after{display:none}
+header,.meters,nav,footer{gap:4px;font-size:14px;padding:6px 2%}
+button{padding:5px 7px}nav button{letter-spacing:0}
+.land{aspect-ratio:2.1}.home{background-size:132% auto}.hill{aspect-ratio:3.45}.road{aspect-ratio:3.3}
+.caption{font-size:13px;bottom:0;left:0;width:100%;padding:3px 6px;gap:5px}
+article{padding:10px 4%}
+}
