@@ -33,8 +33,9 @@ export function record(s:State,msg:string,person=-1,place=places.indexOf(s.loc),
  const event={t:s.t,msg,person,place,kind,other,from,id:++w.serial}
  w.history.push(event)
  if(w.history.length>400){
-  // Preserve milestones and one-off gifts before rotating routine entries.
-  const i=w.history.findIndex(e=>e.person>0&&e.kind<2)
+  // Lin's story, breakthroughs and NPC relationships have bounded milestones.
+  // Player errands (including repeated contracts) must rotate too.
+  const i=w.history.findIndex(e=>e.person!==0&&e.kind!==2&&(e.person<0||e.kind<2))
   w.history.splice(i<0?0:i,1)
  }
  return event

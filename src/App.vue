@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {watch,ref,computed} from 'vue'
-import {date,ranks,caps,stats,gear,ready,rise,gift,enemies,applyKit,planLabel} from './engine'
+import {outlook,retreat,date,ranks,caps,stats,gear,ready,rise,gift,enemies,applyKit,planLabel} from './engine'
 import World from './World.vue'
 import Court from './Court.vue'
 import Sect from './Sect.vue'
@@ -31,6 +31,7 @@ async function fullscreen(){
   else await document.documentElement.requestFullscreen()
  }catch{message.value='此浏览器暂不支持全屏'}
 }
+const direction=computed(()=>outlook(game.value))
 const visitor=computed(()=>game.value.visits.indexOf(1))
 const light=computed(()=>['晨','昼','暮','夜'][Math.floor(game.value.t/15)%4])
 const ascent=ref('')
@@ -86,6 +87,11 @@ const objective=computed(()=>{
 </div>
 <div class="meters"><label>修为 {{game.rank===7?'圆满':game.xp+' / '+caps[game.rank]}}<progress :value="game.rank===7?1:game.xp" :max="caps[game.rank]"/></label>
 <label>气血 {{game.hp}} / {{attr.max}}<progress :value="game.hp" :max="attr.max"/></label><span>灵石 {{game.gold}}</span></div>
+<div v-if="mini||tab==='历练'" class="direction">
+ <span><b>行意</b>　{{direction}}</span>
+ <button v-if="game.foe>=0" :disabled="busy||!owner" @click="edit(retreat)" title="放弃本场收益，回府疗伤后恢复计划">撤退回府</button>
+ <button v-else-if="mini&&visitor>=0" @click="mini=false;tab='历练'">{{names[visitor]}}来帖</button>
+</div>
 <template v-if="!mini">
 <nav><button v-for="t in ['历练','洞府','人物','世界','宗门']" :class="{on:t===tab}" @click="start=-1;tab=t">{{t}}<sup v-if="t==='历练'&&visitor>=0">帖</sup><sup v-if="t==='宗门'&&game.sect.letters.includes(1)">●</sup></button></nav>
 <button v-if="message" class="notice" @click="message=''">{{message}}　×</button>

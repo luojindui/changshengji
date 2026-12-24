@@ -152,36 +152,54 @@ export function spar(items:number[],guard:boolean,enemy:number,rank:number,risk:
 function travel(s:State,to:string){
  s.dest=to;s.action='赶路';s.left=10
 }
-function choose(s:State){
+export function retreat(s:State){
+ if(s.foe<0)return
+ note(s,'主动撤离'+s.loc+'，放弃本场与'+enemies[s.foe]+'的交锋。')
+ s.foe=-1;s.life=s.shield=s.swords=0
+ s.action='撤退';s.dest='栖云居';s.left=s.loc===s.dest?0:10
+}
+
+// The HUD and the simulator use the same priorities. Reading intent never spends a trip.
+export function intent(s:State){
  const max=stats(s).max
- if(s.hp*100<max*s.risk||s.action==='撤退'){
-  if(s.loc!=='栖云居')return travel(s,'栖云居')
-  s.action='疗伤';s.left=s.wear[2]===5?15:20;return
- }
+ const heal={to:'栖云居',action:'疗伤',reason:'气血不足',enemy:-1}
+ if(s.action==='撤退')return {...heal,reason:'撤离后休整'}
+ if(s.hp*100<max*s.risk)return heal
  if(!s.pick&&s.sect.expedition>=0){
   const id=s.sect.expedition
-  if(s.hp<max){
-   if(s.loc!=='栖云居')return travel(s,'栖云居')
-   s.action='疗伤';s.left=s.wear[2]===5?15:20;return
-  }
-  if(s.loc!==zones[id])return travel(s,zones[id])
-  s.sect.expedition=-1
-  return encounter(s,id+4)
+  if(s.hp<max)return {...heal,reason:'满血再入秘境'}
+  return {to:zones[id],action:'挑战秘境',reason:'已接下挑战',enemy:id+4}
  }
  const next=route(s,max,caps[s.rank])
- if(s.pick||next===0){
-  s.pick=true
-  if(s.loc!=='百草谷')return travel(s,'百草谷')
-  s.action='采药';s.left=10;return
- }
+ if(s.pick||next===0)return {to:'百草谷',action:'采药',reason:s.pick?'已安排采药':'宗门行程',enemy:-1}
  const auto=next<0&&s.plan==='准备筑基'
  const boss=auto&&s.rank===3&&s.sand>=3&&!s.won&&s.fails<2
  const study=s.rank>=4&&s.rank<7&&s.xp<caps[s.rank]&&s.sect.contract!==0&&s.sect.contract!==2
  const train=next===2||(next<0&&s.plan==='潜心修炼')||(auto&&(!s.rank||(s.rank<3&&s.sand>=3)||study))
- const to=train?'栖云居':'青云山'
- if(to!==s.loc)return travel(s,to)
- if(train)s.action='打坐'
- else encounter(s,boss?3:s.seq)
+ const reason=next>=0?'宗门行程':!auto?s.plan:boss?'争取首胜':train?'积累修为':
+  s.rank<4&&s.sand<3?'收集灵砂':s.sect.contract===0?'巡山悬赏':s.sect.contract===2?'收集玄铁':'历练寻宝'
+ return {to:train?'栖云居':'青云山',action:train?'打坐':'历练',reason,enemy:train?-1:boss?3:s.seq}
+}
+export function outlook(s:State){
+ if(s.foe>=0)return '第 '+(s.round+1)+' 回合 · '+(s.foe>=3&&!s.round&&s.opening?'灵风护体':s.rank>=2&&s.swords===6?'万剑归宗':s.rank?'御剑术':'普攻')
+ if(s.left&&s.action==='疗伤')return '疗伤结束后恢复计划'
+ if(s.left&&s.action==='采药')return '采集结束后恢复计划'
+ const task=intent(s)
+ const goal=task.to+' · '+(task.enemy<0?task.action:enemies[task.enemy])
+ if(s.left&&s.action==='赶路'&&s.dest!==task.to)return '先抵达'+s.dest+'，再前往'+task.to
+ return task.reason+' → '+goal
+}
+function choose(s:State){
+ const task=intent(s)
+ if(task.action==='采药')s.pick=true
+ if(task.to!==s.loc)return travel(s,task.to)
+ if(task.enemy>=0){
+  if(task.enemy>=4)s.sect.expedition=-1
+  return encounter(s,task.enemy)
+ }
+ s.action=task.action
+ if(s.action==='疗伤')s.left=s.wear[2]===5?15:20
+ if(s.action==='采药')s.left=10
 }
 export function step(s:State,emit?:(event:Strike)=>void){
  if(!s.left)choose(s)
@@ -190,7 +208,7 @@ export function step(s:State,emit?:(event:Strike)=>void){
  const gain=(s.action==='打坐'?2+practice(s.arts,2)+bonus:1)+Number(s.arts.boost>=s.t)
  if(s.left&&!--s.left){
   if(s.foe>=0)round(s,emit)
-  else if(s.action==='赶路')s.loc=s.dest
+  else if(s.action==='赶路'||s.action==='撤退')s.loc=s.dest
   else if(s.action==='疗伤')s.hp=stats(s).max
   else if(s.action==='采药'){
    s.pick=false
@@ -203,9 +221,9 @@ export function step(s:State,emit?:(event:Strike)=>void){
  invite(s)
  daily(s)
  tend(s,stats(s).max,caps[s.rank])
- if(s.rank<7)s.xp=Math.min(caps[s.rank],s.xp+gain)
+ if(s.rank<7)s.xp=s.rank===3||s.rank===6?Math.min(caps[s.rank],s.xp+gain):s.xp+gain
  if((s.rank<3||s.rank===4||s.rank===5)&&s.xp>=caps[s.rank]){
-  s.rank++;s.xp=0;s.hp=stats(s).max;note(s,'晋入'+ranks[s.rank],-1,undefined,2)
+  s.xp-=caps[s.rank];s.rank++;s.hp=stats(s).max;note(s,'晋入'+ranks[s.rank],-1,undefined,2)
  }
 }
 export function advance(s:State,now:number,emit?:(event:Strike)=>void){

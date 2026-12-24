@@ -43,10 +43,19 @@ export function useJourney(){
   advance(s,now,live?e=>strike.value=e:undefined)
   return before?summarize(s,before,gap):undefined
  }
+ const clockWarning='系统时间早于存档，已暂停推演。请检查设备时间，追上存档时间后会自动继续。'
+ let clockBehind=false
  let ticking=false
  async function tick(){
   if(ticking||busy.value||!owner.value||active.value<0)return
   const s=game.value,now=Date.now(),gap=Math.floor((now-s.anchor)/1000)
+  if(now<s.anchor){
+   if(!clockBehind)message.value=clockWarning
+   clockBehind=true
+   return
+  }
+  if(message.value===clockWarning)message.value=''
+  clockBehind=false
   if(gap<1)return
   ticking=true
   if(gap>1)busy.value=true
@@ -66,6 +75,7 @@ export function useJourney(){
    const next=created??check(await io(keys[index]))
    const report=owner.value?await catchUp(next,Date.now(),false):undefined
    if(owner.value)await io(keys[index],next,true)
+   clockBehind=false
    active.value=index;slots.value[index]=describe(next);game.value=next
    strike.value=undefined;revision.value++
    summary.value=report;panel.value=report?'归来':''

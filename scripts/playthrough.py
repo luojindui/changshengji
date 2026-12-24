@@ -20,7 +20,9 @@ with sync_playwright() as pw:
         p.evaluate("n=>{clock+=n*1000;document.dispatchEvent(new Event('visibilitychange'))}",seconds)
         if seconds>=30:
             click('继续修行')
-        p.locator('main fieldset:enabled').wait_for()
+        p.locator('main.mini .direction, main fieldset:enabled').wait_for()
+        if p.locator('main.mini').count():
+            p.wait_for_timeout(100)
     def art(selector):
         assert p.locator(selector).first.evaluate(
             "el=>getComputedStyle(el).backgroundImage.includes('blob:')"),selector
@@ -74,6 +76,17 @@ with sync_playwright() as pw:
     p.locator('.history').get_by_text('林晚舟突破金丹！',exact=False).wait_for()
     click('追溯')
     p.locator('.history').get_by_text('赠药林晚舟',exact=False).wait_for()
+    tab(0)
+    click('迷你')
+    for _ in range(40):
+        if p.locator('.direction button').filter(has_text='撤退回府').count():
+            break
+        skip(1)
+    click('撤退回府')
+    p.locator('.direction').filter(has_text='撤离后休整').wait_for()
+    skip(10)
+    p.locator('.caption').filter(has_text='栖云居').wait_for()
+    click('展开')
     assert not errors,errors
     print('PASS: herb, friendship, visit, breakthrough, two contracts, raids, golden core, causal history')
     browser.close()
