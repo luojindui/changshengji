@@ -1,5 +1,9 @@
 # 长生纪
 
+**V1.2.1 归来问道**　[本地试玩](dist/play.html) · [双轮独立评测](docs/reviews/v1.2.1.md)
+
+离线归来可直接定位手动突破。系统按对手试算，最多推荐三件可试配装备。默认试剑使用当前境界，首茬播种后可查看林晚舟的近况。
+
 [AI 评测团队与发布标准](docs/17-ai-review.md) · [V1.2 首轮独立试评](docs/reviews/v1.2-pilot.md)
 
 **V1.2 山河卷**　[本地试玩](dist/play.html) · [五屏实装与复测](docs/16-jade.md) · [概念稿](assets/concepts/v12.png)

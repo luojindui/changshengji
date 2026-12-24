@@ -1,0 +1,98 @@
+{
+  "commit": "62b3a747d15645d7c55a2b125188b642721d7f3c",
+  "sha256": "f3984e912dd2d241afccf8ff8ebc51ea9dfd7a1d9a4084d1074549c7fd3dda88",
+  "reviews": {
+    "novice": {
+      "evidence": "../v1.2.1.md#第二轮独立复测 · novice",
+      "scores": {
+        "操作体验": 8
+      }
+    },
+    "casual": {
+      "evidence": "../v1.2.1.md#第二轮独立复测 · casual",
+      "scores": {
+        "挂机期待感": 12
+      }
+    },
+    "balance": {
+      "evidence": "../v1.2.1.md#第二轮独立复测 · balance",
+      "scores": {
+        "策略深度": 12,
+        "数值平衡": 4
+      }
+    },
+    "design": {
+      "evidence": "../v1.2.1.md#第二轮独立复测 · design",
+      "scores": {
+        "趣味性": 16,
+        "世界沉浸感": 8
+      }
+    },
+    "art": {
+      "evidence": "../v1.2.1.md#第二轮独立复测 · art",
+      "scores": {
+        "美术表现": 11
+      }
+    },
+    "qa": {
+      "evidence": "../v1.2.1.md#第二轮独立复测 · qa",
+      "scores": {
+        "移动端体验": 4,
+        "稳定性": 5
+      }
+    }
+  },
+  "checks": {
+    "类型检查": true,
+    "自动化测试": true,
+    "构建": true,
+    "浏览器通关": true,
+    "存档恢复": true,
+    "触摸布局": true,
+    "独立复测": true
+  },
+  "issues": [
+    {
+      "id": "R2-01",
+      "title": "长挂机重复收益",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-02",
+      "title": "师友谱焦点与丹药辨识",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-03",
+      "title": "长道号换行",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-04",
+      "title": "满修为潜修",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-05",
+      "title": "开局目标层级",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-06",
+      "title": "加成来源",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    }
+  ]
+}
