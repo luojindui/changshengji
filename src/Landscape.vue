@@ -3,8 +3,8 @@ import {Application,Sprite,Texture,Graphics} from 'pixi.js'
 import {onMounted,onBeforeUnmount,ref,watch} from 'vue'
 import {pixels,type Pose} from './pixels'
 import {finishers,vitality,type State,type Strike} from './engine'
-import atlas from '../assets/scene/lands.png'
-import mountains from '../assets/scene/sect.png'
+import atlas from '../assets/scene/lands.webp'
+import mountains from '../assets/scene/sect.webp'
 
 const props=defineProps<{state:State,strike?:Strike,remote:boolean,motion:boolean,fps:number}>()
 const host=ref<HTMLDivElement>()
