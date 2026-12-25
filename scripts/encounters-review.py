@@ -24,6 +24,8 @@ with sync_playwright() as pw:
         page.locator('.ledger').wait_for()
     page.locator('form input').fill('青云山上白云深处客')
     page.locator('.embark').tap()
+    tap('去洞府')
+    page.get_by_text('播种',exact=True).wait_for()
     tap('收起')
     def tab(n):
         page.locator('nav button').nth(n).tap()

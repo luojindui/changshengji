@@ -1,0 +1,84 @@
+{
+  "commit": "1fc1cfcec18e07e392a72010bead3c8a40267045",
+  "sha256": "3bb25a6ce8f87117ef7cb991c00d815b8163845414a7aac7b04c83bbc0eb1cfb",
+  "reviews": {
+    "novice": {
+      "evidence": "../v1.5.md#第二轮 · novice",
+      "scores": {
+        "操作体验": 8
+      }
+    },
+    "casual": {
+      "evidence": "../v1.5.md#第二轮 · casual",
+      "scores": {
+        "挂机期待感": 12
+      }
+    },
+    "balance": {
+      "evidence": "../v1.5.md#第二轮 · balance",
+      "scores": {
+        "策略深度": 12,
+        "数值平衡": 4
+      }
+    },
+    "design": {
+      "evidence": "../v1.5.md#第二轮 · design",
+      "scores": {
+        "趣味性": 16,
+        "世界沉浸感": 9
+      }
+    },
+    "art": {
+      "evidence": "../v1.5.md#第二轮 · art",
+      "scores": {
+        "美术表现": 12
+      }
+    },
+    "qa": {
+      "evidence": "../v1.5.md#第二轮 · qa",
+      "scores": {
+        "移动端体验": 4,
+        "稳定性": 5
+      }
+    }
+  },
+  "checks": {
+    "类型检查": true,
+    "自动化测试": true,
+    "构建": true,
+    "浏览器通关": true,
+    "存档恢复": true,
+    "触摸布局": true,
+    "独立复测": true
+  },
+  "issues": [
+    {
+      "id": "R2-1",
+      "title": "送草与记录按钮视觉权重相同",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-2",
+      "title": "交情较快饱和",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-3",
+      "title": "采芝影响提示和突破前长挂体验",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-4",
+      "title": "引导切页反馈",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    }
+  ]
+}
