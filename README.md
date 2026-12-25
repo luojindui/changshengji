@@ -1,5 +1,7 @@
 # 长生纪
 
+[在线游玩](https://luojindui.github.io/changshengji/) · [发布流程](docs/18-pages.md)
+
 **V1.6 恩怨簿**　[本地试玩](dist/play.html) · [三轮评测](docs/reviews/v1.6.md)
 
 「世界 → 九州舆图 → 恩怨簿」可查看争药和借药的后续。「编年史 → 恩怨」可筛选历史记录。
