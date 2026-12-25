@@ -2,6 +2,8 @@ import {createApp} from 'vue'
 import App from './App.vue'
 import './style.css'
 import './jade.css'
+import mountains from '../assets/scene/sect.webp'
+import atlas from '../assets/scene/lands.webp'
 import jade from '../assets/scene/jade.webp'
 import map from '../assets/world/map.webp'
 import faces from '../assets/world/faces.webp'
@@ -17,6 +19,8 @@ function artwork(name:string,source:string){
  }
  document.documentElement.style.setProperty(name,'url("'+url+'")')
 }
+artwork('--mountains',mountains)
+artwork('--lands',atlas)
 artwork('--world-map',map)
 artwork('--faces',faces)
 artwork('--jade',jade)

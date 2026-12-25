@@ -131,6 +131,7 @@ function buy(i:number){
 </div>
 </template>
 <style scoped>
+article button:disabled:not(.on){opacity:1;color:#685f50;background:#e6e1d5;border-color:#bfb6a5;box-shadow:none;cursor:not-allowed}
 .panorama{display:grid;grid-template-columns:repeat(4,1fr);align-items:end;justify-items:center;position:relative;background:var(--jade) center 92%/100% auto;aspect-ratio:2.5;padding-bottom:1.3%}
 .panorama button{width:74%;max-width:135px;background-color:#fff8e8ed;font-weight:bold;box-shadow:0 3px 8px #30200e55}
 .summary,.rule{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 4%;border-bottom:1px solid #c5ac81}

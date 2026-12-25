@@ -3,8 +3,6 @@ import {Application,Sprite,Texture,Graphics} from 'pixi.js'
 import {onMounted,onBeforeUnmount,ref,watch} from 'vue'
 import {pixels,type Pose} from './pixels'
 import {finishers,vitality,type State,type Strike} from './engine'
-import atlas from '../assets/scene/lands.webp'
-import mountains from '../assets/scene/sect.webp'
 
 const props=defineProps<{state:State,strike?:Strike,remote:boolean,motion:boolean,fps:number}>()
 const host=ref<HTMLDivElement>()
@@ -147,7 +145,7 @@ onMounted(async()=>{
 })
 </script>
 <template>
- <div ref="host" class="landscape" :style="{backgroundImage:'url('+(remote?mountains:atlas)+')'}" aria-hidden="true"></div>
+ <div ref="host" class="landscape" :style="{backgroundImage:remote?'var(--mountains)':'var(--lands)'}" aria-hidden="true"></div>
  <div v-if="feedback" class="fx" :class="{still:!motion}" :key="started">
   <b>{{feedback.move}}{{feedback.hurt?' · −'+feedback.hurt:''}}</b>
   <b v-if="feedback.hit">−{{feedback.hit}}</b>

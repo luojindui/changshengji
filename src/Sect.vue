@@ -123,7 +123,7 @@ function add(s:State){
 </div>
 </template>
 <style scoped>
-.banner,.zone{aspect-ratio:3.1;background:url('../assets/scene/sect.webp') center top / 100% 302%;position:relative}
+.banner,.zone{aspect-ratio:3.1;background:var(--mountains) center top / 100% 302%;position:relative}
 .banner>div{position:absolute;bottom:7%;left:4%;padding:6px 14px;border-left:3px solid #e4bd6b;background:#112f32ed;color:#fff6d7}
 strong{font-size:1.35em;letter-spacing:.15em}
 .short{aspect-ratio:6;background-size:100% auto;background-position:center 10%}
