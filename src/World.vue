@@ -94,6 +94,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
      <small>两人交情 {{people[s.encounters.actor].bonds[s.encounters.partner]}} / 100 · 达 50 后论剑、参悟各多得 3 修为</small>
      <small>还需 {{s.encounters.next-s.t}} 秒 · 无需干预，离线照常推进</small>
      <p v-if="s.encounters.supported">灵草已送出，静候归来。</p>
+     <p v-else-if="feuding(s,s.encounters.actor,s.encounters.partner)">可在下方恩怨簿调停，和解后再送草。</p>
      <p v-else-if="people[s.encounters.actor].favor===100&&people[s.encounters.actor].bonds[s.encounters.partner]>=98">归来时交情自然圆满，无需送草。</p>
      <template v-else>
       <button class="on" :key="s.encounters.serial" :disabled="!s.arts.grass" @click="emit('help',s.encounters.serial)">送灵草 1 株 · 持有 {{s.arts.grass}}</button>
@@ -114,8 +115,8 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
       <b>{{names[a]}} · {{names[b]}}　交情 {{people[a].bonds[b]}}</b>
       <p v-if="s.karma.ties[i].debtor">{{names[s.karma.ties[i].debtor]}}欠下药情。下次切磋时为对方补足至多 8 修为，修满则顺延。</p>
       <template v-if="s.karma.ties[i].until">
-       <p>争药失和 · 暂避切磋。{{remaining(s.karma.ties[i].until)}}后自行和解，交情 +4。</p>
-       <button class="on" :key="s.karma.ties[i].until" :disabled="!s.arts.grass" @click="emit('peace',i,s.karma.ties[i].until)">煮茶言和 · 灵草 −1 · 交情 +12</button>
+       <p>争药失和 · 暂避切磋。{{remaining(s.karma.ties[i].until)}}后自行和解，交情至 {{Math.min(100,people[a].bonds[b]+4)}}。</p>
+       <button class="on" :key="s.karma.ties[i].until" :disabled="!s.arts.grass" @click="emit('peace',i,s.karma.ties[i].until)">煮茶言和 · 灵草 −1 · 交情至 {{Math.min(100,people[a].bonds[b]+12)}}</button>
        <small>现有 {{s.arts.grass}} 株 · 可去洞府播种</small>
       </template>
      </div>
@@ -225,7 +226,9 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 .top button{width:22%;padding:4px 0;margin:0}
 .map svg,.network svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .faces{display:flex;position:absolute;bottom:92%;left:50%;transform:translateX(-50%)}
-.faces i{width:32px;margin:0 -4px}
+.faces i{width:32px;margin:0 1px}
+@media(min-width:1000px){.faces i{width:38px}}
+@media(max-width:520px){.faces i{margin:0 -2px}}
 .network{position:relative;aspect-ratio:1.16;align-self:center;background:linear-gradient(#fdf5e1bf,#fdf5e1c9),var(--world-map) center/cover}
 .network button,.self{position:absolute;transform:translate(-50%,-50%);font-size:14px;text-align:center;white-space:nowrap}
 .network button{background-color:#fff6df;padding:5px 8px}

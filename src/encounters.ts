@@ -17,7 +17,7 @@ export function validEncounters(s:State){
 }
 export function support(s:State,serial:number){
  const e=s.encounters
- if(!e.actor||e.serial!==serial||e.supported||!s.arts.grass||s.realm.people[e.actor].favor===100&&s.realm.people[e.actor].bonds[e.partner]>=98)return
+ if(!e.actor||feuding(s,e.actor,e.partner)||e.serial!==serial||e.supported||!s.arts.grass||s.realm.people[e.actor].favor===100&&s.realm.people[e.actor].bonds[e.partner]>=98)return
  s.arts.grass--
  e.supported=true
  record(s,s.profile.name+'送来一株灵草，助'+names[e.actor]+'与'+names[e.partner]+'同行。',e.actor,2,4,e.partner)

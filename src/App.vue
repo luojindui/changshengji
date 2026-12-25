@@ -34,6 +34,11 @@ const attr=computed(()=>stats(game.value))
 const quest=computed(()=>guide(game.value))
 watch(revision,()=>{tab.value='历练';mini.value=false;start.value=-1})
 watch(tab,()=>window.scrollTo(0,0))
+async function openDispute(){
+ close();mini.value=false;visit(-1)
+ await nextTick()
+ document.querySelector('.vendetta')?.scrollIntoView({block:'center'})
+}
 async function openSpring(){
  close()
  mini.value=false
@@ -148,7 +153,7 @@ const objective=computed(()=>{
 <button v-if="game.sect.enabled||game.sect.letters.includes(1)" @click="tab='宗门'">{{game.sect.enabled?'自动行程开启中':'有同门来信'}} · 查看宗门</button>
 <button v-if="game.fails>=2" @click="edit(s=>{s.fails=0;s.plan='准备筑基'})">重试</button>
 <p>当前行动完成后执行新计划。气血低于 {{game.risk}}% 自动回府。</p>
-<button @click="edit(s=>s.risk=s.risk===30?15:30)">切换至{{game.risk===30?'进取':'谨慎'}}</button></article>
+<button @click="edit(s=>s.risk=s.risk===30?15:30)">切换至{{game.risk===30?'进取 · 低于 15% 撤退':'谨慎 · 低于 30% 撤退'}}</button></article>
 <article>
 <div v-if="game.spring.stage" class="letter" id="spring">
  <h2><i style="background-position:100% 100%"/>{{springTitle}}</h2>
@@ -170,6 +175,7 @@ const objective=computed(()=>{
  <small v-if="visitor%2">指点或拆招更能加深交情，修为已满时无法传授。</small>
 </div>
 <h2>仙界见闻</h2>
+<button v-if="game.karma.ties.some(r=>r.until)" @click="openDispute">百草谷争药 · 前往调停 →</button>
 <button v-if="game.encounters.actor" @click="visit(-1)">{{purpose(game)}} 查看同行 →</button>
 <button @click="visit(0)">林晚舟 · {{['前往百草谷','灵芝被采，改期','备丹中','闭关中','金丹已成'][game.stage]}} ›</button><p>{{game.realm.history.at(-1)?.msg}}</p>
 <button v-if="game.realm.history.at(-1)?.person!==0" @click="visit(game.realm.history.at(-1)?.person??-1)">查看{{names[game.realm.history.at(-1)?.person??-1]||'九州舆图'}} →</button>
@@ -222,6 +228,7 @@ const objective=computed(()=>{
   <h2>恩怨簿</h2>
   <small>失和 {{summary.karma[0]}} · 和解 {{summary.karma[1]}} · 欠情 {{summary.karma[2]}} · 还情 {{summary.karma[3]}}</small>
   <p>{{summary.consequence}}</p>
+  <button v-if="game.karma.ties.some(r=>r.until)" class="on" @click="openDispute">查看待调停争端 →</button>
   <button @click="close();mini=false;visit(-2)">查看恩怨记录 →</button>
  </div>
  <div v-if="summary.meetings">
