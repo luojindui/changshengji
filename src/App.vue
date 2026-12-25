@@ -5,6 +5,7 @@ import World from './World.vue'
 import Court from './Court.vue'
 import Sect from './Sect.vue'
 import {zones} from './sect'
+import {choose,redeem as claimRenown} from './annals'
 import {reconcile} from './karma'
 import {support,purpose} from './encounters'
 import {offer,names} from './world'
@@ -34,6 +35,11 @@ const attr=computed(()=>stats(game.value))
 const quest=computed(()=>guide(game.value))
 watch(revision,()=>{tab.value='历练';mini.value=false;start.value=-1})
 watch(tab,()=>window.scrollTo(0,0))
+async function openAnnals(){
+ close();mini.value=false;visit(-1)
+ await nextTick()
+ document.querySelector('.annals')?.scrollIntoView({block:'center'})
+}
 async function openDispute(){
  close();mini.value=false;visit(-1)
  await nextTick()
@@ -176,6 +182,7 @@ const objective=computed(()=>{
  <small v-if="visitor%2">指点或拆招更能加深交情，修为已满时无法传授。</small>
 </div>
 <h2>仙界见闻</h2>
+<button @click="openAnnals">山河纪事 · 乡望 {{game.annals.points}} ›</button>
 <button v-if="game.karma.ties.some(r=>r.until)" @click="openDispute">百草谷争药 · 前往调停 →</button>
 <button v-if="game.encounters.actor" @click="visit(-1)">{{purpose(game)}} 查看同行 →</button>
 <button @click="visit(0)">林晚舟 · {{['前往百草谷','灵芝被采，改期','备丹中','闭关中','金丹已成'][game.stage]}} ›</button><p>{{game.realm.history.at(-1)?.msg}}</p>
@@ -187,7 +194,7 @@ const objective=computed(()=>{
 <Forge :relics="{...game.relics}" :drop-code="selectedCode" @edit="edit" :opponent="selectedDrop>=0?summary?.loot.target??3:3" :drop="selectedDrop" :profile="game.profile" v-if="tab==='人物'" :key="revision+'-'+previewId" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
  :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand" :arts="{...game.arts}" :herb="game.herb" :gold="game.gold"
  @apply="(items,guard,codes,school)=>edit(s=>applyKit(s,items,guard,codes,school))"/>
-<World @peace="(i,d)=>edit(s=>reconcile(s,i,d))" @help="id=>edit(s=>support(s,id))" v-if="tab==='世界'" :key="revision+'-'+visitId" :s="{...game}" :start="start"
+<World @policy="i=>edit(s=>choose(s,i))" @reward="h=>edit(s=>claimRenown(s,h))" @peace="(i,d)=>edit(s=>reconcile(s,i,d))" @help="id=>edit(s=>support(s,id))" v-if="tab==='世界'" :key="revision+'-'+visitId" :s="{...game}" :start="start"
  @give="id=>edit(s=>id?offer(s,id):gift(s))" @pick="edit(s=>s.pick=true)" @plan="goal=>edit(s=>s.plan=goal)"/>
 </fieldset>
 <footer>{{busy?'同步中…':status}}<button :disabled="busy||!owner" @click="save">保存</button><button @click="download">导出</button><button :disabled="busy||!owner" @click="file?.click()">导入</button></footer>
@@ -224,6 +231,11 @@ const objective=computed(()=>{
  <div v-if="summary.spring" class="letter">
   <p>{{springTitle}} · {{replies[summary.spring-1]}}</p>
   <button @click="openSpring">{{game.spring.stage===1?'答复沈青禾':'查看断泉后续'}} →</button>
+ </div>
+ <div v-if="summary.chapters">
+  <h2>山河纪事 · {{summary.chapters}} 篇</h2>
+  <p>{{summary.ending}}</p>
+  <button @click="openAnnals">查看纪事 · 本次乡望 +{{summary.points}} →</button>
  </div>
  <div v-if="summary.karma.some(Boolean)">
   <h2>恩怨簿</h2>

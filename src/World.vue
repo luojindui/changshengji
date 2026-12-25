@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import {stories,policies} from './annals'
 import {pairs,feuding} from './karma'
 import {purpose as errand} from './encounters'
 import {computed,ref,onUnmounted,nextTick} from 'vue'
 import {date,npc,type State} from './engine'
 import {names,places,traits,roots,kinds,jobs,goals,realms,threshold,needed,location,type RecordEntry} from './world'
 const props=defineProps<{s:State,start:number}>()
-const emit=defineEmits<{peace:[index:number,deadline:number],help:[serial:number],give:[id:number],pick:[],plan:[goal:string]}>()
+const emit=defineEmits<{policy:[i:number],reward:[herbs:boolean],peace:[index:number,deadline:number],help:[serial:number],give:[id:number],pick:[],plan:[goal:string]}>()
 const mode=ref(props.start===-2?2:props.start<0?0:1),person=ref(Math.max(0,props.start)),place=ref(3)
 const filter=ref(-2),type=ref(props.start===-2?5:-1),amount=ref(10),focus=ref(0)
 const ties=[[24,22],[76,22],[24,78],[76,78]]
@@ -86,6 +87,27 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
    <h2>行迹寻踪</h2>
    <p>轻触地名查看修士行踪。查看地图不会改变修行计划。</p>
    <button @click="locate(3)">查看百草谷</button>
+   <div class="annals">
+    <h2>山河纪事 · {{s.annals.done}} 篇</h2>
+    <template v-if="s.annals.phase">
+     <b>{{stories[s.annals.story][0]}} · {{names[s.annals.actor]}}</b>
+     <p>{{stories[s.annals.story][s.annals.phase]}}</p>
+    </template>
+    <p v-else>{{s.annals.last||'山路初开，第一封急报即将抵达。'}}</p>
+    <small>{{remaining(s.annals.next)}}后{{s.annals.phase===2?'迎来结局 · 已定'+policies[s.annals.path+1]:s.annals.phase?'决定路线':'开启新篇'}}</small>
+    <button v-for="(label,i) in policies" :key="label" :aria-pressed="s.annals.policy===i" :class="{on:s.annals.policy===i}" @click="emit('policy',i)">{{label}}</button>
+    <small>方针长期有效，转折时锁定。随缘交由修士选择。每半小时一篇，离线照常推进。</small>
+    <details>
+     <summary>结局图鉴 · {{s.annals.ends.filter(Boolean).length}} / 12</summary>
+     <div v-for="(story,i) in stories" :key="i"><b>{{story[0]}}</b>
+      <p v-for="j in [0,1]" :key="j">{{policies[j+1]}} · {{s.annals.ends[i*2+j]?story[3+j]+' ×'+s.annals.ends[i*2+j]:'未解锁'}}</p>
+     </div>
+    </details>
+    <b>乡望 {{s.annals.points}} · 每次兑换消耗 6</b><br>
+    <button :disabled="s.annals.points<6" @click="emit('reward',true)">换灵草 ×4</button>
+    <button :disabled="s.annals.points<6" @click="emit('reward',false)">换灵石 ×40</button>
+    <button @click="log();type=6">纪事卷宗 →</button>
+   </div>
    <div class="errand">
     <h2>山中同行 · 已结伴 {{s.encounters.done}} 次</h2>
     <template v-if="s.encounters.actor">
@@ -218,6 +240,10 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 </div>
 </template>
 <style scoped>
+.annals{margin-top:16px;background:#f3ebd8;border-left:4px solid #257869;padding:10px 14px}
+.annals small{display:block;font-size:14px;color:#54432e;line-height:1.7}
+.annals summary{padding:12px 0;color:#195249;cursor:pointer}
+.annals button{margin:6px 4px 6px 0}
 .vendetta{background:#f0ead8;padding:10px 14px;border-left:3px solid #98543c}
 .tie{border-top:1px solid #c9b58b;padding-block:12px}
 .tie small{display:block;margin-top:6px;color:#574434}
