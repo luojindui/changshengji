@@ -32,6 +32,13 @@ const attr=computed(()=>stats(game.value))
 const quest=computed(()=>guide(game.value))
 watch(revision,()=>{tab.value='历练';mini.value=false;start.value=-1})
 watch(tab,()=>window.scrollTo(0,0))
+async function openSpring(){
+ close()
+ mini.value=false
+ tab.value='历练'
+ await nextTick()
+ document.getElementById('spring')?.scrollIntoView({block:'center'})
+}
 function close(){if(active.value>=0&&!busy.value)panel.value=''}
 const riseButton=ref<HTMLButtonElement>()
 const selectedDrop=ref(-1),selectedCode=ref(0),previewId=ref(0)
@@ -94,7 +101,7 @@ const objective=computed(()=>{
  if(s.fails>=2)return '两次退避，请换装后重试'
  if(s.plan==='潜心修炼'&&(!s.won||s.sand<3))return '打坐无法获取灵砂或挑战赤焰狼，切回准备筑基可自动前往。'
  if(s.plan==='持续历练'&&!s.won&&s.sand>=3)return '切回准备筑基，炼气圆满后自动挑战赤焰狼。'
- if(!s.rank)return s.plan==='持续历练'?'历练途中也能积累修为，满 120 进入炼气。':'先入炼气，再赴青云山'
+ if(!s.rank)return s.plan==='持续历练'?'历练途中也能积累修为，满 120 进入炼气。':'正在自动修行，修为满 120 后进入炼气'
  if(s.sand<3)return '击败石傀收集灵砂 '+s.sand+' / 3'
  if(s.rank<3)return '灵砂已足，修至炼气圆满'
  return s.won?'积满修为即可筑基':'挑战赤焰狼，取得首胜'
@@ -123,7 +130,7 @@ const objective=computed(()=>{
 <fieldset :disabled="busy||!owner">
 <aside class="scroll" v-if="game.profile.guide&&quest.current&&!ready(game)">
  <div><b>问道 · {{quest.done}} / {{quest.total}}　{{quest.current[1]}}</b><br>{{quest.current[2]}}</div>
- <button class="on" v-if="tab!==quest.current[3]" @click="tab=quest.current[3]">去{{quest.current[3]}}</button>
+ <button class="on" v-if="tab!==quest.current[3]&&quest.current[1]!=='引气入体'" @click="tab=quest.current[3]">去{{quest.current[3]}}</button>
  <button @click="edit(s=>s.profile.guide=false)">收起</button>
 </aside>
 <aside class="scroll" v-if="tab==='人物'"><div><b>{{game.profile.name}} · {{affinities[game.profile.root]}}灵根</b>　{{rootsInfo[game.profile.root]}}</div>
@@ -131,7 +138,7 @@ const objective=computed(()=>{
 <section v-if="tab==='历练'"><article><h2>修行计划</h2>
 <button v-for="p in ['准备筑基','潜心修炼','持续历练']" :class="{on:game.plan===p}" @click="edit(s=>s.plan=p)">{{planLabel(game,p)}}</button>
 <small v-if="game.rank>=4&&game.rank<7&&game.plan==='准备筑基'" style="display:block">默认回府修炼，接到巡山或锻台悬赏时外出历练。</small>
-<ol v-if="game.rank<7" class="pathway" :aria-label="game.rank<4?'筑基条件':'结丹条件'">
+<ol v-if="game.rank>0&&game.rank<7" class="pathway" :aria-label="game.rank<4?'筑基条件':'结丹条件'">
  <li v-for="[label,done] in milestones" :class="{met:done}"><i>{{done?'✓':'◇'}}</i>{{label}}</li>
 </ol>
 <p class="hint">{{objective}}</p>
@@ -142,12 +149,13 @@ const objective=computed(()=>{
 <button @click="edit(s=>s.risk=s.risk===30?15:30)">切换至{{game.risk===30?'进取':'谨慎'}}</button></article>
 <article>
 <div v-if="game.spring.stage" class="letter" id="spring">
- <h2>{{springTitle}}</h2>
+ <h2><i style="background-position:100% 100%"/>{{springTitle}}</h2>
+ <small v-if="game.spring.stage>1">{{game.spring.stage%2?'托赵无极引水':'赠草救苗'}} · {{game.spring.due?'等待回信':'已结缘 · 回礼已入账'}}</small>
  <p>{{replies[game.spring.stage-1]}}</p>
  <template v-if="game.spring.stage===1">
   <small>现有灵草 {{game.arts.grass}} 株 · 可稍后答复，交情上限 100</small>
-  <button :disabled="!game.arts.grass" @click="edit(s=>respond(s,true))">赠灵草 1 株 · 3 分钟后获 4 株，青禾交情 +12</button>
-  <button @click="edit(s=>respond(s,false))">请赵无极引水 · 5 分钟后获玄铁 2，赵交情 +6，两人交情 +10</button>
+  <button :disabled="!game.arts.grass" @click="edit(s=>respond(s,true))">赠灵草 1 株 · 3 分钟<br>灵草 +4　<span>青禾交情 +12</span></button>
+  <button @click="edit(s=>respond(s,false))">请赵无极引水 · 5 分钟<br>玄铁 +2　<span>无极交情 +6</span>　<span>两人交情 +10</span></button>
  </template>
  <small v-else-if="game.spring.due">回信还需 {{game.spring.due-game.t}} 秒 · 离线期间照常推进</small>
  <button @click="visit(3)">查看沈青禾行迹 →</button>
@@ -164,7 +172,7 @@ const objective=computed(()=>{
 <button v-if="game.realm.history.at(-1)?.person!==0" @click="visit(game.realm.history.at(-1)?.person??-1)">查看{{names[game.realm.history.at(-1)?.person??-1]||'九州舆图'}} →</button>
 <h2>战报 · {{game.kills}} 胜</h2><p>{{game.report[0]||'初入仙途，尚未交锋。'}}</p>
 <details><summary>近二十回合</summary><p v-for="line in game.report">{{line}}</p></details></article></section>
-<Court @friend="visit(0)" v-if="tab==='洞府'" :key="revision" :s="{...game}" @edit="edit"/>
+<Court @spring="openSpring" @friend="visit(0)" v-if="tab==='洞府'" :key="revision" :s="{...game}" @edit="edit"/>
 <Sect v-if="tab==='宗门'" :key="revision" :s="{...game}" @edit="edit" @leave="followRaid"/>
 <Forge :relics="{...game.relics}" :drop-code="selectedCode" @edit="edit" :opponent="selectedDrop>=0?summary?.loot.target??3:3" :drop="selectedDrop" :profile="game.profile" v-if="tab==='人物'" :key="revision+'-'+previewId" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
  :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand" :arts="{...game.arts}" :herb="game.herb" :gold="game.gold"
@@ -203,7 +211,10 @@ const objective=computed(()=>{
   <button class="on" :disabled="busy" @click="locateRise">前往确认突破</button>
  </div>
  <p v-else>当前目标 · {{objective}}</p>
- <p v-if="summary.spring">{{springTitle}} · {{replies[summary.spring-1]}}</p>
+ <div v-if="summary.spring" class="letter">
+  <p>{{springTitle}} · {{replies[summary.spring-1]}}</p>
+  <button @click="openSpring">{{game.spring.stage===1?'答复沈青禾':'查看断泉后续'}} →</button>
+ </div>
  <div class="ledger"><div v-for="[name,n] in summary.changes">{{name}} <b>{{n>0?'+':''}}{{n}}</b></div></div>
  <p v-if="summary.loot.recycled">已自动分解 {{summary.loot.recycled}} 件 · 器尘 +{{summary.loot.dust}}</p>
  <div v-if="summary.items.some(Boolean)">
@@ -216,7 +227,7 @@ const objective=computed(()=>{
  <details><summary>保留的掉落 · 按品质查看</summary>
  <div v-for="f in summary.loot.finds">{{gear[f.id]}} · {{describe(f.code)}} × {{f.n}}</div>
  </details></div>
- <p v-for="event in summary.news">{{event.msg}}</p>
+ <template v-for="event in summary.news"><p v-if="event.msg!==replies[summary.spring-1]">{{event.msg}}</p></template>
  <button class="on" @click="close">继续修行</button>
  </template>
  </article></div></div>

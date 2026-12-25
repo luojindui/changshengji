@@ -86,3 +86,5 @@ nav sup{color:#c66a37;font-size:10px}
 .direction b{color:#904c32;letter-spacing:.16em}
 .direction button{flex:none;background:#fffbf0;margin:0}
 @media(max-width:520px){.direction{font-size:14px}}
+#spring button{width:100%;margin-inline:0;line-height:1.55}
+#spring button span{white-space:nowrap;display:inline-block}

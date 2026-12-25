@@ -6,7 +6,7 @@ import {books,pills,conditions,commands,buildings,chance,water,upgrade,toggleBoo
 
 import {bonuses} from './journey'
 const props=defineProps<{s:State}>()
-const emit=defineEmits<{friend:[],edit:[action:(s:State)=>void]}>()
+const emit=defineEmits<{spring:[],friend:[],edit:[action:(s:State)=>void]}>()
 const page=ref(0)
 const next=ref(1)
 const notes=['收获量 +1','成丹率 +5%','开放更高强化','开放更高功法']
@@ -56,6 +56,7 @@ function buy(i:number){
    <button class="on" :disabled="!possible(1)" @click="action(1)">播种</button>
    <button :disabled="s.arts.field<=s.t||s.arts.watered" @click="emit('edit',water)">浇灌 −15 秒</button>
    <button :disabled="!possible(0)" @click="action(0)">收获 × {{2+s.arts.buildings[0]}}</button>
+   <button v-if="s.spring.stage" @click="emit('spring')">{{s.spring.stage===1?'沈青禾来信 · 断泉':s.spring.due?'断泉 · 等待回信':'断泉 · 查看回礼'}} →</button>
    <p>每茬 60 秒，成熟后留田。灵草用于炼丹，与百草谷的灵芝分开存放。</p>
    <button @click="page=1">前往丹炉 →</button>
   </template>

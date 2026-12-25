@@ -219,6 +219,7 @@ export function outlook(s:State){
  if(s.left&&s.action==='疗伤')return '疗伤结束后恢复计划'
  if(s.left&&s.action==='采药')return '采集结束后恢复计划'
  const task=intent(s)
+ if(task.action==='打坐'&&s.action==='打坐')return '正在打坐 · '+task.reason
  const goal=task.to+' · '+(task.enemy<0?task.action:enemies[task.enemy])
  if(s.left&&s.action==='赶路'&&s.dest!==task.to)return '先抵达'+s.dest+'，再前往'+task.to
  return task.reason+' → '+goal
