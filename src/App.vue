@@ -19,6 +19,7 @@ function followRaid(){tab.value='历练';window.scrollTo(0,0)}
 import {describe} from './relics'
 import Forge from './Forge.vue'
 import Landscape from './Landscape.vue'
+import {replies,respond,springTitle} from './spring'
 import {calls,answer} from './visits'
 import {threshold} from './world'
 import Origin from './Origin.vue'
@@ -117,7 +118,7 @@ const objective=computed(()=>{
  <button v-else-if="mini&&visitor>=0" @click="mini=false;tab='历练'">{{names[visitor]}}来帖</button>
 </div>
 <template v-if="!mini">
-<nav><button v-for="(t,i) in ['历练','洞府','人物','世界','宗门']" :class="{on:t===tab}" @click="start=-1;tab=t"><svg aria-hidden="true" viewBox="0 0 24 24"><path :d="emblems[i]"/></svg>{{t}}<sup v-if="t==='历练'&&visitor>=0">帖</sup><sup v-if="t==='宗门'&&game.sect.letters.includes(1)">●</sup></button></nav>
+<nav><button v-for="(t,i) in ['历练','洞府','人物','世界','宗门']" :class="{on:t===tab}" @click="start=-1;tab=t"><svg aria-hidden="true" viewBox="0 0 24 24"><path :d="emblems[i]"/></svg>{{t}}<sup v-if="t==='历练'&&(visitor>=0||game.spring.stage===1)">帖</sup><sup v-if="t==='宗门'&&game.sect.letters.includes(1)">●</sup></button></nav>
 <button v-if="message" class="notice" @click="message=''">{{message}}　×</button>
 <fieldset :disabled="busy||!owner">
 <aside class="scroll" v-if="game.profile.guide&&quest.current&&!ready(game)">
@@ -140,6 +141,17 @@ const objective=computed(()=>{
 <p>当前行动完成后执行新计划。气血低于 {{game.risk}}% 自动回府。</p>
 <button @click="edit(s=>s.risk=s.risk===30?15:30)">切换至{{game.risk===30?'进取':'谨慎'}}</button></article>
 <article>
+<div v-if="game.spring.stage" class="letter" id="spring">
+ <h2>{{springTitle}}</h2>
+ <p>{{replies[game.spring.stage-1]}}</p>
+ <template v-if="game.spring.stage===1">
+  <small>现有灵草 {{game.arts.grass}} 株 · 可稍后答复，交情上限 100</small>
+  <button :disabled="!game.arts.grass" @click="edit(s=>respond(s,true))">赠灵草 1 株 · 3 分钟后获 4 株，青禾交情 +12</button>
+  <button @click="edit(s=>respond(s,false))">请赵无极引水 · 5 分钟后获玄铁 2，赵交情 +6，两人交情 +10</button>
+ </template>
+ <small v-else-if="game.spring.due">回信还需 {{game.spring.due-game.t}} 秒 · 离线期间照常推进</small>
+ <button @click="visit(3)">查看沈青禾行迹 →</button>
+</div>
 <div v-if="visitor>=0" class="letter" :key="visitor">
  <h2><i :style="{backgroundPosition:(visitor%2)*100+'% '+Math.floor(visitor/2)*100+'%'}"/>{{names[visitor]}} · {{calls[visitor].title}}</h2>
  <p>「{{calls[visitor].line}}」</p>
@@ -191,6 +203,7 @@ const objective=computed(()=>{
   <button class="on" :disabled="busy" @click="locateRise">前往确认突破</button>
  </div>
  <p v-else>当前目标 · {{objective}}</p>
+ <p v-if="summary.spring">{{springTitle}} · {{replies[summary.spring-1]}}</p>
  <div class="ledger"><div v-for="[name,n] in summary.changes">{{name}} <b>{{n>0?'+':''}}{{n}}</b></div></div>
  <p v-if="summary.loot.recycled">已自动分解 {{summary.loot.recycled}} 件 · 器尘 +{{summary.loot.dust}}</p>
  <div v-if="summary.items.some(Boolean)">

@@ -1,3 +1,4 @@
+import {springState,validSpring} from './spring'
 import {validRelics,relicState} from './relics'
 import {fresh, type State} from './engine'
 import {legacyProfile,validProfile} from './journey'
@@ -17,7 +18,8 @@ export function check(raw:unknown):State{
  s.visits.some(n=>!Number.isInteger(n)||n<0||n>3))fail()
  const legacy=!('realm' in source)
  if(!('arts' in source))s.arts=workshop()
- if(!validateArts(s.arts))fail()
+ if(!('spring' in source))s.spring=springState()
+ if(!validateArts(s.arts)||!validSpring(s))fail()
  if(!('sect' in source))s.sect=sectState()
  if(!validSect(s.sect))fail()
  if(legacy)s.realm=createWorld(s.anchor-s.t*1000,s.t)

@@ -1,3 +1,4 @@
+import {springState,springTick} from './spring'
 import {relicState,acquire,count,equippedBonus,describe} from './relics'
 import {invite} from './visits'
 import {createWorld,record,progressWorld,places} from './world'
@@ -21,7 +22,7 @@ export function fresh(anchor=Date.now(),profile=legacyProfile()){
  const realm=createWorld(anchor,0)
  const first='林晚舟动身前往百草谷，寻找百年灵芝。'
  realm.history.push({t:0,msg:first,id:++realm.serial,person:0,other:-1,place:3,kind:0,from:0})
- return {version:1,relics:relicState(anchor),visits:[0,0,0,0],profile,realm,arts:workshop(),sect:sectState(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100+bonuses(profile).hp,gold:0,sand:0,herb:0,
+ return {version:1,spring:springState(),relics:relicState(anchor),visits:[0,0,0,0],profile,realm,arts:workshop(),sect:sectState(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100+bonuses(profile).hp,gold:0,sand:0,herb:0,
  bag:gear.map(()=>0),equip:[-1,-1,-1],wear:[-1,-1,-1],guard:true,opening:true,plan:'准备筑基',risk:30,
  loc:'栖云居',dest:'',action:'打坐',left:0,pick:false,won:false,fails:0,seq:0,
  foe:-1,life:0,round:0,shield:0,swords:0,report:[] as string[],kills:0,
@@ -252,6 +253,7 @@ export function step(s:State,emit?:(event:Strike)=>void){
  world(s)
  progressWorld(s)
  invite(s)
+ springTick(s)
  daily(s)
  tend(s,stats(s).max,caps[s.rank])
  if(s.rank<7)s.xp=s.rank===3||s.rank===6?Math.min(caps[s.rank],s.xp+gain):s.xp+gain
