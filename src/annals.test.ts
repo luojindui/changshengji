@@ -40,3 +40,14 @@ it('拒绝伪造图鉴、积分、时间及方针',()=>{
   expect(()=>check({...s,annals:{...s.annals,...patch}})).toThrow()
  }
 })
+it.each([1,2])('三日后固定路线 %i 解锁十二段后记并改变兑换',policy=>{
+ const s=fresh(3)
+ choose(s,policy)
+ const b=mark(s)
+ advance(s,259200003)
+ expect(summarize(s,b,259200).legacy).toBe(12)
+ const {gold}=s,grass=s.arts.grass
+ redeem(s,true);redeem(s,false)
+ expect([s.arts.grass-grass,s.gold-gold]).toEqual(policy===1?[10,40]:[4,100])
+ expect(check(s)).toEqual(s)
+})

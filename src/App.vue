@@ -234,6 +234,7 @@ const objective=computed(()=>{
  </div>
  <div v-if="summary.chapters">
   <h2>山河纪事 · {{summary.chapters}} 篇</h2>
+  <b v-if="summary.legacy">新解锁 {{summary.legacy}} 段后记 · 已收入结局图鉴</b>
   <p>{{summary.ending}}</p>
   <button @click="openAnnals">查看纪事 · 本次乡望 +{{summary.points}} →</button>
  </div>

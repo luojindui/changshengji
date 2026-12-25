@@ -28,7 +28,7 @@ function create(){
  <label><span><b>{{affinities[root]}}灵根</b>　{{rootsInfo[root]}}</span><button type="button" @click="root=(root+1+Math.floor(Math.random()*4))%5">重掷</button></label>
  <h2>先天天赋 · 三选一</h2>
  <button v-for="(t,i) in talents.slice(0,3)" class="talent" type="button" :class="{on:talent===i}" :aria-pressed="talent===i" @click="talent=i">{{t}}<small>{{talentsInfo[i]}}</small></button>
- <div class="innate">含所选加成 · 气血 {{preview.max}}　攻击 {{preview.atk}}　防御 {{preview.def}}</div>
+ <div class="innate">含所选加成 · 气血 {{preview.max}}　攻击 {{preview.atk}}　防御 {{preview.def}}<small v-if="root===2||talent===2"> · 打坐每 5 秒修为 +{{Number(root===2)+(talent===2?2:0)}}</small></div>
  <button type="submit" class="on embark" :disabled="!name.trim()">卷{{'一二三'[index]}} · 踏入仙途 →</button>
 </form>
 <button @click="emit('import')">导入存档</button> <small>进度保存在本浏览器，请定期导出。</small>

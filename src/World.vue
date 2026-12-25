@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {benefits,legacies,stages,progress,discovered} from './legacy'
 import {stories,policies} from './annals'
 import {pairs,feuding} from './karma'
 import {purpose as errand} from './encounters'
@@ -96,16 +97,19 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
     <p v-else>{{s.annals.last||'山路初开，第一封急报即将抵达。'}}</p>
     <small>{{remaining(s.annals.next)}}后{{s.annals.phase===2?'迎来结局 · 已定'+policies[s.annals.path+1]:s.annals.phase?'决定路线':'开启新篇'}}</small>
     <button v-for="(label,i) in policies" :key="label" :aria-pressed="s.annals.policy===i" :class="{on:s.annals.policy===i}" @click="emit('policy',i)">{{label}}</button>
-    <small>方针长期有效，转折时锁定。随缘交由修士选择。每半小时一篇，离线照常推进。</small>
+    <small>济世救急，兴业修建设施，随缘由修士决定。转折时锁定，之后改选影响下一篇。每半小时一篇，离线照常推进。</small>
+    <small>新结局得 3 乡望，重逢得 2。每篇济世满 8 次，兑换灵草多 1 株；兴业满 8 次，兑换灵石多 10。</small>
     <details>
-     <summary>结局图鉴 · {{s.annals.ends.filter(Boolean).length}} / 12</summary>
+     <summary>结局图鉴 · {{s.annals.ends.filter(Boolean).length}} / 12 · 后记 {{discovered(s.annals.ends)}} / 18</summary>
      <div v-for="(story,i) in stories" :key="i"><b>{{story[0]}}</b>
+      <small>已历 {{progress(s.annals.ends,i)}} 次</small>
       <p v-for="j in [0,1]" :key="j">{{policies[j+1]}} · {{s.annals.ends[i*2+j]?story[3+j]+' ×'+s.annals.ends[i*2+j]:'未解锁'}}</p>
+      <small v-for="(n,k) in stages" :key="n">{{n}} 次 · {{progress(s.annals.ends,i)>=n?legacies[i][k]:'后记未解锁'}}</small><br>
      </div>
     </details>
     <b>乡望 {{s.annals.points}} · 每次兑换消耗 6</b><br>
-    <button :disabled="s.annals.points<6" @click="emit('reward',true)">换灵草 ×4</button>
-    <button :disabled="s.annals.points<6" @click="emit('reward',false)">换灵石 ×40</button>
+    <button :disabled="s.annals.points<6" @click="emit('reward',true)">换灵草 ×{{4+benefits(s.annals.ends).grass}}</button>
+    <button :disabled="s.annals.points<6" @click="emit('reward',false)">换灵石 ×{{40+benefits(s.annals.ends).gold}}</button>
     <button @click="log();type=6">纪事卷宗 →</button>
    </div>
    <div class="errand">
@@ -266,7 +270,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 @media(max-width:520px){.network button{font-size:12px}.faces i{width:23px}.map .faces{bottom:89%}.network{aspect-ratio:1.24}.network+article{padding-block:4px}.network+article p{margin:4px 0}.top button{font-size:14px}.self{max-width:37%;font-size:12px}}
 .atlas{grid-template-columns:1.65fr 1fr}
 .place-detail{scroll-margin-bottom:72px}
-.map{position:relative;background-size:100% 100%;aspect-ratio:1.5;align-self:center}
+.map{position:relative;background-size:100% 100%;aspect-ratio:1.5;align-self:start}
 .map button{position:absolute;transform:translate(-50%,-50%);background:#fff8e5f5;color:#283f38;border:2px solid #b5945c;box-shadow:0 3px 10px #142c3960;white-space:nowrap;border-radius:20px}
 .map button[aria-pressed=true]{background:#155b54;color:#fff9dd;border-color:#ffde88}
 .map b{color:white;background:#9e4130;border-radius:50%;display:inline-block;min-width:1.5em}

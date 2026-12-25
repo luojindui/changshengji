@@ -1,3 +1,4 @@
+import {benefits,legacies,stages,progress} from './legacy'
 import type {State} from './engine'
 import {names,record} from './world'
 export const stories=[
@@ -27,8 +28,9 @@ export function choose(s:State,i:number){
 export function redeem(s:State,herbs:boolean){
  if(s.annals.points<6)return
  s.annals.points-=6
- if(herbs)s.arts.grass+=4
- else s.gold+=40
+ const bonus=benefits(s.annals.ends)
+ if(herbs)s.arts.grass+=4+bonus.grass
+ else s.gold+=40+bonus.gold
 }
 export function annalTick(s:State){
  const a=s.annals
@@ -49,6 +51,8 @@ export function annalTick(s:State){
   const points=a.ends[key]===0?3:2
   a.ends[key]++;a.done++;a.points+=points
   line=story[3+a.path]+' 乡望 +'+points
+  const stage=stages.indexOf(progress(a.ends,a.story))
+  if(stage>=0)line+=' · 后记：'+legacies[a.story][stage]
   a.last=names[a.actor]+' · '+story[0]+' · '+line
  }
  record(s,'「'+story[0]+'」'+names[a.actor]+' · '+line,a.actor,sites[a.story],6)
