@@ -1,3 +1,4 @@
+import {feuding,lend,pairIndex,repay} from './karma'
 import type {State} from './engine'
 import {names,needed,threshold,record,realms,decide} from './world'
 
@@ -38,7 +39,8 @@ export function encounterTick(s:State){
   e.task=short(a)?0:p.goal===0?1:2
   const score=(i:number)=>{
    const q=people[i]
-   return p.bonds[i]+(e.task===0&&q.grass&&q.job!==3&&q.xp<threshold(q)?120:0)+(q.goal===p.goal?10:0)
+   const debt=s.karma.ties[pairIndex(a,i)].debtor
+   return (feuding(s,a,i)?-500:0)+(debt?(e.task===0?-200:150):0)+p.bonds[i]+(e.task===0&&q.grass&&q.job!==3&&q.xp<threshold(q)?120:0)+(q.goal===p.goal?10:0)
   }
   e.partner=[1,2,3].filter(i=>i!==a).sort((i,j)=>score(j)-score(i))[0]
   e.serial++
@@ -48,20 +50,25 @@ export function encounterTick(s:State){
  }
  const {actor:a,partner:b,task,supported}=e,p=people[a],q=people[b]
  let result=''
- const bonus=p.bonds[b]>=50?3:0
+ const strained=feuding(s,a,b)
+ const bonus=!strained&&p.bonds[b]>=50?3:0
  const gain=(i:number,n:number)=>{
   const c=people[i],amount=Math.min(n,threshold(c)-c.xp)
   c.xp+=amount
   return amount
  }
- if(!task){
+ if(strained){
+  result='两人因争药失和，暂各自修行'
+ }else if(!task){
   if(p.grass>=needed(p)||p.job===3)result='药材已齐，未再取药'
+  else if(s.karma.ties[pairIndex(a,b)].debtor)result='前情未还，未再借药'
   else if(q.grass&&q.job!==3&&q.xp<threshold(q)){
-   q.grass--;p.grass++
+   q.grass--;p.grass++;lend(s,a,b)
    result=names[b]+'转赠月露草一株'
    if(p.job===0||p.xp>=threshold(p))decide(s,a)
   }else result='未能调到药材，改为研习，修为 +'+gain(a,6)
  }else{
+  repay(s,a,b,task===1?1:0)
   const n=task===1?12:9
   result=(bonus?'挚友切磋，':'')+names[a]+'修为 +'+gain(a,n+bonus)+'，'+names[b]+'修为 +'+gain(b,(task===1?6:9)+bonus)
  }
@@ -70,7 +77,7 @@ export function encounterTick(s:State){
   p.favor+=favor
   result+='，受你相助'+(favor?'，与你交情 +'+favor:'')
  }
- const old=p.bonds[b],bond=Math.min(100,old+(supported?6:2))
+ const old=p.bonds[b],bond=Math.min(100,old+(supported?6:strained?0:2))
  p.bonds[b]=q.bonds[a]=bond
  e.last=names[a]+'与'+names[b]+tasks[task]+'归来：'+result+(old===100?'':'，两人交情 '+old+' → '+bond)+(old<50&&bond>=50?'，结为挚友':'')+'。'
  record(s,e.last,a,[3,1,0][task],4,b)

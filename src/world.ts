@@ -1,3 +1,4 @@
+import {dispute,feuding,reconcile,repay} from './karma'
 import type {State} from './engine'
 
 export const names=['林晚舟','赵无极','苏长老','沈青禾']
@@ -7,7 +8,7 @@ export const roots=['金','木','水','火','土']
 export const traits=['好战','勤勉','谨慎']
 export const goals=['磨砺剑心','研习丹道','参悟心法']
 export const realms=['炼气初期','炼气中期','炼气圆满','筑基初期','筑基中期','筑基圆满','金丹初期','金丹中期','金丹圆满','元婴初期']
-export const kinds=['行迹','机缘','突破','往来','同行']
+export const kinds=['行迹','机缘','突破','往来','同行','恩怨']
 export type RecordEntry={t:number,msg:string,id:number,person:number,other:number,place:number,kind:number,from:number}
 export type Cultivator={
  root:number,trait:number,goal:number,level:number,xp:number,grass:number,
@@ -35,7 +36,7 @@ export function record(s:State,msg:string,person=-1,place=places.indexOf(s.loc),
  if(w.history.length>400){
   // Lin's story, breakthroughs and NPC relationships have bounded milestones.
   // Player errands (including repeated contracts) must rotate too.
-  const i=w.history.findIndex(e=>e.person!==0&&e.kind!==2&&(e.person<0||e.kind<2||e.kind===4))
+  const i=w.history.findIndex(e=>e.person!==0&&e.kind!==2&&(e.person<0||e.kind<2||e.kind>=4))
   w.history.splice(i<0?0:i,1)
  }
  return event
@@ -68,7 +69,8 @@ export function offer(s:State,id:number){
 
 export function progressWorld(s:State){
  const w=s.realm
- if(w.harvest===s.t)w.harvest=0
+ for(let i=0;i<3;i++)if(s.karma.ties[i].until===s.t)reconcile(s,i,s.t,false)
+ if(w.harvest===s.t){w.harvest=0;s.karma.picker=0}
  for(let id=1;id<w.people.length;id++){
   const p=w.people[id]
   if(p.end!==s.t)continue
@@ -76,9 +78,9 @@ export function progressWorld(s:State){
   p.count++
   if(p.job===0){
    if(!w.harvest){
-    w.harvest=s.t+120;p.grass++
+    w.harvest=s.t+120;s.karma.picker=id;p.grass++
     record(s,name+'采得月露草，谷中药圃暂空。',id,place,1)
-   }else record(s,name+'采药扑空，改修其他功课。',id,place)
+   }else {record(s,name+'采药扑空，改修其他功课。',id,place);dispute(s,id)}
   }else if(p.job===3){
    p.grass-=needed(p);p.xp=0;p.level++
    record(s,name+'消耗药材，突破至'+realms[p.level]+'。',id,place,2)
@@ -88,12 +90,13 @@ export function progressWorld(s:State){
     record(s,name+'谢过赠药之恩，寄来 12 灵石。',id,place,3)
    }
   }else{
-   const partner=w.people.findIndex((q,j)=>j>0&&j!==id&&q.job===p.job)
+   const partner=w.people.findIndex((q,j)=>j>0&&j!==id&&q.job===p.job&&!feuding(s,id,j))
    const gain=10+(p.trait===1?4:0)+((p.root===0||p.root===3)===(p.job===1)?5:0)
    const bonus=partner<0?0:p.bonds[partner]>=50?6:3
    p.xp=Math.min(threshold(p),p.xp+gain+bonus)
    let milestone=false
    if(partner>=0){
+    repay(s,id,partner,place)
     const q=w.people[partner]
     milestone=p.bonds[partner]===48
     p.bonds[partner]=q.bonds[id]=Math.min(100,p.bonds[partner]+2)

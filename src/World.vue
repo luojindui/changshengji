@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import {pairs,feuding} from './karma'
 import {purpose as errand} from './encounters'
 import {computed,ref,onUnmounted,nextTick} from 'vue'
 import {date,npc,type State} from './engine'
 import {names,places,traits,roots,kinds,jobs,goals,realms,threshold,needed,location,type RecordEntry} from './world'
 const props=defineProps<{s:State,start:number}>()
-const emit=defineEmits<{help:[serial:number],give:[id:number],pick:[],plan:[goal:string]}>()
-const mode=ref(props.start<0?0:1),person=ref(Math.max(0,props.start)),place=ref(3)
-const filter=ref(-2),type=ref(-1),amount=ref(10),focus=ref(0)
+const emit=defineEmits<{peace:[index:number,deadline:number],help:[serial:number],give:[id:number],pick:[],plan:[goal:string]}>()
+const mode=ref(props.start===-2?2:props.start<0?0:1),person=ref(Math.max(0,props.start)),place=ref(3)
+const filter=ref(-2),type=ref(props.start===-2?5:-1),amount=ref(10),focus=ref(0)
 const ties=[[24,22],[76,22],[24,78],[76,78]]
 const positions=[[22,28],[78,26],[20,72],[74,74]]
 const expanded=ref(false),detail=ref<HTMLElement>()
@@ -89,12 +90,13 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
     <h2>山中同行 · 已结伴 {{s.encounters.done}} 次</h2>
     <template v-if="s.encounters.actor">
      <p>{{errand(s)}}</p>
+     <p v-if="feuding(s,s.encounters.actor,s.encounters.partner)">两人失和，若归来前未和解，此次将各自修行。</p>
      <small>两人交情 {{people[s.encounters.actor].bonds[s.encounters.partner]}} / 100 · 达 50 后论剑、参悟各多得 3 修为</small>
      <small>还需 {{s.encounters.next-s.t}} 秒 · 无需干预，离线照常推进</small>
      <p v-if="s.encounters.supported">灵草已送出，静候归来。</p>
      <p v-else-if="people[s.encounters.actor].favor===100&&people[s.encounters.actor].bonds[s.encounters.partner]>=98">归来时交情自然圆满，无需送草。</p>
      <template v-else>
-      <button :key="s.encounters.serial" :disabled="!s.arts.grass" @click="emit('help',s.encounters.serial)">送灵草 1 株 · 持有 {{s.arts.grass}}</button>
+      <button class="on" :key="s.encounters.serial" :disabled="!s.arts.grass" @click="emit('help',s.encounters.serial)">送灵草 1 株 · 持有 {{s.arts.grass}}</button>
       <small>预计{{names[s.encounters.actor]}}与你交情 +{{Math.min(4,100-people[s.encounters.actor].favor)}}，两人比旁观多得 {{Math.max(0,Math.min(4,98-people[s.encounters.actor].bonds[s.encounters.partner]))}} 点交情。灵草可在洞府种植。</small>
      </template>
     </template>
@@ -102,6 +104,23 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
     <button v-if="s.encounters.serial" @click="log();type=4">查看同行记录 →</button>
     <p v-if="s.encounters.last">{{s.encounters.last}}</p>
     <button v-if="s.encounters.lastActor" @click="show(s.encounters.lastActor)">追踪{{names[s.encounters.lastActor]}} →</button>
+   </div>
+   <div class="vendetta">
+    <h2>恩怨簿</h2>
+    <p v-if="!s.karma.last">百草谷的月露草由修士共采。争药可能失和，借药会欠下人情。</p>
+    <p v-else>{{s.karma.last}}</p>
+    <template v-for="([a,b],i) in pairs" :key="i">
+     <div v-if="s.karma.ties[i].until||s.karma.ties[i].debtor" class="tie">
+      <b>{{names[a]}} · {{names[b]}}　交情 {{people[a].bonds[b]}}</b>
+      <p v-if="s.karma.ties[i].debtor">{{names[s.karma.ties[i].debtor]}}欠下药情。下次切磋时为对方补足至多 8 修为，修满则顺延。</p>
+      <template v-if="s.karma.ties[i].until">
+       <p>争药失和 · 暂避切磋。{{remaining(s.karma.ties[i].until)}}后自行和解，交情 +4。</p>
+       <button class="on" :key="s.karma.ties[i].until" :disabled="!s.arts.grass" @click="emit('peace',i,s.karma.ties[i].until)">煮茶言和 · 灵草 −1 · 交情 +12</button>
+       <small>现有 {{s.arts.grass}} 株 · 可去洞府播种</small>
+      </template>
+     </div>
+    </template>
+    <button v-if="s.karma.last" @click="log();type=5">查看恩怨记录 →</button>
    </div>
    <h2>此刻山中</h2>
    <button class="row" v-for="(name,id) in names" @click="show(id)"><i :style="portrait(id)"/>{{name}}<span>{{purpose(id)}} ›</span></button>
@@ -195,6 +214,9 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 </div>
 </template>
 <style scoped>
+.vendetta{background:#f0ead8;padding:10px 14px;border-left:3px solid #98543c}
+.tie{border-top:1px solid #c9b58b;padding-block:12px}
+.tie small{display:block;margin-top:6px;color:#574434}
 .errand{margin-block:12px;border-block:1px solid #b39862;padding:8px 4px 14px}
 .errand small{display:block;font-size:15px;color:#51422f;line-height:1.65}
 .errand button{margin:6px 0}

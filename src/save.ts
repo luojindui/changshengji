@@ -1,3 +1,4 @@
+import {karma,validKarma} from './karma'
 import {encounters,validEncounters} from './encounters'
 import {springState,validSpring} from './spring'
 import {validRelics,relicState} from './relics'
@@ -23,6 +24,7 @@ export function check(raw:unknown):State{
  if(!validateArts(s.arts)||!validSpring(s))fail()
  if(!('sect' in source))s.sect=sectState()
  if(!validSect(s.sect))fail()
+ if(!('karma' in source))s.karma=karma()
  if(!('encounters' in source))s.encounters=encounters(s.t)
  if(legacy)s.realm=createWorld(s.anchor-s.t*1000,s.t)
  for(const [key,v] of Object.entries(fresh())){
@@ -59,8 +61,9 @@ export function check(raw:unknown):State{
  !valid(p.xp,0,threshold(p))||!valid(p.favor,0,100)||!Array.isArray(p.bonds)||p.bonds.length!==4||
  p.bonds.some(n=>!valid(n,0,100)))||!Array.isArray(w.history)||!w.history.length||w.history.length>400||
  w.history.some((e,i)=>!e||!valid(e.id,i?w.history[i-1].id+1:1,w.serial)||!valid(e.t,0,s.t)||
- !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,4)||!valid(e.place,-1,5)||
+ !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,5)||!valid(e.place,-1,5)||
  !valid(e.from,0,e.id-1)||typeof e.msg!=='string'))fail()
+ if(!validKarma(s))fail()
  if(s.gift&&w.people[0].favor===40)w.people[0].favor=55
  return s
 }
