@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import {purpose as errand} from './encounters'
 import {computed,ref,onUnmounted,nextTick} from 'vue'
 import {date,npc,type State} from './engine'
 import {names,places,traits,roots,kinds,jobs,goals,realms,threshold,needed,location,type RecordEntry} from './world'
 const props=defineProps<{s:State,start:number}>()
-const emit=defineEmits<{give:[id:number],pick:[],plan:[goal:string]}>()
+const emit=defineEmits<{help:[serial:number],give:[id:number],pick:[],plan:[goal:string]}>()
 const mode=ref(props.start<0?0:1),person=ref(Math.max(0,props.start)),place=ref(3)
 const filter=ref(-2),type=ref(-1),amount=ref(10),focus=ref(0)
 const ties=[[24,22],[76,22],[24,78],[76,78]]
@@ -84,6 +85,21 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
    <h2>行迹寻踪</h2>
    <p>轻触地名查看修士行踪。查看地图不会改变修行计划。</p>
    <button @click="locate(3)">查看百草谷</button>
+   <div class="errand">
+    <h2>山中同行 · 已结伴 {{s.encounters.done}} 次</h2>
+    <template v-if="s.encounters.actor">
+     <p>{{errand(s)}}</p>
+     <small>还需 {{s.encounters.next-s.t}} 秒 · 无需干预，离线照常推进</small>
+     <p v-if="s.encounters.supported">灵草已送出，静候归来。</p>
+     <template v-else>
+      <button :key="s.encounters.serial" :disabled="!s.arts.grass" @click="emit('help',s.encounters.serial)">送灵草 1 株 · 持有 {{s.arts.grass}}</button>
+      <small>归来时{{names[s.encounters.actor]}}与你交情 +4，两人交情由 +2 提至 +6，上限 100。灵草可在洞府种植。</small>
+     </template>
+    </template>
+    <small v-else>下次邀约检查还需 {{s.encounters.next-s.t}} 秒</small>
+    <p v-if="s.encounters.last">{{s.encounters.last}}</p>
+    <button v-if="s.encounters.lastActor" @click="show(s.encounters.lastActor)">追踪{{names[s.encounters.lastActor]}} →</button>
+   </div>
    <h2>此刻山中</h2>
    <button class="row" v-for="(name,id) in names" @click="show(id)"><i :style="portrait(id)"/>{{name}}<span>{{purpose(id)}} ›</span></button>
   </article>
@@ -176,6 +192,9 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 </div>
 </template>
 <style scoped>
+.errand{margin-block:12px;border-block:1px solid #b39862;padding:8px 4px 14px}
+.errand small{display:block;line-height:1.65}
+.errand button{margin:6px 0}
 .top{text-align:center;padding:10px 0;border-bottom:1px solid #b69869}
 .top{display:flex;justify-content:center;gap:3px}
 .top button{width:22%;padding:4px 0;margin:0}

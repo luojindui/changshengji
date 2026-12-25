@@ -42,6 +42,7 @@ with sync_playwright() as pw:
     del old['profile']
     old.pop('visits', None)
     old.pop('spring', None)
+    old.pop('encounters', None)
     old.pop('relics', None)
     page.on('dialog', lambda dialog: dialog.accept())
     upload(old)

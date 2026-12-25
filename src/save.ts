@@ -1,3 +1,4 @@
+import {encounters,validEncounters} from './encounters'
 import {springState,validSpring} from './spring'
 import {validRelics,relicState} from './relics'
 import {fresh, type State} from './engine'
@@ -22,6 +23,7 @@ export function check(raw:unknown):State{
  if(!validateArts(s.arts)||!validSpring(s))fail()
  if(!('sect' in source))s.sect=sectState()
  if(!validSect(s.sect))fail()
+ if(!('encounters' in source))s.encounters=encounters(s.t)
  if(legacy)s.realm=createWorld(s.anchor-s.t*1000,s.t)
  for(const [key,v] of Object.entries(fresh())){
   const x=s[key as keyof State]
@@ -44,6 +46,7 @@ export function check(raw:unknown):State{
    entry.t=e.t
   }
  }
+ if(!validEncounters(s))fail()
  const w=s.realm
  const valid=(x:number,lo:number,hi=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=lo&&x<=hi
  if(!w||!valid(w.serial,1)||!valid(w.harvest,0)||(w.harvest&&w.harvest<=s.t)||

@@ -5,6 +5,7 @@ import World from './World.vue'
 import Court from './Court.vue'
 import Sect from './Sect.vue'
 import {zones} from './sect'
+import {support,purpose} from './encounters'
 import {offer,names} from './world'
 const emblems=[
  'M7 14 18 3l3-1-1 4L10 17M4 12l8 8M8 16l-5 5',
@@ -13,8 +14,8 @@ const emblems=[
  'M1 19 9 5l8 14H1M13 12l4-5 6 12h-6M6 11l3 2 3-2',
  'M12 2v3M3 9l9-4 9 4H3M5 10l-3 4h20l-3-4M6 14v7m12-7v7M3 21h18M12 14v7'
 ]
-const start=ref(-1)
-function visit(id:number){start.value=id;tab.value='世界'}
+const start=ref(-1),visitId=ref(0)
+function visit(id:number){visitId.value++;start.value=id;tab.value='世界'}
 function followRaid(){tab.value='历练';window.scrollTo(0,0)}
 import {describe} from './relics'
 import Forge from './Forge.vue'
@@ -168,6 +169,7 @@ const objective=computed(()=>{
  <small v-if="visitor%2">指点或拆招更能加深交情，修为已满时无法传授。</small>
 </div>
 <h2>仙界见闻</h2>
+<button v-if="game.encounters.actor" @click="visit(-1)">{{purpose(game)}} 查看同行 →</button>
 <button @click="visit(0)">林晚舟 · {{['前往百草谷','灵芝被采，改期','备丹中','闭关中','金丹已成'][game.stage]}} ›</button><p>{{game.realm.history.at(-1)?.msg}}</p>
 <button v-if="game.realm.history.at(-1)?.person!==0" @click="visit(game.realm.history.at(-1)?.person??-1)">查看{{names[game.realm.history.at(-1)?.person??-1]||'九州舆图'}} →</button>
 <h2>战报 · {{game.kills}} 胜</h2><p>{{game.report[0]||'初入仙途，尚未交锋。'}}</p>
@@ -177,7 +179,7 @@ const objective=computed(()=>{
 <Forge :relics="{...game.relics}" :drop-code="selectedCode" @edit="edit" :opponent="selectedDrop>=0?summary?.loot.target??3:3" :drop="selectedDrop" :profile="game.profile" v-if="tab==='人物'" :key="revision+'-'+previewId" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
  :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand" :arts="{...game.arts}" :herb="game.herb" :gold="game.gold"
  @apply="(items,guard,codes,school)=>edit(s=>applyKit(s,items,guard,codes,school))"/>
-<World v-if="tab==='世界'" :key="revision" :s="{...game}" :start="start"
+<World @help="id=>edit(s=>support(s,id))" v-if="tab==='世界'" :key="revision+'-'+visitId" :s="{...game}" :start="start"
  @give="id=>edit(s=>id?offer(s,id):gift(s))" @pick="edit(s=>s.pick=true)" @plan="goal=>edit(s=>s.plan=goal)"/>
 </fieldset>
 <footer>{{busy?'同步中…':status}}<button :disabled="busy||!owner" @click="save">保存</button><button @click="download">导出</button><button :disabled="busy||!owner" @click="file?.click()">导入</button></footer>
@@ -214,6 +216,11 @@ const objective=computed(()=>{
  <div v-if="summary.spring" class="letter">
   <p>{{springTitle}} · {{replies[summary.spring-1]}}</p>
   <button @click="openSpring">{{game.spring.stage===1?'答复沈青禾':'查看断泉后续'}} →</button>
+ </div>
+ <div v-if="summary.meetings">
+  <h2>山中同行 · {{summary.meetings}} 次</h2>
+  <p>{{summary.latest}}</p>
+  <button @click="close();mini=false;visit(summary.who)">查看{{names[summary.who]}}行迹 →</button>
  </div>
  <div class="ledger"><div v-for="[name,n] in summary.changes">{{name}} <b>{{n>0?'+':''}}{{n}}</b></div></div>
  <p v-if="summary.loot.recycled">已自动分解 {{summary.loot.recycled}} 件 · 器尘 +{{summary.loot.dust}}</p>

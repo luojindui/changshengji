@@ -49,7 +49,7 @@ export function location(s:State,id:number){
  return [3,1,0,0][s.realm.people[id].job]
 }
 export function needed(p:Cultivator){return p.goal===1?2:1}
-function decide(s:State,id:number){
+export function decide(s:State,id:number){
  const w=s.realm,p=w.people[id]
  const full=p.xp>=threshold(p)
  if(p.level===realms.length-1)p.job=p.count%2?1:2

@@ -34,14 +34,14 @@ export function guide(s:State){
  return {current,done:steps.filter(v=>v[0]).length,total:steps.length}
 }
 export function mark(s:State){
- return {spring:s.spring.stage,rank:s.rank,xp:s.xp,gold:s.gold,kills:s.kills,sand:s.sand,ore:s.arts.ore,
+ return {done:s.encounters.done,spring:s.spring.stage,rank:s.rank,xp:s.xp,gold:s.gold,kills:s.kills,sand:s.sand,ore:s.arts.ore,
   herbs:s.herb,gear:s.bag.slice(),relics:{...s.relics,stored:s.relics.stored.slice()},serial:s.realm.serial,crops:s.arts.crops,cycles:s.arts.cycles}
 }
 export function summarize(s:State,b:ReturnType<typeof mark>,seconds:number){
  const events=s.realm.history.filter(e=>e.id>b.serial)
  const items=s.bag.map((n,i)=>n-b.gear[i])
  const top=events.filter(e=>e.kind>=2)
- return {spring:s.spring.stage!==b.spring?s.spring.stage:0,seconds,from:b.rank,to:s.rank,experience:s.xp,changes:[
+ return {meetings:s.encounters.done-b.done,latest:s.encounters.last,who:s.encounters.lastActor,spring:s.spring.stage!==b.spring?s.spring.stage:0,seconds,from:b.rank,to:s.rank,experience:s.xp,changes:[
   ['击败妖兽',s.kills-b.kills],['灵石',s.gold-b.gold],['灵砂',s.sand-b.sand],
   ['玄铁',s.arts.ore-b.ore],['百年灵芝',s.herb-b.herbs],['收获茬数',s.arts.crops-b.crops],
   ['开炉完成',s.arts.cycles-b.cycles],['新增见闻',s.realm.serial-b.serial]
