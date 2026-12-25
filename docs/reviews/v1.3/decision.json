@@ -1,0 +1,91 @@
+{
+  "commit": "d79f60544980e68a9b76df6833d13f2d0c9ced95",
+  "sha256": "43c45ec19c8bcfe83b8160a8ba2a8a1534e950590c7127f073da4f4060bd4e1b",
+  "reviews": {
+    "novice": {
+      "evidence": "../v1.3.md#第二轮 · novice",
+      "scores": {
+        "操作体验": 8
+      }
+    },
+    "casual": {
+      "evidence": "../v1.3.md#第二轮 · casual",
+      "scores": {
+        "挂机期待感": 13
+      }
+    },
+    "balance": {
+      "evidence": "../v1.3.md#第二轮 · balance",
+      "scores": {
+        "策略深度": 12,
+        "数值平衡": 4
+      }
+    },
+    "design": {
+      "evidence": "../v1.3.md#第二轮 · design",
+      "scores": {
+        "趣味性": 15,
+        "世界沉浸感": 8
+      }
+    },
+    "art": {
+      "evidence": "../v1.3.md#第二轮 · art",
+      "scores": {
+        "美术表现": 12
+      }
+    },
+    "qa": {
+      "evidence": "../v1.3.md#第二轮 · qa",
+      "scores": {
+        "移动端体验": 5,
+        "稳定性": 5
+      }
+    }
+  },
+  "checks": {
+    "类型检查": true,
+    "自动化测试": true,
+    "构建": true,
+    "浏览器通关": true,
+    "存档恢复": true,
+    "触摸布局": true,
+    "独立复测": true
+  },
+  "issues": [
+    {
+      "id": "R2-1",
+      "title": "首茬收获缺少取舍",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-2",
+      "title": "空行囊材料轮廓相似",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-3",
+      "title": "直接调用试剑传入非法撤退线 0 可零血作战",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-4",
+      "title": "凡人阶段提前展示筑基条件",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-5",
+      "title": "长挂停在手动突破点",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    }
+  ]
+}

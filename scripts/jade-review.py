@@ -33,6 +33,9 @@ with sync_playwright() as pw:
         check('home')
         tab(1)
         check('court')
+        action=p.locator('main header span b').first
+        assert action.is_visible() and action.inner_text().strip(' ·'), (w,h)
+        assert action.evaluate("el=>el.getBoundingClientRect().right<=innerWidth")
         for i in range(4):
             p.locator('.landmark').nth(i).tap()
             assert p.locator('.panorama button').nth(i).get_attribute('aria-pressed')=='true'
