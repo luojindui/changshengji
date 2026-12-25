@@ -92,7 +92,7 @@ export function encounter(s:State,id:number){
  if(id===4&&s.sect.escort){s.shield+=60;s.sect.escort=false}
  s.action='交战';s.left=2;s.round=s.swords=0
 }
-export type Strike={foe:number,move:string,hit:number,hurt:number,loot:string}
+export type Strike={foe:number,move:string,hit:number,hurt:number,loot:string,effect?:string}
 function round(s:State,emit?:(event:Strike)=>void){
  const before=s.hp, gold=s.gold, sand=s.sand
  let drop=''
@@ -148,7 +148,8 @@ function round(s:State,emit?:(event:Strike)=>void){
  }else s.left=2
  if(emit){
   const loot=[s.gold>gold?'灵石 +'+(s.gold-gold):'',s.sand>sand?'灵砂、玄铁 +1':'',drop].filter(Boolean).join(' · ')
-  emit({foe:id,move,hit,hurt:before+healed-s.hp,loot})
+  const effect=stunned&&s.life?'眩晕':move===finishers[3]?'回血 +'+healed:move===finishers[2]?'护盾 +'+def*2:''
+  emit({foe:id,move,hit,hurt:before+healed-s.hp,loot,...(effect?{effect}:{})})
  }
 }
 export function applyKit(s:State,items:number[],guard:boolean,codes=[0,0,0],school=s.relics.school){

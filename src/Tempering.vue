@@ -8,7 +8,9 @@ const choices=computed(()=>variants(props.r,props.bag,props.id))
 const quantity=(code:number)=>count(props.r,props.bag,props.id,code)
 const locked=(code:number)=>props.r.locks.includes(key(props.id,code))
 const message=ref('')
-watch(()=>props.id,()=>message.value='')
+const expanded=ref(false)
+const visible=computed(()=>expanded.value?choices.value:choices.value.filter((c,i)=>i<3||c===props.code))
+watch(()=>props.id,()=>{message.value='';expanded.value=false})
 function setLimit(event:Event){
  const limit=Number((event.target as HTMLSelectElement).value)
  emit('edit',s=>s.relics.limit=limit)
@@ -34,7 +36,7 @@ function create(){
 <div class="tempering">
  <h2>鉴器 · {{gear[id]}}　器尘 {{r.dust}}</h2>
  <small>点词条试配。同名、同品质、同词条合并计数。玄品以上自动保护。</small>
- <div v-for="c in choices" :key="c" class="stack">
+ <div v-for="c in visible" :key="c" class="stack">
   <button :class="{on:c===code}" :aria-pressed="c===code" @click="emit('select',c)">
    <i :class="'q'+grade(c)"/> {{describe(c)}} ×{{quantity(c)}}
   </button>
@@ -44,6 +46,7 @@ function create(){
    <button v-if="!locked(c)&&quantity(c)>1" @click="split(c)">分解 ×{{quantity(c)-1}}</button>
   </template>
  </div>
+ <button v-if="choices.length>3" :aria-expanded="expanded" @click="expanded=!expanded">{{expanded?'收起词条':'查看全部 '+choices.length+' 组词条'}}</button>
  <p v-if="!choices.length">尚未获得，可用凡品试剑。</p>
  <label>自动分解
   <select :value="r.limit" @change="setLimit">

@@ -101,7 +101,7 @@ const objective=computed(()=>{
 </script>
 <template>
 <main v-if="active>=0" :class="{mini}" :inert="!!panel">
-<header><strong :data-chapter="game.rank>=4?'仙途':'初章'">长生纪</strong><span>{{date(game.t)}} · {{light}}</span><button v-if="!mini" @click="panel='存档'">存档</button><button v-if="!mini" @click="panel='设置'">设置</button><button @click="mini=!mini">{{mini?'展开':'迷你'}}</button></header>
+<header><strong :data-chapter="game.rank>=4?'仙途':'初章'">长生纪</strong><span>{{date(game.t)}} · {{light}}<b v-if="!mini&&tab!=='历练'"> · {{game.foe>=0?'迎战'+enemies[game.foe]:game.action}}</b></span><button v-if="!mini" @click="panel='存档'">存档</button><button v-if="!mini" @click="panel='设置'">设置</button><button @click="mini=!mini">{{mini?'展开':'迷你'}}</button></header>
 <div class="land" :data-light="light" :class="{calm:!config.motion}" v-if="mini||tab==='历练'">
  <Landscape :key="[revision,config.motion,config.fps].join()" :motion="config.motion" :fps="config.fps" :state="game" :strike="strike" :remote="zones.includes(game.loc)"/>
  <div v-if="ascent" class="ascend" role="status" :key="ascent">破境 · {{ascent}}</div>

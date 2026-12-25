@@ -104,7 +104,7 @@ function reset(){school.value=props.relics.school;codes.value=[...props.relics.s
   <h2>出招推演</h2>
   <small>攻击 {{trial.stats.atk}}　防御 {{trial.stats.def}}　·　{{schools[school]}} · {{finishers[school]}}</small>
   <ol><li v-for="(m,i) in trial.moves" :key="i" :class="{burst:finishers.includes(m.move)}">
-   <span>{{m.move}}</span>　伤害 {{m.hit}}　承伤 {{m.hurt}}
+   <span>{{m.move}}</span>　伤害 {{m.hit}}　承伤 {{m.hurt}}<small v-if="m.effect"> · {{m.effect}}</small>
   </li></ol>
  </article>
 </section>
@@ -133,7 +133,7 @@ li span{display:inline-block;width:4em}
 .pouch small{display:block;color:#f2d090}
 .empty{opacity:.45;filter:grayscale(1)}
 .description{color:#854731;min-height:2em}
-.pouch .empty{opacity:.62;filter:grayscale(.85)}
+.pouch .empty{opacity:.73;filter:grayscale(.42)}
 .pouch button:has(.empty):not([aria-pressed=true]):not(:hover){background:#ede6d3;color:#655b4a}
 .pouch button:has(.empty):not([aria-pressed=true]):not(:hover) small{color:#6a5840}
 caption{background:#214b44;color:#fff1cc;padding:7px}

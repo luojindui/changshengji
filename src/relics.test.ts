@@ -82,6 +82,7 @@ it.each(finishers)('%s 的试剑与实战一致，本场不随换派改变',name
  s.rank=3
  const preview=spar(s.equip,true,3,3,30,s.arts,s.profile,s.relics.saved,school)
  expect(preview.moves.map(m=>m.move)).toContain(name)
+ if(school>=1&&school<=3)expect(preview.moves.find(m=>m.move===name)?.effect).toContain(['','眩晕','护盾','回血'][school])
  expect(applyKit(s,s.equip,true,s.relics.saved,school)).toBe(true)
  encounter(s,3);s.hp=stats(s).max
  const next=(school+1)%5
