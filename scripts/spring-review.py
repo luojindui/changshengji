@@ -1,10 +1,15 @@
 """Check the handoff from idle rewards to deliberate player decisions."""
+import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+donate='--donate' in sys.argv
+width=320 if donate else 390
+result='新芽冒头了' if donate else '泉水通了'
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel='chrome', headless=True)
-    page = browser.new_page(viewport={'width':390,'height':844},has_touch=True)
+    page = browser.new_page(viewport={'width':width,'height':844},has_touch=True)
     page.set_default_timeout(12000)
     page.add_init_script('window.clock=1798000000000;Date.now=()=>window.clock')
     errors = []
@@ -36,19 +41,19 @@ with sync_playwright() as pw:
     story=page.locator('#spring')
     story.wait_for()
     story.evaluate("e=>e.scrollIntoView({block:'center'})")
-    page.screenshot(path='dist/spring-390.png')
+    page.screenshot(path=f'dist/spring-{width}.png')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-    story.get_by_text('请赵无极引水',exact=False).tap()
-    assert '寻找泉眼' in story.inner_text()
+    story.get_by_text('赠灵草' if donate else '请赵无极引水',exact=False).tap()
+    assert ('护住了苗根' if donate else '寻找泉眼') in story.inner_text()
     resume(28800)
-    assert '泉水通了' in page.locator('.ledger').locator('..').inner_text()
+    assert result in page.locator('.ledger').locator('..').inner_text()
     tap('查看断泉后续 →')
     assert '回礼已入账' in story.inner_text()
     page.reload()
     tab(0)
-    assert '泉水通了' in story.inner_text()
+    assert result in story.inner_text()
     story.locator('button').last.tap()
     assert '沈青禾' in page.locator('.world').inner_text()
     assert not errors,errors
-    print('PASS: first harvest, request, canal, eight hours, reload, biography')
+    print('PASS: first harvest, request, eight hours, reload, biography',width,result)
     browser.close()

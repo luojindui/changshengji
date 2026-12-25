@@ -1,0 +1,84 @@
+{
+  "commit": "75e9b22d552ddaffd2a47f5eefc045c76307c7d2",
+  "sha256": "46a1f90fa604cd6063575a3443f7bb62f16cad3d10155d046ceec7998c261a0b",
+  "reviews": {
+    "novice": {
+      "evidence": "../v1.4.md#第二轮 · novice",
+      "scores": {
+        "操作体验": 8
+      }
+    },
+    "casual": {
+      "evidence": "../v1.4.md#第二轮 · casual",
+      "scores": {
+        "挂机期待感": 12
+      }
+    },
+    "balance": {
+      "evidence": "../v1.4.md#第二轮 · balance",
+      "scores": {
+        "策略深度": 12,
+        "数值平衡": 4
+      }
+    },
+    "design": {
+      "evidence": "../v1.4.md#第二轮 · design",
+      "scores": {
+        "趣味性": 17,
+        "世界沉浸感": 8
+      }
+    },
+    "art": {
+      "evidence": "../v1.4.md#第二轮 · art",
+      "scores": {
+        "美术表现": 12
+      }
+    },
+    "qa": {
+      "evidence": "../v1.4.md#第二轮 · qa",
+      "scores": {
+        "移动端体验": 4,
+        "稳定性": 5
+      }
+    }
+  },
+  "checks": {
+    "类型检查": true,
+    "自动化测试": true,
+    "构建": true,
+    "浏览器通关": true,
+    "存档恢复": true,
+    "触摸布局": true,
+    "独立复测": true
+  },
+  "issues": [
+    {
+      "id": "R2-1",
+      "title": "来信缺少丹方用量",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-2",
+      "title": "等待手动突破期间修为封顶",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-3",
+      "title": "长期计划与当前目标关系",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-4",
+      "title": "窄屏收益分行和禁用文字对比度",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    }
+  ]
+}
