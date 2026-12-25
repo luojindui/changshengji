@@ -1,3 +1,4 @@
+import {relicState,acquire,count,equippedBonus,describe} from './relics'
 import {invite} from './visits'
 import {createWorld,record,progressWorld,places} from './world'
 import {legacyProfile,bonuses,type Profile} from './journey'
@@ -9,12 +10,18 @@ export const enemies=['山鼠','青狼','石傀','赤焰狼','霜角灵鹿','熔
 export const vitality=[40,65,90,260,510,920]
 export const gear=['木剑','布衣','玉佩','流光剑','云纹衣','回春佩','赤纹剑']
 export const effects=['攻 +2','防 +2','气血 +20','攻 +2 · 多一剑','防 +2 · 盾 +15','气血 +20 · 疗伤快 5 秒','攻 +5']
+export const schools=['剑修','雷修','体修','丹修','五行修']
+export const finishers=['万剑归宗','惊雷破','玄武震','回元诀','五行轮转']
+export const enemyRoots=[1,2,4,3,1,0]
+export function counters(root:number,enemy:number){
+ return [1,4,3,0,2][root]===enemyRoots[enemy]
+}
 export const npc=['前往百草谷','等待灵芝再生','准备炼丹','闭关凝丹','金丹初期']
 export function fresh(anchor=Date.now(),profile=legacyProfile()){
  const realm=createWorld(anchor,0)
  const first='林晚舟动身前往百草谷，寻找百年灵芝。'
  realm.history.push({t:0,msg:first,id:++realm.serial,person:0,other:-1,place:3,kind:0,from:0})
- return {version:1,visits:[0,0,0,0],profile,realm,arts:workshop(),sect:sectState(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100+bonuses(profile).hp,gold:0,sand:0,herb:0,
+ return {version:1,relics:relicState(anchor),visits:[0,0,0,0],profile,realm,arts:workshop(),sect:sectState(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100+bonuses(profile).hp,gold:0,sand:0,herb:0,
  bag:gear.map(()=>0),equip:[-1,-1,-1],wear:[-1,-1,-1],guard:true,opening:true,plan:'准备筑基',risk:30,
  loc:'栖云居',dest:'',action:'打坐',left:0,pick:false,won:false,fails:0,seq:0,
  foe:-1,life:0,round:0,shield:0,swords:0,report:[] as string[],kills:0,
@@ -32,9 +39,9 @@ export function stats(s:State){
  const bonus=bonuses(s.profile)
  const [a,b,c]=s.wear
  const plus=(id:number)=>s.arts.forged[id]??0
- return {max:bonus.hp+[100,140,180,220,300,380,480,640][s.rank]+(c<0?0:20)+10*plus(c),
- atk:bonus.atk+[12,16,20,24,32,41,53,70][s.rank]+(a<0?0:a===6?5:2)+2*plus(a)+2*practice(s.arts,0),
- def:bonus.def+[3,5,7,9,12,16,21,28][s.rank]+(b<0?0:2)+plus(b)+practice(s.arts,1)}
+ return {max:equippedBonus(s.relics.active,2)+bonus.hp+[100,140,180,220,300,380,480,640][s.rank]+(c<0?0:20)+10*plus(c),
+ atk:equippedBonus(s.relics.active,0)+bonus.atk+[12,16,20,24,32,41,53,70][s.rank]+(a<0?0:a===6?5:2)+2*plus(a)+2*practice(s.arts,0),
+ def:equippedBonus(s.relics.active,1)+bonus.def+[3,5,7,9,12,16,21,28][s.rank]+(b<0?0:2)+plus(b)+practice(s.arts,1)}
 }
 function note(s:State,msg:string,person=-1,place=places.indexOf(s.loc),kind=0){
  s.events.push({t:s.t,msg})
@@ -76,6 +83,8 @@ export function rise(s:State){
  s.rank++;s.xp=0;s.hp=stats(s).max;note(s,s.rank===4?'筑基成功，第一章完成。':'丹成九转，晋入金丹初期。',-1,undefined,2)
 }
 export function encounter(s:State,id:number){
+ s.relics.fighting=s.relics.school
+ s.relics.active=s.relics.saved.slice()
  s.wear=s.equip.slice()
  s.opening=s.guard
  s.hp=Math.min(s.hp,stats(s).max)
@@ -86,34 +95,50 @@ export function encounter(s:State,id:number){
 export type Strike={foe:number,move:string,hit:number,hurt:number,loot:string}
 function round(s:State,emit?:(event:Strike)=>void){
  const before=s.hp, gold=s.gold, sand=s.sand
- const bag=emit?s.bag.slice():[]
+ let drop=''
+ function award(item:number,min=0){
+  const {code,recycled}=acquire(s,item,min)
+  drop=gear[item]+' · '+describe(code)+(recycled?' · 已分解':'')
+ }
  const id=s.foe,{atk,def,max}=stats(s)
  s.round++
- let move='灵风护体',hit=0
+ const school=s.relics.fighting
+ let move='灵风护体',hit=0,stunned=false,healed=0
  if(id>=3&&s.round===1&&s.opening)s.shield+=40
  else{
   const burst=s.rank>=2&&s.swords===6
-  move=burst?'万剑归宗':s.rank?'御剑术':'普攻'
-  hit=Math.min(s.life,Math.max(1,Math.floor(atk*(burst?4:1)*(s.rank?110:100)/100)-[1,3,6,8,12,17][id]))
+  move=burst?finishers[school]:s.rank?'御剑术':'普攻'
+  let factor=1
+  if(burst){
+   factor=[4,3,2.5,2.5,counters(s.profile.root,id)?5:3][school]
+   if(school===1)stunned=true
+   if(school===2)s.shield+=def*2
+   if(school===3){
+    healed=Math.min(max-s.hp,Math.floor(max*.08))
+    s.hp+=healed
+   }
+  }
+  hit=Math.min(s.life,Math.max(1,Math.floor(atk*factor*(s.rank?110:100)/100)-[1,3,6,8,12,17][id]))
   s.life-=hit
   s.swords=burst||!s.rank?0:Math.min(6,s.swords+(s.wear[0]===3?3:2))
  }
  const special=id===5&&s.round%3===0?16:0
- const dmg=s.life?Math.max(1,[7,10,13,26,33,45][id]+special-def):0
- if(s.life&&id===4&&s.round%4===0)s.swords=Math.max(0,s.swords-1)
+ const dmg=s.life&&!stunned?Math.max(1,[7,10,13,26,33,45][id]+special-def):0
+ if(s.life&&!stunned&&id===4&&s.round%4===0)s.swords=Math.max(0,s.swords-1)
  s.hp=Math.max(0,s.hp-Math.max(0,dmg-s.shield));s.shield=Math.max(0,s.shield-dmg)
- s.report.unshift(enemies[id]+' · 第'+s.round+'回合 · '+(gear[s.wear[0]]||'徒手')+' · '+move+' 伤害 '+hit+' · 承伤 '+(before-s.hp)+' · 盾 '+s.shield+' · 剑 '+s.swords)
+ s.report.unshift(enemies[id]+' · 第'+s.round+'回合 · '+(gear[s.wear[0]]||'徒手')+' · '+move+' 伤害 '+hit+' · 承伤 '+(before+healed-s.hp)+' · 盾 '+s.shield+' · 势 '+s.swords+(healed?' · 回复 '+healed:'')+(stunned&&s.life?' · 眩晕':''))
  s.report.length=Math.min(20,s.report.length)
  if(!s.life){
   s.gold+=[2,3,5,30,45,75][id];s.kills++
   if(id>=4){
+   award(6,id===4?1:2)
    const n=++s.sect.wins[id-4]
    record(s,'击败'+enemies[id]+'，第 '+n+' 次通关'+zones[id-4]+'。',-1,id,1)
-  }else if(id===3){s.won=true;s.bag[6]++;note(s,'击败赤焰狼，获得赤纹剑。')}
+  }else if(id===3){s.won=true;s.bag[6]++;drop=gear[6];note(s,'击败赤焰狼，获得赤纹剑。')}
   else{
    if(id===2){s.sand++;s.arts.ore++}
    s.seq=(id+1)%3
-   if(rand(s)<.2)s.bag[Math.floor(rand(s)*3)+(rand(s)<.25?3:0)]++
+   if(rand(s)<.2)award(Math.floor(rand(s)*3)+(rand(s)<.25?3:0))
   }
   s.foe=-1;s.left=4;s.action='寻敌'
  }else if(s.hp*100<max*s.risk){
@@ -122,24 +147,31 @@ function round(s:State,emit?:(event:Strike)=>void){
   s.foe=-1;s.left=0;s.action='撤退'
  }else s.left=2
  if(emit){
-  const item=s.bag.findIndex((n,i)=>n>bag[i])
-  const loot=[s.gold>gold?'灵石 +'+(s.gold-gold):'',s.sand>sand?'灵砂、玄铁 +1':'',gear[item]].filter(Boolean).join(' · ')
-  emit({foe:id,move,hit,hurt:before-s.hp,loot})
+  const loot=[s.gold>gold?'灵石 +'+(s.gold-gold):'',s.sand>sand?'灵砂、玄铁 +1':'',drop].filter(Boolean).join(' · ')
+  emit({foe:id,move,hit,hurt:before+healed-s.hp,loot})
  }
 }
-export function applyKit(s:State,items:number[],guard:boolean){
- if(items.length!==3||!items.every((id,i)=>id===-1||(id%3===i&&s.bag[id]>0)))return false
+export function applyKit(s:State,items:number[],guard:boolean,codes=[0,0,0],school=s.relics.school){
+ if(!Number.isInteger(school)||!schools[school])return false
+ if(items.length!==3||codes.length!==3||!items.every((id,i)=>{
+  const c=codes[i]
+  return Number.isInteger(c)&&c>=0&&c<=18&&(id===-1?c===0:id%3===i&&count(s.relics,s.bag,id,c)>0)
+ }))return false
+ s.relics.school=school
+ s.relics.saved=codes.slice()
  s.equip=items.slice()
  s.guard=guard
  return true
 }
 
 // A fixed-rank duel uses a private world, including its own drops and RNG.
-export function spar(items:number[],guard:boolean,enemy:number,rank:number,risk:number,arts?:Arts,profile?:Profile){
+export function spar(items:number[],guard:boolean,enemy:number,rank:number,risk:number,arts?:Arts,profile?:Profile,codes=[0,0,0],school=0){
  const duel=fresh(0,profile)
  if(arts)duel.arts={...arts}
  duel.rank=rank
  duel.risk=risk
+ duel.relics.school=school
+ duel.relics.saved=codes.slice()
  duel.equip=items.slice()
  duel.guard=guard
  duel.hp=Infinity
@@ -147,7 +179,7 @@ export function spar(items:number[],guard:boolean,enemy:number,rank:number,risk:
  const moves:Strike[]=[]
  while(duel.foe>=0)round(duel,e=>moves.push(e))
  return {moves,hp:duel.hp,won:duel.life===0,stats:stats(duel),
-  firstBurst:moves.findIndex(e=>e.move==='万剑归宗')+1}
+  firstBurst:moves.findIndex(e=>finishers.includes(e.move))+1}
 }
 function travel(s:State,to:string){
  s.dest=to;s.action='赶路';s.left=10
@@ -181,7 +213,7 @@ export function intent(s:State){
  return {to:train?'栖云居':'青云山',action:train?'打坐':'历练',reason,enemy:train?-1:boss?3:s.seq}
 }
 export function outlook(s:State){
- if(s.foe>=0)return '第 '+(s.round+1)+' 回合 · '+(s.foe>=3&&!s.round&&s.opening?'灵风护体':s.rank>=2&&s.swords===6?'万剑归宗':s.rank?'御剑术':'普攻')
+ if(s.foe>=0)return '第 '+(s.round+1)+' 回合 · '+(s.foe>=3&&!s.round&&s.opening?'灵风护体':s.rank>=2&&s.swords===6?finishers[s.relics.fighting]:s.rank?'御剑术':'普攻')
  if(s.left&&s.action==='疗伤')return '疗伤结束后恢复计划'
  if(s.left&&s.action==='采药')return '采集结束后恢复计划'
  const task=intent(s)

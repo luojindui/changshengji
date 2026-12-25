@@ -1,3 +1,4 @@
+import {validRelics,relicState} from './relics'
 import {fresh, type State} from './engine'
 import {legacyProfile,validProfile} from './journey'
 import {workshop,validateArts} from './arts'
@@ -8,6 +9,7 @@ export function check(raw:unknown):State{
  if(!source||source.version!==1)throw Error('不支持的存档版本')
  const s={guard:true,opening:true,...raw as Partial<State>} as State
  const fail=()=>{throw Error('存档损坏或版本不支持')}
+ if(!('relics' in source))s.relics=relicState(s.anchor-s.t*1000)
  if(!('profile' in source))s.profile=legacyProfile()
  if(!validProfile(s.profile))fail()
  if(!('visits' in source))s.visits=[0,0,0,0]
@@ -32,6 +34,7 @@ export function check(raw:unknown):State{
  [s.wear,s.equip].some(a=>a.length!==3||a.some((n,i)=>![-1,i,i+3,i===0?6:-1].includes(n)))||
  !s.events.length||s.events.some(e=>!Number.isSafeInteger(e.t)||typeof e.msg!=='string')||
  s.report.some(m=>typeof m!=='string'))fail()
+ if(!validRelics(s))fail()
  if(legacy){
   for(const e of s.events){
    const lin=/林晚舟|结金丹/.test(e.msg)

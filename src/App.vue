@@ -16,6 +16,7 @@ const emblems=[
 const start=ref(-1)
 function visit(id:number){start.value=id;tab.value='世界'}
 function followRaid(){tab.value='历练';window.scrollTo(0,0)}
+import {describe} from './relics'
 import Forge from './Forge.vue'
 import Landscape from './Landscape.vue'
 import {calls,answer} from './visits'
@@ -32,7 +33,7 @@ watch(revision,()=>{tab.value='历练';mini.value=false;start.value=-1})
 watch(tab,()=>window.scrollTo(0,0))
 function close(){if(active.value>=0&&!busy.value)panel.value=''}
 const riseButton=ref<HTMLButtonElement>()
-const selectedDrop=ref(-1)
+const selectedDrop=ref(-1),selectedCode=ref(0),previewId=ref(0)
 async function locateRise(){
  if(busy.value)return
  close();mini.value=false;tab.value='历练'
@@ -40,8 +41,9 @@ async function locateRise(){
  riseButton.value?.scrollIntoView({block:'center'})
  riseButton.value?.focus({preventScroll:true})
 }
-function tryDrop(id:number){
+function tryDrop(id:number,code:number){
  if(busy.value)return
+ selectedCode.value=code;previewId.value++
  selectedDrop.value=id
  close();mini.value=false;tab.value='人物'
 }
@@ -105,7 +107,7 @@ const objective=computed(()=>{
  <div v-if="ascent" class="ascend" role="status" :key="ascent">破境 · {{ascent}}</div>
  <div class="caption"><i class="portrait"/><b>{{game.profile.name}} · {{ranks[game.rank]}}</b>
  <span>{{game.action==='赶路'?'前往'+game.dest:game.loc}} · {{game.action}} {{game.left?game.left+'s':''}}</span>
- <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life}} · 剑势 {{game.swords}}/6</span></div>
+ <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life}} · 蓄势 {{game.swords}}/6</span></div>
 </div>
 <div class="meters"><label>修为 {{game.rank===7?'圆满':game.xp+' / '+caps[game.rank]}}<progress :value="game.rank===7?1:game.xp" :max="caps[game.rank]"/></label>
 <label>气血 {{game.hp}} / {{attr.max}}<progress :value="game.hp" :max="attr.max"/></label><span>灵石 {{game.gold}}</span></div>
@@ -152,9 +154,9 @@ const objective=computed(()=>{
 <details><summary>近二十回合</summary><p v-for="line in game.report">{{line}}</p></details></article></section>
 <Court @friend="visit(0)" v-if="tab==='洞府'" :key="revision" :s="{...game}" @edit="edit"/>
 <Sect v-if="tab==='宗门'" :key="revision" :s="{...game}" @edit="edit" @leave="followRaid"/>
-<Forge :opponent="selectedDrop>=0?summary?.loot.target??3:3" :drop="selectedDrop" :profile="game.profile" v-if="tab==='人物'" :key="revision+'-'+selectedDrop" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
+<Forge :relics="{...game.relics}" :drop-code="selectedCode" @edit="edit" :opponent="selectedDrop>=0?summary?.loot.target??3:3" :drop="selectedDrop" :profile="game.profile" v-if="tab==='人物'" :key="revision+'-'+previewId" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
  :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand" :arts="{...game.arts}" :herb="game.herb" :gold="game.gold"
- @apply="(items,guard)=>edit(s=>applyKit(s,items,guard))"/>
+ @apply="(items,guard,codes,school)=>edit(s=>applyKit(s,items,guard,codes,school))"/>
 <World v-if="tab==='世界'" :key="revision" :s="{...game}" :start="start"
  @give="id=>edit(s=>id?offer(s,id):gift(s))" @pick="edit(s=>s.pick=true)" @plan="goal=>edit(s=>s.plan=goal)"/>
 </fieldset>
@@ -190,14 +192,16 @@ const objective=computed(()=>{
  </div>
  <p v-else>当前目标 · {{objective}}</p>
  <div class="ledger"><div v-for="[name,n] in summary.changes">{{name}} <b>{{n>0?'+':''}}{{n}}</b></div></div>
+ <p v-if="summary.loot.recycled">已自动分解 {{summary.loot.recycled}} 件 · 器尘 +{{summary.loot.dust}}</p>
  <div v-if="summary.items.some(Boolean)">
  <h2>战利品 · 重复 {{summary.loot.duplicates}} 件</h2>
+ <p v-if="summary.loot.finds[0]?.code">本次最高 · {{gear[summary.loot.finds[0].id]}} {{describe(summary.loot.finds[0].code)}}</p>
  <template v-if="summary.loot.candidates.length">
  <small>归来时以{{ranks[summary.to]}}单件替换，对阵{{enemies[summary.loot.target]}}。每部位优先少回合，同回合优先剩余气血。点选仅试配。</small>
- <button class="drop-choice" v-for="c in summary.loot.candidates" :disabled="busy" @click="tryDrop(c.id)"><b>试配{{gear[c.id]}}</b><span>{{c.reason}} ›</span></button>
+ <button class="drop-choice" v-for="c in summary.loot.candidates" :disabled="busy" @click="tryDrop(c.id,c.code)"><b>试配{{gear[c.id]}}<br>{{describe(c.code)}}</b><span>{{c.reason}} ›</span></button>
  </template>
- <details><summary>全部掉落</summary>
- <span v-for="(n,i) in summary.items"><b v-if="n>0">{{gear[i]}} × {{n}}　</b></span>
+ <details><summary>保留的掉落 · 按品质查看</summary>
+ <div v-for="f in summary.loot.finds">{{gear[f.id]}} · {{describe(f.code)}} × {{f.n}}</div>
  </details></div>
  <p v-for="event in summary.news">{{event.msg}}</p>
  <button class="on" @click="close">继续修行</button>

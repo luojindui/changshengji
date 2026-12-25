@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
-import {gear,effects,enemies,ranks,spar} from './engine'
+import {schools,finishers,counters,enemyRoots,gear,effects,enemies,ranks,spar} from './engine'
+import {variants,describe,type Relics} from './relics'
+import type {State} from './engine'
+import Tempering from './Tempering.vue'
 import Relic from './Relic.vue'
 import type {Arts} from './arts'
 import type {Profile} from './journey'
 const props=defineProps<{
- drop:number,opponent:number,profile:Profile,gold:number,herb:number,equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
+ relics:Relics,dropCode:number,drop:number,opponent:number,profile:Profile,gold:number,herb:number,equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
  risk:number,rank:number,sand:number,arts:Arts
 }>()
-const emit=defineEmits<{apply:[items:number[],guard:boolean]}>()
+const emit=defineEmits<{apply:[items:number[],guard:boolean,codes:number[],school:number],edit:[fn:(s:State)=>void]}>()
+const school=ref(props.relics.school)
+const codes=ref([...props.relics.saved])
+function best(id:number){return variants(props.relics,props.bag,id)[0]??0}
 const draft=ref([...props.equip]),guard=ref(props.guard)
 const kit=ref<HTMLElement>(),pouch=ref<HTMLElement>(),trialPanel=ref<HTMLElement>()
 function jump(i:number){[kit,pouch,trialPanel][i].value?.scrollIntoView({block:'start'})}
@@ -17,25 +23,25 @@ const allNames=[...gear,'灵石','灵砂','玄铁','灵草','灵芝','回春丹'
 const details=['洞府置办装备、宗门坊市交易','收集三份用于筑基','在洞府锻台强化装备','收获自灵田，可投入丹炉','采自百草谷，可在人物志赠予修士','在丹炉服用，回复气血','在丹炉服用，打坐和历练加快修行']
 const inventory=computed(()=>[...props.bag,props.gold,props.sand,props.arts.ore,props.arts.grass,props.herb,
  props.arts.stock[0]+props.arts.stock[1],props.arts.stock[2]+props.arts.stock[3]])
-function inspectItem(id:number){
+function inspectItem(id:number,code=best(id)){
  inspect.value=id
- if(id<7){slot.value=id%3;draft.value[slot.value]=id}
+ if(id<7){slot.value=id%3;codes.value[slot.value]=code;draft.value[slot.value]=id}
 }
 const slot=ref(0),target=ref(props.opponent),practice=ref(false)
 const slots=['佩剑','道袍','玉佩']
 const colors=['#946341','#557686','#48836a','#127a81','#525f97','#428044','#ad432f']
 const ids=computed(()=>gear.map((_,i)=>i).filter(i=>i%3===slot.value))
-if(props.drop>=0)inspectItem(props.drop)
+if(props.drop>=0)inspectItem(props.drop,props.dropCode)
 const missing=computed(()=>draft.value.filter(i=>i>=0&&!props.bag[i]).map(i=>gear[i]))
-const changed=computed(()=>draft.value.some((id,i)=>id!==props.equip[i])||guard.value!==props.guard)
-const pending=computed(()=>props.wear.some((id,i)=>id!==props.equip[i])||props.opening!==props.guard)
+const changed=computed(()=>school.value!==props.relics.school||draft.value.some((id,i)=>id!==props.equip[i])||codes.value.some((c,i)=>c!==props.relics.saved[i])||guard.value!==props.guard)
+const pending=computed(()=>props.relics.fighting!==props.relics.school||props.wear.some((id,i)=>id!==props.equip[i])||props.relics.active.some((c,i)=>c!==props.relics.saved[i])||props.opening!==props.guard)
 const trialRank=computed(()=>practice.value?3:props.rank)
-const trial=computed(()=>spar(draft.value,guard.value,target.value,trialRank.value,props.risk,props.arts,props.profile))
-const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.value,props.risk,props.arts,props.profile))
+const trial=computed(()=>spar(draft.value,guard.value,target.value,trialRank.value,props.risk,props.arts,props.profile,codes.value,school.value))
+const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.value,props.risk,props.arts,props.profile,props.relics.saved,props.relics.school))
 function summary(r:ReturnType<typeof spar>){
  return [r.won?'胜':'撤退',r.moves.length+' 回合',r.firstBurst?'第 '+r.firstBurst+' 回合':'未施展',r.hp+' / '+r.stats.max]
 }
-function reset(){draft.value=[...props.equip];guard.value=props.guard}
+function reset(){school.value=props.relics.school;codes.value=[...props.relics.saved];inspect.value=-1;draft.value=[...props.equip];guard.value=props.guard}
 </script>
 <template>
 <div class="quick">
@@ -52,18 +58,25 @@ function reset(){draft.value=[...props.equip];guard.value=props.guard}
     <small>{{slots[i]}}</small><b>{{gear[id]||'未装备'}}{{arts.forged[id]?' +'+arts.forged[id]:''}}</b>
    </button>
   </div>
-  <button class="item" :class="{selected:draft[slot]===i}" v-for="i in ids" :key="i" @click="draft[slot]=i">
+  <p v-if="draft[slot]>=0">试配 · {{gear[draft[slot]]}} · {{describe(codes[slot])}}</p>
+  <button class="item" :class="{selected:draft[slot]===i}" v-for="i in ids" :key="i" @click="inspectItem(i)">
    <b :style="{color:colors[i]}">{{gear[i]}}{{arts.forged[i]?' +'+arts.forged[i]:''}}</b><span>{{effects[i]}}</span><small>{{bag[i]?'× '+bag[i]:'仅试用'}}</small>
   </button>
-  <button @click="draft[slot]=-1">卸下{{slots[slot]}}</button>
+  <Tempering :r="relics" :bag="bag" :id="draft[slot]>=0?draft[slot]:slot" :code="draft[slot]>=0?codes[slot]:-1"
+   @edit="fn=>emit('edit',fn)" @select="c=>inspectItem(draft[slot]>=0?draft[slot]:slot,c)"/>
+  <button @click="draft[slot]=-1;codes[slot]=0;inspect=-1">卸下{{slots[slot]}}</button>
+  <h2>流派 · {{finishers[school]}}</h2>
+  <button v-for="(name,i) in schools" :class="{on:i===school}" @click="school=i">{{name}}</button>
+  <p>炼气中期起，蓄势六层后施放。{{['四倍攻击。','三倍攻击，敌人本回合无法反击。','两倍半攻击，护盾增加防御的两倍。','两倍半攻击，回复气血上限的 8%。','三倍攻击，灵根克制时五倍。'][school]}}</p>
+  <p v-if="school===4">试剑目标属{{'金木水火土'[enemyRoots[target]]}}，{{counters(profile.root,target)?'灵根克制':'无克制'}}。</p>
   <h2>首领起手</h2>
   <button :class="{on:guard}" @click="guard=true">灵风护体</button>
   <button :class="{on:!guard}" @click="guard=false">直接进攻</button>
   <p>{{guard?'首回合增加 40 护盾，下一回合进攻。':'省去护体回合，尽早积攒飞剑。'}}</p>
-  <button class="on" :disabled="!!missing.length||!changed" @click="emit('apply',draft,guard)">应用到下场战斗</button>
+  <button class="on" :disabled="!!missing.length||!changed" @click="emit('apply',draft,guard,codes,school)">应用到下场战斗</button>
   <button @click="reset">还原</button>
   <p role="status">{{missing.length?'尚缺 '+missing.join('、')+'，可继续试剑':changed?'方案尚未应用':pending?'方案已保存，下次交战生效':'方案已生效'}}</p>
-  <small>当前穿戴　{{wear.map(i=>gear[i]||'空').join(' / ')}}</small>
+  <small>当前穿戴　{{wear.map((i,k)=>i<0?'空':gear[i]+' '+describe(relics.active[k])).join(' / ')}}</small>
  </article>
  <article>
   <h2 ref="pouch">行囊 · 持有 {{inventory.filter(Boolean).length}} 种</h2>
@@ -84,13 +97,13 @@ function reset(){draft.value=[...props.equip];guard.value=props.guard}
   </div>
   <p>双方满血，按 {{risk}}% 撤退线推演。试剑不耗时，也不发放奖励。</p>
   <table><caption>{{practice?'假设境界':'当前境界'}} · {{ranks[trialRank]}} {{missing.length?' · 含未持有装备':''}}</caption><thead><tr><th>对阵{{enemies[target]}}</th><th>已保存</th><th>试配</th></tr></thead>
-   <tbody><tr v-for="(key,k) in ['结果','交战时长','首次归宗','剩余气血']">
+   <tbody><tr v-for="(key,k) in ['结果','交战时长','首次绝技','剩余气血']">
     <td>{{key}}</td><td>{{summary(base)[k]}}</td><td>{{summary(trial)[k]}}</td>
    </tr></tbody>
   </table>
   <h2>出招推演</h2>
-  <small>攻击 {{trial.stats.atk}}　防御 {{trial.stats.def}}　·　炼气中期起，六剑归宗</small>
-  <ol><li v-for="(m,i) in trial.moves" :key="i" :class="{burst:m.move==='万剑归宗'}">
+  <small>攻击 {{trial.stats.atk}}　防御 {{trial.stats.def}}　·　{{schools[school]}} · {{finishers[school]}}</small>
+  <ol><li v-for="(m,i) in trial.moves" :key="i" :class="{burst:finishers.includes(m.move)}">
    <span>{{m.move}}</span>　伤害 {{m.hit}}　承伤 {{m.hurt}}
   </li></ol>
  </article>

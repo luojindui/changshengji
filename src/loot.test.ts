@@ -9,7 +9,7 @@ it('归来只推荐实际改善对局的单件，不改存档',()=>{
  const saved=structuredClone(s)
  const r=summarize(s,before,60)
  expect(r.loot.duplicates).toBe(4)
- expect(r.loot.candidates).toEqual([{id:3,reason:'少 2 回合'}])
+ expect(r.loot.candidates).toEqual([{id:3,code:0,reason:'少 2 回合'}])
  expect(s).toEqual(saved)
 })
 it('修炼计划与问道一致，炼气圆满优先突破',()=>{

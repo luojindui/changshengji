@@ -35,7 +35,7 @@ export function guide(s:State){
 }
 export function mark(s:State){
  return {rank:s.rank,xp:s.xp,gold:s.gold,kills:s.kills,sand:s.sand,ore:s.arts.ore,
-  herbs:s.herb,gear:s.bag.slice(),serial:s.realm.serial,crops:s.arts.crops,cycles:s.arts.cycles}
+  herbs:s.herb,gear:s.bag.slice(),relics:{...s.relics,stored:s.relics.stored.slice()},serial:s.realm.serial,crops:s.arts.crops,cycles:s.arts.cycles}
 }
 export function summarize(s:State,b:ReturnType<typeof mark>,seconds:number){
  const events=s.realm.history.filter(e=>e.id>b.serial)
@@ -45,7 +45,7 @@ export function summarize(s:State,b:ReturnType<typeof mark>,seconds:number){
   ['击败妖兽',s.kills-b.kills],['灵石',s.gold-b.gold],['灵砂',s.sand-b.sand],
   ['玄铁',s.arts.ore-b.ore],['百年灵芝',s.herb-b.herbs],['收获茬数',s.arts.crops-b.crops],
   ['开炉完成',s.arts.cycles-b.cycles],['新增见闻',s.realm.serial-b.serial]
- ] as [string,number][],items,loot:reviewLoot(s,items,b.gear),
+ ] as [string,number][],items,loot:reviewLoot(s,items,b.gear,b.relics),
  news:(top.length?top:events).slice(-3).reverse()}
 }
 export function duration(n:number){

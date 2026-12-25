@@ -2,7 +2,7 @@
 import {Application,Sprite,Texture,Graphics} from 'pixi.js'
 import {onMounted,onBeforeUnmount,ref,watch} from 'vue'
 import {pixels,type Pose} from './pixels'
-import {vitality,type State,type Strike} from './engine'
+import {finishers,vitality,type State,type Strike} from './engine'
 import atlas from '../assets/scene/lands.png'
 import mountains from '../assets/scene/sect.png'
 
@@ -124,7 +124,7 @@ onMounted(async()=>{
    if(!meditate)front.circle(x,y-29,31).stroke({color:0x77ffdf,width:1.5})
   }
   if(impact&&effect.hit){
-   const n=effect.move==='万剑归宗'?6:effect.move==='普攻'?1:blade===3?3:2
+   const n=finishers.includes(effect.move)?6:effect.move==='普攻'?1:blade===3?3:2
    for(let i=0;i<n;i++){
     const p=Math.min(1,age*2.45)
     const u=x+20+(target-x-20)*p,v=y-14-(1-p)*(15+7*i)

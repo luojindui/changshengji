@@ -41,6 +41,7 @@ with sync_playwright() as pw:
     old = start.copy()
     del old['profile']
     old.pop('visits', None)
+    old.pop('relics', None)
     page.on('dialog', lambda dialog: dialog.accept())
     upload(old)
     page.locator('.caption').filter(has_text='洛尘').wait_for()
