@@ -1,0 +1,84 @@
+{
+  "commit": "7832c349fcf042b5e2a758346a64858a9c235381",
+  "sha256": "7796ad6350fecaf6f76538714ee0c800d0f7df2f0cb6c6fd3e102c0ba6bdf028",
+  "reviews": {
+    "novice": {
+      "evidence": "../v1.6.md#第三轮 · novice",
+      "scores": {
+        "操作体验": 8
+      }
+    },
+    "casual": {
+      "evidence": "../v1.6.md#第三轮 · casual",
+      "scores": {
+        "挂机期待感": 13
+      }
+    },
+    "balance": {
+      "evidence": "../v1.6.md#第三轮 · balance",
+      "scores": {
+        "策略深度": 12,
+        "数值平衡": 4
+      }
+    },
+    "design": {
+      "evidence": "../v1.6.md#第三轮 · design",
+      "scores": {
+        "趣味性": 17,
+        "世界沉浸感": 8
+      }
+    },
+    "art": {
+      "evidence": "../v1.6.md#第三轮 · art",
+      "scores": {
+        "美术表现": 12
+      }
+    },
+    "qa": {
+      "evidence": "../v1.6.md#第三轮 · qa",
+      "scores": {
+        "移动端体验": 4,
+        "稳定性": 5
+      }
+    }
+  },
+  "checks": {
+    "类型检查": true,
+    "自动化测试": true,
+    "构建": true,
+    "浏览器通关": true,
+    "存档恢复": true,
+    "触摸布局": true,
+    "独立复测": true
+  },
+  "issues": [
+    {
+      "id": "R2-1",
+      "title": "谷内缺直达恩怨簿入口",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-2",
+      "title": "计划说明偏淡",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-3",
+      "title": "部分世界长期没有争药或人情",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-4",
+      "title": "天赋对比和长挂目标重复",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    }
+  ]
+}
