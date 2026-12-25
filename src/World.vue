@@ -131,8 +131,11 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
    <h2>{{places[place]}}</h2>
    <p>{{['青云宗弟子在此闭关，静候破境。','石傀携有灵砂，山巅常有赤焰狼出没。','竹林深处，静修时每秒积累两点修为。','赤芝与月露草各有生长周期。'][place]}}</p>
    <template v-if="place===3">
+    <p>月露草由山中修士自行采借。你采的是百年灵芝，可赠给缺药的修士。</p>
+    <p v-if="s.stage<2">林晚舟正等灵芝。若你先采走，她可能扑空改期。</p>
+    <button v-if="s.herb&&s.stage<2" @click="show(0)">查看林晚舟 · 可赠灵芝 →</button>
     <p>灵芝 · {{s.regen?remaining(s.regen)+' 后成熟':'可采'}}　持有 {{s.herb}} 株<br>月露草 · {{s.realm.harvest?remaining(s.realm.harvest)+' 后成熟':'可采'}}（修士共用）</p>
-    <button class="on" :disabled="s.pick||!!s.regen" @click="emit('pick')">{{s.pick?'已安排采药':'前往采药 · 约 20 秒'}}</button>
+    <button class="on" :disabled="s.pick||!!s.regen" @click="emit('pick')">{{s.pick?'已安排采灵芝':'采百年灵芝 · 约 20 秒'}}</button>
    </template>
    <template v-if="place===1||place===2">
     <button class="on" @click="emit('plan',place===1?'持续历练':'潜心修炼')">{{place===1?'切换为持续历练':'切换为潜心修炼'}}</button>

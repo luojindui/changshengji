@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     tab(3)
     art('.world .map')
     click('查看百草谷')
-    click('前往采药 · 约 20 秒')
+    click('采百年灵芝 · 约 20 秒')
     skip(25)
     tab(0)
     p.locator('button').filter(has_text='林晚舟 ·').first.click()

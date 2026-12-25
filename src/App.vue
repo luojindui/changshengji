@@ -144,6 +144,7 @@ const objective=computed(()=>{
 <div><b>{{talents[game.profile.talent]}}</b>　{{talentsInfo[game.profile.talent]}}</div></aside>
 <section v-if="tab==='历练'"><article><h2>修行计划</h2>
 <button v-for="p in ['准备筑基','潜心修炼','持续历练']" :class="{on:game.plan===p}" @click="edit(s=>s.plan=p)">{{planLabel(game,p)}}</button>
+<small v-if="game.rank<4" style="display:block">准备筑基会自动修炼、收砂和挑战赤焰狼。潜心修炼只打坐，持续历练专注打怪寻宝。</small>
 <small v-if="game.rank>=4&&game.rank<7&&game.plan==='准备筑基'" style="display:block">默认回府修炼，接到巡山或锻台悬赏时外出历练。</small>
 <ol v-if="game.rank>0&&game.rank<7" class="pathway" :aria-label="game.rank<4?'筑基条件':'结丹条件'">
  <li v-for="[label,done] in milestones" :class="{met:done}"><i>{{done?'✓':'◇'}}</i>{{label}}</li>

@@ -67,3 +67,11 @@ it('旧档不追溯失和',()=>{
  const {karma,...old}=fresh(1)
  expect(check(old).karma).toEqual(karma)
 })
+it('自然和解仅恢复四点，过期按钮不能补领',()=>{
+ const s=contested()
+ const due=s.karma.ties[0].until
+ s.t=due;s.arts.grass=1
+ reconcile(s,0,due,false)
+ reconcile(s,0,due)
+ expect([s.realm.people[1].bonds[2],s.realm.people[2].bonds[1],s.arts.grass]).toEqual([46,46,1])
+})
