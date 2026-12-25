@@ -154,7 +154,7 @@ const objective=computed(()=>{
  <small v-if="game.spring.stage>1">{{game.spring.stage%2?'托赵无极引水':'赠草救苗'}} · {{game.spring.due?'等待回信':'已结缘 · 回礼已入账'}}</small>
  <p>{{replies[game.spring.stage-1]}}</p>
  <template v-if="game.spring.stage===1">
-  <small>现有灵草 {{game.arts.grass}} 株 · 可稍后答复，交情上限 100</small>
+  <small>现有灵草 {{game.arts.grass}} 株 · 回春丹需 2 株，聚气丹需 3 株 · 可稍后答复，交情上限 100</small>
   <button :disabled="!game.arts.grass" @click="edit(s=>respond(s,true))">赠灵草 1 株 · 3 分钟<br>灵草 +4　<span>青禾交情 +12</span></button>
   <button @click="edit(s=>respond(s,false))">请赵无极引水 · 5 分钟<br>玄铁 +2　<span>无极交情 +6</span>　<span>两人交情 +10</span></button>
  </template>
@@ -219,6 +219,7 @@ const objective=computed(()=>{
  </div>
  <div v-if="summary.meetings">
   <h2>山中同行 · {{summary.meetings}} 次</h2>
+  <small>求药 {{summary.counts[0]}} · 论剑 {{summary.counts[1]}} · 参悟 {{summary.counts[2]}}</small>
   <p>{{summary.latest}}</p>
   <button @click="close();mini=false;visit(summary.who)">查看{{names[summary.who]}}行迹 →</button>
  </div>

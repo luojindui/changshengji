@@ -7,7 +7,7 @@ export const roots=['金','木','水','火','土']
 export const traits=['好战','勤勉','谨慎']
 export const goals=['磨砺剑心','研习丹道','参悟心法']
 export const realms=['炼气初期','炼气中期','炼气圆满','筑基初期','筑基中期','筑基圆满','金丹初期','金丹中期','金丹圆满','元婴初期']
-export const kinds=['行迹','机缘','突破','往来']
+export const kinds=['行迹','机缘','突破','往来','同行']
 export type RecordEntry={t:number,msg:string,id:number,person:number,other:number,place:number,kind:number,from:number}
 export type Cultivator={
  root:number,trait:number,goal:number,level:number,xp:number,grass:number,
@@ -35,7 +35,7 @@ export function record(s:State,msg:string,person=-1,place=places.indexOf(s.loc),
  if(w.history.length>400){
   // Lin's story, breakthroughs and NPC relationships have bounded milestones.
   // Player errands (including repeated contracts) must rotate too.
-  const i=w.history.findIndex(e=>e.person!==0&&e.kind!==2&&(e.person<0||e.kind<2))
+  const i=w.history.findIndex(e=>e.person!==0&&e.kind!==2&&(e.person<0||e.kind<2||e.kind===4))
   w.history.splice(i<0?0:i,1)
  }
  return event

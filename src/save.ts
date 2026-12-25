@@ -46,6 +46,9 @@ export function check(raw:unknown):State{
    entry.t=e.t
   }
  }
+ if(s.encounters&&typeof s.encounters==='object'&&!Object.hasOwn(s.encounters,'totals')&&!Object.hasOwn(s.encounters,'prior')){
+  s.encounters={...s.encounters,prior:s.encounters.done,totals:[0,0,0]}
+ }
  if(!validEncounters(s))fail()
  const w=s.realm
  const valid=(x:number,lo:number,hi=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=lo&&x<=hi
@@ -56,7 +59,7 @@ export function check(raw:unknown):State{
  !valid(p.xp,0,threshold(p))||!valid(p.favor,0,100)||!Array.isArray(p.bonds)||p.bonds.length!==4||
  p.bonds.some(n=>!valid(n,0,100)))||!Array.isArray(w.history)||!w.history.length||w.history.length>400||
  w.history.some((e,i)=>!e||!valid(e.id,i?w.history[i-1].id+1:1,w.serial)||!valid(e.t,0,s.t)||
- !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,3)||!valid(e.place,-1,5)||
+ !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,4)||!valid(e.place,-1,5)||
  !valid(e.from,0,e.id-1)||typeof e.msg!=='string'))fail()
  if(s.gift&&w.people[0].favor===40)w.people[0].favor=55
  return s

@@ -47,6 +47,9 @@ with sync_playwright() as pw:
     page.evaluate("clock=Number(sessionStorage.getItem('resumeAt'))")
     tab(3)
     assert '灵草已送出' in card.inner_text()
+    tap('查看同行记录 →')
+    assert page.locator('[aria-label="事件筛选"]').input_value()=='4'
+    assert '送来一株灵草' in page.locator('.history').inner_text()
     resume(90)
     report=page.locator('.ledger').locator('..').inner_text()
     assert '受你相助' in report and '山中同行 · 1 次' in report,report

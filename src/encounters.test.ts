@@ -60,3 +60,23 @@ it('迁移旧存档，拒绝伪造同行',()=>{
   expect(()=>check({...s,encounters:{...s.encounters,...patch}})).toThrow()
  }
 })
+it('挚友额外切磋修为，双满时不消耗灵草',()=>{
+ const s=fresh(1),[,a,b]=s.realm.people
+ a.favor=a.bonds[2]=b.bonds[1]=100
+ a.goal=0;s.arts.grass=1
+ s.t=90;encounterTick(s);support(s,1)
+ s.t=180;encounterTick(s)
+ expect([s.arts.grass,a.xp,b.xp]).toEqual([1,15,9])
+ expect(s.encounters.totals).toEqual([0,1,0])
+})
+it('首版同行存档保留原总数，后续分类独立统计',()=>{
+ const s=fresh(1)
+ advance(s,180001)
+ const {totals,prior,...old}=s.encounters
+ const copy=check({...s,encounters:old})
+ const before=mark(copy)
+ advance(copy,780001)
+ expect(copy.encounters.done).toBe(2)
+ expect(summarize(copy,before,600).counts.reduce((a,b)=>a+b,0)).toBe(1)
+ expect(check(copy)).toEqual(copy)
+})

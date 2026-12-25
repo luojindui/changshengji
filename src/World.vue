@@ -89,14 +89,17 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
     <h2>山中同行 · 已结伴 {{s.encounters.done}} 次</h2>
     <template v-if="s.encounters.actor">
      <p>{{errand(s)}}</p>
+     <small>两人交情 {{people[s.encounters.actor].bonds[s.encounters.partner]}} / 100 · 达 50 后论剑、参悟各多得 3 修为</small>
      <small>还需 {{s.encounters.next-s.t}} 秒 · 无需干预，离线照常推进</small>
      <p v-if="s.encounters.supported">灵草已送出，静候归来。</p>
+     <p v-else-if="people[s.encounters.actor].favor===100&&people[s.encounters.actor].bonds[s.encounters.partner]>=98">归来时交情自然圆满，无需送草。</p>
      <template v-else>
       <button :key="s.encounters.serial" :disabled="!s.arts.grass" @click="emit('help',s.encounters.serial)">送灵草 1 株 · 持有 {{s.arts.grass}}</button>
-      <small>归来时{{names[s.encounters.actor]}}与你交情 +4，两人交情由 +2 提至 +6，上限 100。灵草可在洞府种植。</small>
+      <small>预计{{names[s.encounters.actor]}}与你交情 +{{Math.min(4,100-people[s.encounters.actor].favor)}}，两人比旁观多得 {{Math.max(0,Math.min(4,98-people[s.encounters.actor].bonds[s.encounters.partner]))}} 点交情。灵草可在洞府种植。</small>
      </template>
     </template>
     <small v-else>下次邀约检查还需 {{s.encounters.next-s.t}} 秒</small>
+    <button v-if="s.encounters.serial" @click="log();type=4">查看同行记录 →</button>
     <p v-if="s.encounters.last">{{s.encounters.last}}</p>
     <button v-if="s.encounters.lastActor" @click="show(s.encounters.lastActor)">追踪{{names[s.encounters.lastActor]}} →</button>
    </div>
@@ -193,7 +196,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 </template>
 <style scoped>
 .errand{margin-block:12px;border-block:1px solid #b39862;padding:8px 4px 14px}
-.errand small{display:block;line-height:1.65}
+.errand small{display:block;font-size:15px;color:#51422f;line-height:1.65}
 .errand button{margin:6px 0}
 .top{text-align:center;padding:10px 0;border-bottom:1px solid #b69869}
 .top{display:flex;justify-content:center;gap:3px}
