@@ -33,6 +33,14 @@ with sync_playwright() as pw:
         check('home')
         tab(1)
         check('court')
+        if w==390:
+            upgrade=p.get_by_text('升级 · 80 灵石',exact=True).first
+            upgrade.evaluate("e=>e.scrollIntoView({block:'center'})")
+            assert upgrade.evaluate("""e=>{
+              const b=e.getBoundingClientRect()
+              return e.contains(document.elementFromPoint(b.x+b.width/2,b.bottom-3))
+            }""")
+            p.evaluate('scrollTo(0,0)')
         action=p.locator('main header span b').first
         assert action.is_visible() and action.inner_text().strip(' ·'), (w,h)
         assert action.evaluate("el=>el.getBoundingClientRect().right<=innerWidth")

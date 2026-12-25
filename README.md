@@ -2,6 +2,10 @@
 
 [在线游玩](https://luojindui.github.io/changshengji/) · [发布流程](docs/18-pages.md)
 
+**V1.6.1 轻量更新**　[评测记录](docs/reviews/v1.6.1.md)
+
+单文件从 27.77 MB 降至 5.46 MB，仍可下载后离线运行。原始 PNG 留在仓库，运行版使用相同尺寸的 WebP。重制运行素材时使用 FFmpeg 的 libwebp，质量 93，压缩等级 6。沿用 V1.6 存档格式。
+
 **V1.6 恩怨簿**　[本地试玩](dist/play.html) · [三轮评测](docs/reviews/v1.6.md)
 
 「世界 → 九州舆图 → 恩怨簿」可查看争药和借药的后续。「编年史 → 恩怨」可筛选历史记录。
