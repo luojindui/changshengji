@@ -1,11 +1,17 @@
-# 《长生纪》开发交接 · V2.0
+# 《长生纪》开发交接 · V2.0.1
 
 [交付目标](21-milestones.md) · [版本路线](19-road-to-2.md) · [V1.9 评测](reviews/v1.9.md) · [V2.0 评测](reviews/v2.0.md)
+
+## V2.0.1 界面优化
+
+- 本地候选 `c12b0cc`，独立评测后修订 `57eeae1`。已完成[两轮评测](reviews/v2.0.1.md)，未推送、未部署。未改变 V2.0 引擎、平衡和存档格式。
+- 界面从 `src/App.vue` 进入。卷首与场景拆到 `JourneyHeader.vue`、`JourneyScene.vue`，共用图标在 `InkIcon.vue`，页内样式按共用控件、导航、历练和入世拆分。保留单文件构建与原有水墨、像素素材。
+- 关注短屏桌面跳转后的导航位置、收获后的指引和战斗轮廓。横屏迷你撤退、雷鹏血条、十字道号与弱动态缩放已在临时 Chrome 复核。
 
 ## 本地和线上
 
 - V1.9「故人同行」功能 `b76252e`、修订 `242cba8`、报告 `b632213`，两轮 82 → 84 分。V2.0「结婴篇」功能 `89bf21a`、修订 `9035335`，两轮 83 → 84 分。两版均保留独立评测和游戏构建指纹。
-- 本轮目标止于 V2.0。未推送、未部署。已核对的线上版仍为 V1.8，源码 `44a44e4`，Pages `401020c`。后续路线等单独讨论。
+- 原定三章目标已在 V2.0 完成。未推送、未部署。已核对的线上版仍为 V1.8，源码 `44a44e4`，Pages `401020c`。后续路线等单独讨论。
 - 本地直接打开 `dist/play.html`，根目录的 `index.html` 是概念图。重新构建会清空 dist，评测时另用副本。切换站点或本地文件前先导出存档，浏览器可能隔离存储。
 
 ## 代码与玩法
@@ -29,14 +35,14 @@ for name in jade storage karma return spring encounters relic annals companions 
 done
 python scripts/ascent-review.py --road
 node scripts/ascent-sample.mjs
-python scripts/review.py check docs/reviews/v2.0
+python scripts/review.py check docs/reviews/v2.0.1
 ```
 
 `ascent-review.py` 可选传入前版 HTML 文件，用旧版正常玩到金丹后再打开当前构建。模拟时间不能代替真实休眠或留存。未覆盖真机锁屏、Safari 与生产环境。按当次授权安排远程操作，发布前后核对同一份构建，线上另跑 `python scripts/pages-check.py`。
 
 ## 跟进项
 
-- 采芝时的排队时间、问雷眩晕统计、雷鹏血条位置和横屏迷你撤退入口见 V2.0 评测。未关闭项按优先级保留，不影响已测的完整通关。
+- 采芝排队时间和问雷眩晕统计见 V2.0 评测。未关闭项按优先级保留，不影响已测的完整通关。
 - V1.9 留下的命中时序、浇灌按钮位移和同行历史措辞已调整，战斗数值与实际表现以本轮评测范围为准。
 
 <details>
