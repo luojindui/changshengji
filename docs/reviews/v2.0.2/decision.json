@@ -1,0 +1,224 @@
+{
+  "commit": "d87f49864a086d08d3a32b000b9635bdfadd84b6",
+  "sha256": "1acd8b6ce3ddbbde3e29b2504474cc638231ead1e56b2c7a4db66adf6c402806",
+  "reviews": {
+    "novice": {
+      "evidence": "../v2.0.2.md#r4-novice",
+      "scores": {
+        "操作体验": 9
+      }
+    },
+    "casual": {
+      "evidence": "../v2.0.2.md#r4-casual",
+      "scores": {
+        "挂机期待感": 12
+      }
+    },
+    "balance": {
+      "evidence": "../v2.0.2.md#r4-balance",
+      "scores": {
+        "策略深度": 14,
+        "数值平衡": 4
+      }
+    },
+    "design": {
+      "evidence": "../v2.0.2.md#r4-design",
+      "scores": {
+        "趣味性": 16,
+        "世界沉浸感": 8
+      }
+    },
+    "art": {
+      "evidence": "../v2.0.2.md#r4-art",
+      "scores": {
+        "美术表现": 13
+      }
+    },
+    "qa": {
+      "evidence": "../v2.0.2.md#r4-qa",
+      "scores": {
+        "移动端体验": 5,
+        "稳定性": 5
+      }
+    }
+  },
+  "checks": {
+    "类型检查": true,
+    "自动化测试": true,
+    "构建": true,
+    "浏览器通关": true,
+    "存档恢复": true,
+    "触摸布局": true,
+    "独立复测": true
+  },
+  "issues": [
+    {
+      "id": "I1",
+      "title": "首次播种后须关掉洞府才知道下一步",
+      "priority": "P3",
+      "passed": true,
+      "retest": "../v2.0.2.md#i1"
+    },
+    {
+      "id": "I2",
+      "title": "归来把重复件一并描述为新装备",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.2.md#i2"
+    },
+    {
+      "id": "I3",
+      "title": "人物志缺少断泉委托进度",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.2.md#i3"
+    },
+    {
+      "id": "I4",
+      "title": "640×320 另扣手势区后收获表产生 5 像素滚动",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.2.md#i4"
+    },
+    {
+      "id": "I5",
+      "title": "问雷关中期二重试剑胜法集中",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I6",
+      "title": "浅色引导条的收起按钮悬停时白字难辨",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.2.md#i6"
+    },
+    {
+      "id": "I7",
+      "title": "日期与亮月重叠，禁用费用偏淡",
+      "priority": "P3",
+      "passed": true,
+      "retest": "../v2.0.2.md#i7"
+    },
+    {
+      "id": "I8",
+      "title": "横屏扣除底部安全区后图鉴篇章溢出 6 像素",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.2.md#i8"
+    },
+    {
+      "id": "I9",
+      "title": "开局预览没说清每五秒所加修为是额外收益",
+      "priority": "P3",
+      "passed": true,
+      "retest": "../v2.0.2.md#i9"
+    },
+    {
+      "id": "I10",
+      "title": "修满后暂缓筑基七小时，掉落中重复件约占 94%",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I11",
+      "title": "归来总览难以一眼得知关注的故人进展",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.2.md#i11"
+    },
+    {
+      "id": "I12",
+      "title": "赵无极的断泉委托与当前修炼行踪并列时语意有歧义",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.2.md#i12"
+    },
+    {
+      "id": "I13",
+      "title": "洞府鼠标悬停与设施选中同为金底",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.2.md#i13"
+    },
+    {
+      "id": "I14",
+      "title": "播种后将浇灌预估误解为已浇灌",
+      "priority": "P3",
+      "passed": true,
+      "retest": "../v2.0.2.md#i14"
+    },
+    {
+      "id": "I15",
+      "title": "问雷关部分丹修升引星铃后提前施法，疗伤收益下降",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I16",
+      "title": "打坐时白狐踏步，伸腿帧前爪轮廓断开",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.2.md#i16"
+    },
+    {
+      "id": "I17",
+      "title": "赤龙渊短横屏四个快捷入口在亮处较难扫读",
+      "priority": "P3",
+      "passed": true,
+      "retest": "../v2.0.2.md#i17"
+    },
+    {
+      "id": "I18",
+      "title": "WebKit 按百分比翻动多页后内容偏左",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.2.md#i18"
+    },
+    {
+      "id": "I19",
+      "title": "金丹后切换持续历练，脚本在第 40 秒仍未发现撤退入口",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.2.md#i19"
+    },
+    {
+      "id": "I20",
+      "title": "重掷灵根的代价与次数未标明",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I21",
+      "title": "断泉两种选择在 390×844 分到两页",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I22",
+      "title": "问雷中期部分雷修升级引星铃会错过落雷时机",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I23",
+      "title": "切换舆图页签时文字与底色短暂不协调",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I24",
+      "title": "赤龙渊短横屏里战报与看战报相邻",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    }
+  ]
+}
