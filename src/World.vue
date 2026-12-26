@@ -12,7 +12,7 @@ import PageTabs from './PageTabs.vue'
 import {linHarvested,date,npc,type State} from './engine'
 import {names,places,traits,roots,kinds,jobs,goals,realms,threshold,needed,location,type RecordEntry} from './world'
 const props=defineProps<{s:State,start:number,entry:string}>()
-const emit=defineEmits<{depart:[ally:number],claim:[serial:number],policy:[i:number],reward:[herbs:boolean],peace:[index:number,deadline:number],help:[serial:number],give:[id:number],pick:[],plan:[goal:string]}>()
+const emit=defineEmits<{spring:[],depart:[ally:number],claim:[serial:number],policy:[i:number],reward:[herbs:boolean],peace:[index:number,deadline:number],help:[serial:number],give:[id:number],pick:[],plan:[goal:string]}>()
 const mode=ref(props.entry==='同行'?4:props.start===-2?2:props.start<0?0:1),person=ref(Math.max(0,props.start)),place=ref(3)
 const filter=ref(-2),type=ref(props.start===-2?5:-1),amount=ref(10),focus=ref(0)
 const ties=[[24,22],[76,22],[24,78],[76,78]]
@@ -70,6 +70,11 @@ function remaining(n:number){
  const secs=Math.max(0,n-props.s.t)
  return secs<60?secs+' 秒':Math.floor(secs/60)+' 分 '+secs%60+' 秒'
 }
+const springTask=computed(()=>{
+ const {stage}=props.s.spring
+ if(person.value!==3&&!(person.value===1&&(stage===3||stage===5)))return ''
+ return ['','沈青禾等你回信','沈青禾正在护苗','赵无极正在寻水','新芽已出 · 回礼已入账','泉水已通 · 回礼已入账'][stage]
+})
 const until=computed(()=>person.value?selected.value.end:props.s.stage===1?props.s.regen:props.s.stage===4?0:props.s.due)
 const canGive=computed(()=>person.value?selected.value.level<realms.length-1&&selected.value.grass<needed(selected.value)&&selected.value.favor<100:props.s.stage<2)
 function give(){
@@ -206,6 +211,10 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
    </div>
   <PanelPages :key="person" class="person">
    <div class="bio"><i :style="portrait(person)"/><div><h2>{{names[person]}}</h2>{{stage(person)}} · {{person?roots[selected.root]:'水木'}}灵根<br>{{person?traits[selected.trait]:'谨慎重情'}} · 交情 {{selected.favor}}</div></div>
+   <div v-if="springTask" class="note action-line spring-task">
+    <div><b>断泉 · {{springTask}}</b><div v-if="s.spring.due">回信还需 {{remaining(s.spring.due)}}</div></div>
+    <button @click="emit('spring')">查看信件</button>
+   </div>
    <p class="hint" v-if="s.companions.active?.ally===person">同行分工 · {{missions[s.companions.active.mission].title}} · {{s.t>=s.companions.active.end?'已归来，报酬待领':'分头行事，还需 '+remaining(s.companions.active.end)}}<br><button @click="switchView(4)">回到故人同行 →</button></p>
    <p>志向　{{person?goals[selected.goal]:s.stage===4?'巩固金丹':'结丹问道'}}</p>
    <p>{{places[here(person)]}} · {{purpose(person)}}　{{until?remaining(until):''}}</p>

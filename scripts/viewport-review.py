@@ -5,8 +5,13 @@ from playwright.sync_api import sync_playwright
 from game_ui import GameUI
 
 
-def sweep(browser, w, h):
-    p = browser.new_page(viewport={'width':w,'height':h}, has_touch=True, reduced_motion='reduce')
+def sweep(browser, w, h, safe=None):
+    p = browser.new_page(viewport={'width':w,'height':h}, has_touch=True, reduced_motion='reduce', is_mobile=bool(safe))
+    if safe:
+        top,right,bottom,left = safe
+        cdp = p.context.new_cdp_session(p)
+        cdp.send('Emulation.setSafeAreaInsetsOverride',
+                 {'insets':dict(top=top,right=right,bottom=bottom,left=left)})
     p.set_default_timeout(5000)
     p.add_init_script('window.clock=1798000000000;Date.now=()=>clock')
     p.on('pageerror', lambda e: errors.append(str(e)))
@@ -60,13 +65,28 @@ def sweep(browser, w, h):
     ui.tab(1)
     ui.text('播种')
     ui.text('浇灌 −15 秒')
+    expect_hint=p.locator('.cultivate')
+    assert expect_hint.is_visible() and '修行照常' in expect_hint.inner_text()
     pages('播种后')
+    # Restore the field controls after deliberately visiting all pages.
+    ui.reveal(p.get_by_text('播种',exact=True))
     ui.skip(61)
+    assert expect_hint.is_visible() and '去宗门' in expect_hint.inner_text()
     ui.text('收获 × 3')
     ui.shortcut('同行')
     ui.press(p.locator('.depart'))
     ui.home()
     ui.skip(28800,report=True)
+    overview=p.locator('.return-gains')
+    ui.reveal(overview)
+    assert '装备入袋' in overview.inner_text() and '其中重复' in overview.inner_text()
+    ui.button('装备入袋',overview)
+    jump=p.locator('.homecoming .pagination select')
+    if jump.count():
+        jump.select_option(index=jump.locator('option').count()-1)
+        assert p.locator('.homecoming [aria-label="下一页"]').is_disabled()
+        check('跳转末页')
+        jump.select_option(index=0)
     tabs('.homecoming .page-tabs button')
     ui.text('继续修行')
     check('归来后')
@@ -115,13 +135,15 @@ def sweep(browser, w, h):
 
 
 sizes = [(320,568),(390,844),(640,320),(768,1024),(1200,940)]
-if len(sys.argv)>1:
+if sys.argv[1:]==['--safe']:
+    sizes = [(640,320,(0,24,9,24)),(320,568,(20,0,10,0)),(393,852,(54,0,34,0)),(844,390,(0,47,21,47))]
+elif len(sys.argv)>1:
     sizes = [tuple(map(int,arg.split('x'))) for arg in sys.argv[1:]]
 errors = []
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel='chrome', headless=True)
-    for w,h in sizes:
-        sweep(browser,w,h)
+    for size in sizes:
+        sweep(browser,*size)
     browser.close()
 assert not errors,errors
 print('PASS: no page scroll, no clipped controls, pagination and panel switching')

@@ -152,14 +152,14 @@ onBeforeUnmount(()=>clearTimeout(fade))
     <PlanPanel v-if="tab==='修行'" :s="{...game}" :objective="objective" @edit="edit" @rise="breakthrough" @open="show"/>
     <NewsPanel v-if="tab==='见闻'" :s="{...game}" :start="entry" @edit="edit" @visit="visit" @open="show"/>
     <Ascent v-if="tab==='天关'&&game.rank>=7" :s="{...game}" @fight="fight" @ascend="breakthrough" @companions="show('同行')" @forge="show('法宝')"/>
-    <Court v-if="tab==='洞府'" :s="{...game}" :entry="entry" @spring="show('断泉')" @friend="visit(0)" @edit="edit"/>
+    <Court v-if="tab==='洞府'" :s="{...game}" :entry="entry" @spring="show('断泉')" @sect="show('宗门')" @friend="visit(0)" @edit="edit"/>
     <Sect v-if="tab==='宗门'" :s="{...game}" :entry="entry" @edit="edit" @leave="show('')"/>
     <Forge v-if="tab==='人物'" :entry="entry" :artifact="{...game.artifact}" :save-status="status" :relics="{...game.relics}" :drop-code="selectedCode" @edit="edit"
      :opponent="selectedDrop>=0?summary?.loot.target??3:3" :drop="selectedDrop" :profile="game.profile" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
      :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand" :arts="{...game.arts}" :herb="game.herb" :gold="game.gold"
      @apply="(items,guard,codes,school,form)=>edit(s=>applyKit(s,items,guard,codes,school,form))"/>
     <World v-if="tab==='世界'" :entry="entry" :s="{...game}" :start="worldStart"
-     @depart="i=>edit(s=>depart(s,i))" @claim="id=>edit(s=>claim(s,id))" @policy="i=>edit(s=>choose(s,i))" @reward="h=>edit(s=>claimRenown(s,h))"
+     @spring="show('断泉')" @depart="i=>edit(s=>depart(s,i))" @claim="id=>edit(s=>claim(s,id))" @policy="i=>edit(s=>choose(s,i))" @reward="h=>edit(s=>claimRenown(s,h))"
      @peace="(i,d)=>edit(s=>reconcile(s,i,d))" @help="id=>edit(s=>support(s,id))"
      @give="id=>edit(s=>id?offer(s,id):gift(s))" @pick="edit(s=>s.pick=true)" @plan="goal=>edit(s=>s.plan=goal)"/>
    </fieldset>

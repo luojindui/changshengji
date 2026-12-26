@@ -28,6 +28,12 @@ with sync_playwright() as pw:
     for w,h in [(320,568),(390,844),(640,320),(1200,940)]:
         p.set_viewport_size({'width':w,'height':h})
         check('guide')
+        fold=p.locator('.mission .fold')
+        fold.hover()
+        assert fold.evaluate("""btn=>{
+          const [r,g,b] = getComputedStyle(btn).color.match(/[0-9]+/g).map(Number)
+          return innerWidth<=820 || innerHeight<=620 ? Math.max(r,g,b)<120 : Math.min(r,g,b)>160
+        }"""), (w,h)
         ui.text('去洞府')
         sow=p.get_by_text('播种',exact=True)
         expect(sow).to_be_focused()

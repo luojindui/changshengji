@@ -7,7 +7,7 @@ import {books,pills,conditions,commands,buildings,chance,water,upgrade,toggleBoo
 
 import {bonuses} from './journey'
 const props=defineProps<{s:State,entry:string}>()
-const emit=defineEmits<{spring:[],friend:[],edit:[action:(s:State)=>void]}>()
+const emit=defineEmits<{spring:[],friend:[],sect:[],edit:[action:(s:State)=>void]}>()
 const page=ref(props.entry==='丹炉'?1:0)
 const next=ref(1)
 const notes=['收获量 +1','成丹率 +5%','开放更高强化','开放更高功法']
@@ -69,7 +69,7 @@ function buy(i:number){
  </div>
  <PanelPages :key="page">
  <template v-if="page<4">
-  <div class="condition">
+  <div class="condition" :class="{field:page===0}">
   <h2>{{buildings[page]}} · {{s.arts.buildings[page]}} 级</h2>
   <p v-if="page>1">灵草 {{s.arts.grass}}　玄铁 {{s.arts.ore}}　灵气 {{100+aura(s.arts)}}%</p>
   </div>
@@ -80,6 +80,10 @@ function buy(i:number){
    <button data-guide-action :class="{on:possible(1)}" :disabled="!possible(1)" @click="action(1)">播种</button>
    <button :disabled="s.arts.field<=s.t||s.arts.watered" @click="emit('edit',water)">浇灌 −15 秒</button>
    <button :class="{on:possible(0)}" :disabled="!possible(0)" @click="action(0)">收获 × {{2+s.arts.buildings[0]}}</button>
+   </div>
+   <div v-if="s.profile.guide&&(s.arts.field||s.arts.crops)&&!s.sect.title" class="cultivate">
+    <span v-if="!s.rank">修行照常 · 修为 {{s.xp}} / {{caps[0]}}，满后自动炼气。</span>
+    <div v-else class="action-line">已入炼气，可拜入青云宗。<button @click="emit('sect')">去宗门 →</button></div>
    </div>
    <small v-if="s.arts.field>s.t&&!s.arts.watered">{{s.arts.field-s.t<=15?'浇灌后立即成熟':'浇灌后还需 '+(s.arts.field-s.t-15)+' 秒'}}</small>
    <div v-if="s.arts.field||s.arts.crops" class="action-line"><span>首茬种子来自林晚舟。</span><button @click="emit('friend')">看看她的近况 →</button></div>
@@ -207,6 +211,14 @@ progress{margin:12px 0}
 .tools button{padding-inline:1px}
 .entry p{margin:2px 0}
 .condition h2{margin:0}
+.cultivate{padding:7px 10px;color:#164c42;background:#edf5e9;font-size:14px;border-left:3px solid #348678}
+@container court (max-height:480px) and (max-width:485px){
+ .condition.field{display:none}
+ .cultivate{font-size:13px;padding:3px 5px}
+}
+@container court (max-height:364px){
+ .cultivate{font-size:13px;padding:2px 6px}
+}
 progress{margin:4px 0}
 .rule{display:grid;align-items:center;gap:4px;grid-template-columns:68px 1fr 64px;padding:6px 0;border-top:1px solid #d8d6c2}
 select,input{min-width:0;width:100%;font:inherit;color:inherit;min-height:44px;padding:0 5px;background:#fffef9;border:1px solid #cec6ad;border-radius:6px}

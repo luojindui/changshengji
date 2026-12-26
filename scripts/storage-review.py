@@ -69,7 +69,8 @@ with sync_playwright() as pw:
     }""")
     page.locator('.homecoming').wait_for()
     ui.section('收获','.homecoming')
-    page.locator('.ledger').wait_for()
+    page.locator('.ledger').first.wait_for()
+    assert page.locator('.ledger div').count()==8
     page.get_by_text('继续修行', exact=True).click()
     after = export()
     assert after['t'] == start['t'] + 28800

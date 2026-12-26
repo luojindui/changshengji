@@ -14,6 +14,10 @@ const props=defineProps<{s:State,summary:ReturnType<typeof summarize>,busy:boole
 const emit=defineEmits<{open:[name:string],visit:[id:number],locate:[],tryDrop:[id:number,code:number],close:[]}>()
 const disputes=computed(()=>pairs.flatMap(([a,b],i)=>props.s.karma.ties[i].until?[names[a]+'与'+names[b]]:[]))
 const tab=ref(0)
+const ledger=computed(()=>{
+ const changes=props.summary.changes
+ return Array.from({length:Math.ceil(changes.length/2)},(_,i)=>changes.slice(i*2,i*2+2))
+})
 </script>
 <template>
 <div class="homecoming panel-layout">
@@ -24,7 +28,14 @@ const tab=ref(0)
     <h2 class="away">{{s.profile.name}}<small>离开 {{duration(summary.seconds)}}</small></h2>
     <p>{{ranks[summary.from]}} → {{ranks[summary.to]}}　归来时修为 {{summary.experience}}</p>
    </div>
-   <div class="return-gains">本次 {{summary.victories}} 胜 · 灵石 +{{summary.income}} · 新装备 {{summary.acquired}} 件</div>
+   <div class="return-gains">
+    <div>战斗<b>{{summary.victories}} 胜</b></div>
+    <div>灵石<b>{{summary.income>0?'+':''}}{{summary.income}}</b></div>
+    <button v-if="summary.acquired" @click="tab=2">
+     装备入袋 {{summary.acquired}} 件 ›<b>其中重复 {{summary.loot.duplicates}} 件</b>
+    </button>
+    <div v-else>装备入袋<b>0 件</b></div>
+   </div>
    <div v-if="ready(s)" class="invitation">
     <b>{{s.rank===9?'信物俱全 · 可立愿结婴':s.rank===3?'已可筑基 · 需 3 灵砂':'已可结丹 · 需结金丹'}}</b>
     <button class="on" :disabled="busy" @click="emit('locate')">前往确认突破</button>
@@ -41,7 +52,7 @@ const tab=ref(0)
    <button v-if="s.rank>=7" @click="emit('open','天关')">第三章 · {{s.rank===10?'回看此生行卷':'查看天关'}} →</button>
   </template>
   <template v-else-if="tab===1">
-   <div class="ledger"><div v-for="[name,n] in summary.changes">{{name}} <b>{{n>0?'+':''}}{{n}}</b></div></div>
+   <div class="ledger" v-for="row in ledger" :key="row[0][0]"><div v-for="[name,n] in row" :key="name">{{name}} <b>{{n>0?'+':''}}{{n}}</b></div></div>
    <p v-if="summary.loot.recycled">已自动分解 {{summary.loot.recycled}} 件 · 器尘 +{{summary.loot.dust}}</p>
    <p v-if="summary.echoes&&s.ascent.ending">立愿回响 · {{s.ascent.ending.choice===0?'渡口送来灵草 ×'+summary.echoes*2:'行商捎来玄铁 ×'+summary.echoes}}</p>
    <p v-if="summary.battle">{{battleLine(summary.battle)}}</p>
@@ -49,7 +60,8 @@ const tab=ref(0)
    <button v-if="summary.acquired" @click="tab=2">查看战利品 →</button>
   </template>
   <template v-else-if="tab===2">
-   <div><h2>战利品 · 重复 {{summary.loot.duplicates}} 件</h2>
+   <div><h2>入袋 {{summary.acquired}} 件 · 重复 {{summary.loot.duplicates}} 件</h2>
+    <small v-if="summary.acquired">同名、同品质、同词条只计一次新发现，重复装备已合并。</small>
     <p v-if="summary.loot.finds[0]?.code">本次最高 · {{gear[summary.loot.finds[0].id]}} {{describe(summary.loot.finds[0].code)}}</p>
     <p v-if="!summary.acquired">此次没有新装备。</p>
    </div>

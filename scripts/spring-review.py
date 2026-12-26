@@ -44,6 +44,14 @@ with sync_playwright() as pw:
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     ui.button('赠灵草' if donate else '请赵无极引水',page.locator('.gazette'))
     assert ('护住了苗根' if donate else '寻找泉眼') in story.inner_text()
+    tap('查看沈青禾行迹 →')
+    task=page.locator('.spring-task')
+    assert ('护苗' if donate else '寻水') in task.inner_text()
+    assert ('3 分' if donate else '5 分') in task.inner_text()
+    if not donate:
+        ui.button('赵无极',page.locator('.roster'))
+        assert '赵无极正在寻水' in task.inner_text()
+    tap('查看信件')
     resume(28800)
     ui.section('见闻','.homecoming')
     assert result in page.locator('.homecoming').inner_text()
@@ -57,6 +65,7 @@ with sync_playwright() as pw:
     assert result in story.inner_text()
     tap('查看沈青禾行迹 →')
     assert '沈青禾' in page.locator('.world').inner_text()
+    assert '回礼已入账' in task.inner_text()
     assert not errors,errors
     print('PASS: first harvest, request, eight hours, reload, biography',width,result)
     browser.close()

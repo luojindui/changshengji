@@ -149,7 +149,9 @@ nav button sup{right:6%;top:7%}
  .aim{color:var(--ink)}
  .aim b{font-size:17px}
  .aim small{color:#91502b}
- .aim .fold{color:var(--muted);margin-left:0}
+ .aim .fold{color:#34564f;margin-left:0}
+ .aim .fold:hover{color:#13483e;text-decoration:underline}
+ .mission .fold:focus-visible{outline-color:var(--jade-deep)}
  .mission p{font-size:13px;color:#3e514d;margin:0;grid-row:2}
  .mission .major{grid-area:1/2/3/3;font-size:15px;padding:5px 10px;min-width:80px;letter-spacing:.02em;color:#fff8e8;background:linear-gradient(120deg,#206959,#10473e);border-color:#22645b;box-shadow:inset 0 0 0 3px #175046,inset 0 0 0 4px #decd975e}
  .mission .major svg{display:none}
@@ -172,12 +174,15 @@ nav button sup{right:6%;top:7%}
  .utilities{padding:0;border:none;margin:0}
  .utilities button{min-width:44px;padding:2px;gap:2px;font-size:12px}
  .utilities .ink-icon{width:19px;height:19px}
- .place{left:12px;top:calc(100% + 14px);transform:none;text-shadow:0 1px 4px #051c2f,0 1px 2px #051c2f;text-align:left;pointer-events:none}
+ .place{
+  left:0;top:calc(100% + 12px);transform:none;text-align:left;pointer-events:none;
+  padding:4px 14px 5px 12px;text-shadow:0 1px 3px #061825;background:linear-gradient(105deg,#0e2b39e8,#142e43c7);
+  border:1px solid #e8cc926b;border-left:none;border-radius:0 10px 10px 0
+ }
  .place b{font-size:21px;justify-content:flex-start;gap:5px}
  .place b:before,.place b:after{display:none}
  .place b svg{width:18px;height:18px}
- .place::before{content:"";position:absolute;inset:-14px -30px -15px -14px;background:radial-gradient(ellipse at 26% 26%,#1024388a,transparent 75%);z-index:-1}
- .place span{color:white;letter-spacing:0}
+ .place span{color:#fffdf1;letter-spacing:0;opacity:1}
  .direction{font-size:13px;gap:8px}
  .action{flex-wrap:wrap;gap:0 8px}
  .course{font-size:13px}
@@ -210,6 +215,7 @@ nav button sup{right:6%;top:7%}
  .gold{font-size:12px}
  .bars label{font-size:11px}
  .gold svg{width:14px}
+ .place{padding-inline:7px 9px}
  .place span{font-size:11px;word-spacing:-2px}
  .place em{display:none}
  .place b{font-size:17px;letter-spacing:.04em}
@@ -226,7 +232,7 @@ nav button sup{right:6%;top:7%}
  .mast{grid-area:1/1;padding:0 10px;align-items:center}
  .dock{grid-area:1/2/3/3;padding:1px 0;border-left:1px solid #9c854f}
  .dock strong,.save-state,.utilities span{display:none}
- .place{top:calc(100% + 8px);left:10px;transform:none;text-shadow:0 1px 4px #051c2f,0 1px 2px #051c2f}
+ .place{top:calc(100% + 8px);left:0;padding:2px 9px 2px 8px;transform:none;text-shadow:0 1px 4px #051c2f,0 1px 2px #051c2f}
  .place span,.place b:before,.place b:after{display:none}
  .place b{font-size:16px}
  nav{flex-direction:column;align-items:stretch;margin:0}

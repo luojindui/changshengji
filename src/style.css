@@ -37,7 +37,8 @@ small{color:var(--muted);font-size:13px}
 button,summary,select{font:inherit;cursor:pointer;color:inherit;min-height:44px;touch-action:manipulation}
 button,select,input{font:inherit;border:1px solid #c5c1aa;border-radius:7px;background:#fffdf6;color:var(--ink);min-width:0;max-width:100%;accent-color:var(--jade-deep)}
 button{padding:7px 13px;margin:2px;transition:color .16s,background-color .16s,box-shadow .16s,border-color .16s}
-button:disabled{opacity:.55;cursor:default}
+button:disabled{opacity:.73;cursor:default}
+.sheet button:disabled:not(.on){color:#4a5c50;border-color:#cfcfbd;background:#eff0e9;opacity:1;box-shadow:none}
 button.on{background:linear-gradient(120deg,#277968,#115447);border-color:#14554b;color:#fffcf0;box-shadow:0 2px 4px #183e3714}
 button.on small{color:inherit}
 summary{color:var(--jade-deep);padding-block:10px}
@@ -62,7 +63,7 @@ button:enabled:active{filter:brightness(.93)}
 .paper input[type=checkbox]:checked{background:var(--jade-deep)}
 .paper input[type=checkbox]:checked:before{transform:translateX(20px)}
 .paper label+button,.paper details{margin-top:12px}
-.ledger{display:grid;grid-template-columns:1fr 1fr;background:#eaf0e5;padding:12px;gap:6px 18px;margin:14px 0;border-radius:8px}
+.ledger{display:grid;grid-template-columns:1fr 1fr;background:#eaf0e5;padding:8px 12px;gap:6px 18px;border-radius:6px}
 .ledger b{color:#955232}
 @media(max-height:435px){
  .ledger{padding:5px 9px;gap:3px 10px}
@@ -89,4 +90,12 @@ progress::-moz-progress-bar{background:var(--bar,#28735e)}
 .paper:not(.opening) article>h2:not(:first-child){margin-top:22px}
 .disputes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;color:#914125}
 .disputes button{margin:0;font-size:14px}
-.return-gains{padding:10px 12px;border-radius:6px;background:#f6efdd;color:#804521;font-size:14px;font-weight:600}
+.return-gains{display:grid;grid-template-columns:1fr 1fr 1.6fr;align-items:center;padding:8px;border-radius:8px;background:#f6efdd;color:#844729;font-size:14px;text-align:center}
+.return-gains b{display:block;font-size:17px;color:#6e3820}
+.return-gains button{padding:5px 1px;margin:0;background:#fff9ec;color:#155e51;border-color:#b5b78e;font-size:14px}
+.return-gains button b{font-size:13px;color:#765339;font-weight:500}
+@media(max-width:365px){
+ .return-gains{padding:6px 2px;font-size:13px;grid-template-columns:1fr 1fr 1.8fr}
+ .return-gains b{font-size:15px}
+ .return-gains button{font-size:13px;padding-inline:0}
+}
