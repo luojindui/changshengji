@@ -1,0 +1,91 @@
+{
+  "commit": "e26aea75131d9c30b2843b6eed0a1cdc17390b27",
+  "sha256": "e8c670c5ac34f2a7e5277cd95d87a6bd238fd11a318c821fcecb3dbbf8c10a30",
+  "reviews": {
+    "novice": {
+      "evidence": "../v1.8.md#第二轮 · novice",
+      "scores": {
+        "操作体验": 8
+      }
+    },
+    "casual": {
+      "evidence": "../v1.8.md#第二轮 · casual",
+      "scores": {
+        "挂机期待感": 13
+      }
+    },
+    "balance": {
+      "evidence": "../v1.8.md#第二轮 · balance",
+      "scores": {
+        "策略深度": 14,
+        "数值平衡": 4
+      }
+    },
+    "design": {
+      "evidence": "../v1.8.md#第二轮 · design",
+      "scores": {
+        "趣味性": 16,
+        "世界沉浸感": 8
+      }
+    },
+    "art": {
+      "evidence": "../v1.8.md#第二轮 · art",
+      "scores": {
+        "美术表现": 12
+      }
+    },
+    "qa": {
+      "evidence": "../v1.8.md#第二轮 · qa",
+      "scores": {
+        "移动端体验": 4,
+        "稳定性": 5
+      }
+    }
+  },
+  "checks": {
+    "类型检查": true,
+    "自动化测试": true,
+    "构建": true,
+    "浏览器通关": true,
+    "存档恢复": true,
+    "触摸布局": true,
+    "独立复测": true
+  },
+  "issues": [
+    {
+      "id": "R2-1",
+      "title": "试剑表中两种方案的逐击伤害不便对比",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-2",
+      "title": "手机温养和手动淬炼提示仍易漏读",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-3",
+      "title": "同名引导正文容易被误认为按钮",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-4",
+      "title": "长期未突破时目标重复，部分升级不改变回合数",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R1-1",
+      "title": "引星铃部分重数的招式与伤害相同",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v1.8.md#负责人复核"
+    }
+  ]
+}
