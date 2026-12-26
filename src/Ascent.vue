@@ -52,18 +52,19 @@ function choose(i:number){
    <button v-for="{name,id} in players" :key="id" :disabled="!canInvite(s,id)||a.queued>=0||s.foe>=6" :aria-pressed="id===ally" :class="{on:id===ally}" @click="ally=id">{{name}}<br>{{id<0?'无助阵':s.realm.people[id].favor}}</button>
   </div>
   <p>{{wards[ally]||'独自迎战'}} · {{a.queued>=0||s.foe>=6?'本场人选已锁定':'按已保存方案试算，不计临时丹药和途中升阶。'}}</p>
-  <TrialCard v-for="(trial,i) in trials" :key="trial.title" :s="s" :index="i" :ally="ally" @fight="(n,id)=>emit('fight',n,id)"/>
+  <div class="trials"><TrialCard v-for="(trial,i) in trials" :key="trial.title" :s="s" :index="i" :ally="ally" @fight="(n,id)=>emit('fight',n,id)"/></div>
  </details>
 </div>
 </template>
 <style scoped>
-.ascent{margin:16px 0;border-block:1px solid #b79b67;padding-bottom:10px;overflow-wrap:anywhere}
+.trials{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-top:14px}
+.ascent{overflow-wrap:anywhere}
 @media(max-width:380px){.seal div div{font-size:14px}.friends button{line-height:1.4}}
-.seal{display:flex;align-items:center;gap:13px;padding:14px;background:linear-gradient(100deg,#123d39 15%,#184940d9 75%,#23615770),var(--world-map) center/cover;color:#fff5d6}
+.seal{border-radius:8px;display:flex;align-items:center;gap:13px;padding:14px;background:linear-gradient(100deg,#123d39 15%,#184940d9 75%,#23615770),var(--world-map) center/cover;color:#fff5d6}
 .seal strong{writing-mode:vertical-rl;letter-spacing:.16em;border:1px solid #e9bc8a;background:#913b27;padding:5px 1px;font-size:14px}
 .seal b{font:700 22px STKaiti,KaiTi,serif;letter-spacing:.1em}
 .ascent summary{font-weight:bold;padding:12px 0 0;font-size:18px}
-.friends{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:10px}
+.friends{max-width:640px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:10px}
 .friends button{margin:0;padding:5px 0;font-size:15px;letter-spacing:0}
 .friends button:disabled{opacity:.8;border-style:dashed}
 .memory,.result,.vows{padding:9px 12px;border-left:3px solid #ad7938;background:#f2e8d2;margin:9px 0;font-size:15px}

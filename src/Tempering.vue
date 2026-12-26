@@ -34,7 +34,7 @@ function create(){
 </script>
 <template>
 <div class="tempering">
- <h2>鉴器 · {{gear[id]}}　器尘 {{r.dust}}</h2>
+ <h2>鉴器 · {{gear[id]}}　<small>器尘 {{r.dust}}</small></h2>
  <small>点词条试配。同名、同品质、同词条合并计数。玄品以上自动保护。</small>
  <div v-for="c in visible" :key="c" class="stack">
   <button :class="{on:c===code}" :aria-pressed="c===code" @click="emit('select',c)">
@@ -61,12 +61,16 @@ function create(){
 </div>
 </template>
 <style scoped>
-.tempering{background:#e8e4d2;border-block:1px solid #c9ae77;padding:8px 12px;margin:12px 0}
+.tempering{padding-bottom:12px;margin:20px 0 10px;border-bottom:1px solid #d6d8ca}
 .tempering small{display:block;margin:5px 0}
-.stack,.tempering label{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:6px 0}
-.stack button{font-size:14px;margin:0;padding:5px}
-.stack button:first-child{flex:1;text-align:left;min-width:145px}
+.tempering h2 small{margin-left:auto;letter-spacing:0;color:#8a5628;font:500 14px/1.5 sans-serif}
+.tempering h2:after{display:none}
+.tempering label{justify-content:space-between;border-top:1px dashed #d7d5c8;padding-top:10px}
+.tempering>button{margin:5px 0 0;width:100%}
+.stack,.tempering label{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.stack button{font-size:14px;margin:0;padding:5px 8px}
+.stack button:first-child{flex:1;text-align:left;min-width:135px}
 .stack i{display:inline-block;width:10px;height:10px;transform:rotate(45deg);background:#b5ac99;border:1px solid #fff6d8}
 .stack .q1{background:#48a374}.stack .q2{background:#3173b8}.stack .q3{background:#9865bf}.stack .q4{background:#dd823a}.stack .q5{background:#c23e38}.stack .q6{background:#f0c138}
-select{min-height:44px;max-width:100%;font:inherit;color:#16443d;background:#fffaee;border:1px solid #bc9d69}
+select{min-height:44px;max-width:100%;font:inherit;color:#16443d;background:#fffaee;padding:5px;border:1px solid #b9c4b6;border-radius:7px}
 </style>

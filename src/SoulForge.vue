@@ -36,22 +36,22 @@ function upgrade(){
    <p>{{a.seconds===cost.seconds?'温养已满，计时暂停':'还需温养 '+duration(cost.seconds-a.seconds)+' · 离线继续'}}</p>
    <p class="manual">{{a.seconds===cost.seconds?'请手动淬炼':'满后手动淬炼'}}，确认后才扣材料</p>
    <p>灵石 {{gold}} / {{cost.gold}}　玄铁 {{ore}} / {{cost.ore}}</p>
-   <button :disabled="!ready" @click="upgrade">淬炼至第 {{a.level+1}} 重 · {{effect(form,a.level+1)}}{{form===2?'，绝技 +'+chimeDamage(a.level+1):''}}</button>
+   <button :class="{on:ready}" :disabled="!ready" @click="upgrade">淬炼至第 {{a.level+1}} 重 · {{effect(form,a.level+1)}}{{form===2?'，绝技 +'+chimeDamage(a.level+1):''}}</button>
   </template>
   <p v-else>四重圆满 · 三形皆成</p>
  </template>
 </div>
 </template>
 <style scoped>
-.soul{background:linear-gradient(120deg,#fff9eb,#ebe3cb);border-block:1px solid #bd9b66;margin:12px 0;padding:9px}
-.forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.forms button{padding:6px 1px;margin:0;font-size:15px;color:#21514c;background:#fffaf0}
-.forms button[aria-pressed=true]{background:#17594f;color:#fff8db;box-shadow:inset 0 -3px #c99346}
-.forms svg{display:block;margin:auto;width:38px}
-.forms small{display:block;font-size:14px;color:inherit}
+.soul{border-bottom:1px solid #d6d8ca;margin:20px 0 10px;padding:0 0 12px}
+.forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.forms button{padding:10px 1px;margin:0;font:700 16px/1.6 var(--serif);color:#21514c;background:linear-gradient(130deg,#fff9e9,#ecebdd);border-color:#d5c8a8}
+.forms button[aria-pressed=true],.forms button:enabled:hover{background:linear-gradient(115deg,#205c52,#114138);color:#fff8db;box-shadow:inset 0 -3px #c99346}
+.forms svg{display:block;margin:0 auto 4px;width:38px}
+.forms small{display:block;font:400 13px/1.6 sans-serif;color:inherit}
 .soul p{margin:6px 0}
-.soul .manual{font-size:16px;font-weight:bold;color:#81391e;background:#f6e5c5;border-left:3px solid #a84b29;padding:4px 7px}
+.soul .manual{font-size:14px;font-weight:600;color:#8d452b;background:#fbefd7;border-left:3px solid #b65c3e;padding:6px 10px}
 .soul button:disabled{color:#605746;background:#ece5d5;opacity:1;border-style:dashed}
-.soul progress{margin:10px 0 4px;width:100%}
+.soul progress{margin:10px 0 4px;display:block;height:7px;width:100%;accent-color:var(--jade-deep)}
 .soul small:not(.forms small){color:#6c4825;font-size:14px}
 </style>

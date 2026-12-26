@@ -28,10 +28,11 @@ const run=computed(()=>{
 </template>
 <style scoped>
 @media(max-width:380px){.gate p{font-size:14px;line-height:1.45}}
-.gate{background:#e6efdf;border-left:3px solid #237668;padding:10px 13px;margin:12px 0}
-.storm{background:#eae6f0;border-color:#61517b;color:#382e57}
+.gate{background:linear-gradient(118deg,#eef7ec 30%,#e5f5ebd9),var(--world-map) 35% 75%/cover;border:1px solid #b2caba;border-radius:10px;padding:14px}
+.gate button{margin:6px 0 0}
+.storm{background:linear-gradient(110deg,#f5f1fb 30%,#eae6f0d9),var(--world-map) 80% 0/cover;border-color:#c4b7d4;color:#382e57}
 button{scroll-margin-block:12px 96px}
-.gate h3{font-size:17px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;margin:0}
+.gate h3{font:700 18px/1.5 var(--serif);display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;margin:0}
 .gate p{margin:6px 0;font-size:15px;line-height:1.65}
 .risk{color:#87381e}
 </style>

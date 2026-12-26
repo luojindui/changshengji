@@ -43,13 +43,15 @@ function buy(i:number){
 <template>
 <div class="court">
  <div class="panorama">
-  <div class="court-title">栖云居 · {{s.arts.crops}} 茬收成　{{s.arts.cycles}} 炉丹</div>
+  <div class="court-title"><strong>栖云居</strong><span>{{s.arts.crops}} 茬收成　{{s.arts.cycles}} 炉丹</span></div>
   <button v-for="(b,i) in buildings" :class="{on:page===i}" @click="openBuilding(i)" :aria-pressed="page===i">
    <span class="landmark" aria-hidden="true" :style="{left:i*25+'%'}"></span>{{b}}<small>{{i===0&&s.arts.field?(s.arts.field<=s.t?'可收获':(s.arts.field-s.t)+' 秒'):i===1&&s.arts.furnace?(s.arts.furnace-s.t)+' 秒':s.arts.buildings[i]+' 级'}}</small>
   </button>
  </div>
  <div class="summary">
-  <b>栖云居</b><span>灵草 {{s.arts.grass}}</span><span>玄铁 {{s.arts.ore}}</span><span>灵气 {{100+aura(s.arts)}}%</span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18c-2-10 7-11 15-15 1 10-4 18-14 15M3 21l12-11M9 15v-4m3 1h4"/></svg>灵草 <b>{{s.arts.grass}}</b></span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 8-5 7 1 3 6-6 10-10-1zM3 8l8 2 7-6m-7 6 4 10M5 19l6-9"/></svg>玄铁 <b>{{s.arts.ore}}</b></span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h10a3 3 0 1 0-3-3M5 13h13a3 3 0 1 0-3-3M2 17h9a2 2 0 1 1-2 2"/></svg>灵气 <b>{{100+aura(s.arts)}}%</b></span>
   <button :class="{on:page===4}" @click="page=4">自动生产 · {{s.arts.automatic?'已开启':'已关闭'}}</button>
  </div>
  <section ref="controls" v-if="page!==4">
@@ -58,10 +60,12 @@ function buy(i:number){
   <template v-if="page===0">
    <p>{{!s.arts.field?'药圃空闲，青露草可免费播种。':s.arts.field>s.t?'青露草生长中 · '+(s.arts.field-s.t)+' 秒后成熟':'青露草成熟，可收获。'}}</p>
    <progress max="60" :value="s.arts.field?60-Math.max(0,s.arts.field-s.t):0"/>
-   <button class="on" :disabled="!possible(1)" @click="action(1)">播种</button>
+   <div class="tools">
+   <button :class="{on:possible(1)}" :disabled="!possible(1)" @click="action(1)">播种</button>
    <button :disabled="s.arts.field<=s.t||s.arts.watered" @click="emit('edit',water)">浇灌 −15 秒</button>
+   <button :class="{on:possible(0)}" :disabled="!possible(0)" @click="action(0)">收获 × {{2+s.arts.buildings[0]}}</button>
+   </div>
    <small v-if="s.arts.field>s.t&&!s.arts.watered">{{s.arts.field-s.t<=15?'浇灌后立即成熟':'浇灌后还需 '+(s.arts.field-s.t-15)+' 秒'}}</small>
-   <button :disabled="!possible(0)" @click="action(0)">收获 × {{2+s.arts.buildings[0]}}</button>
    <div v-if="s.arts.field&&!s.arts.crops">首茬种子来自林晚舟。<button @click="emit('friend')">看看她的近况 →</button></div>
    <button v-if="s.spring.stage" @click="emit('spring')">{{s.spring.stage===1?'沈青禾来信 · 断泉':s.spring.due?'断泉 · 等待回信':'断泉 · 查看回礼'}} →</button>
    <p>每茬 60 秒，成熟后留田。灵草用于炼丹，与百草谷的灵芝分开存放。</p>
@@ -106,11 +110,11 @@ function buy(i:number){
   <p>{{planLabel(s)}} · 打坐每秒 {{2+(s.arts.active.includes(2)?s.arts.books[2]:0)+Number(s.arts.boost>s.t)}} 修为</p>
   <small v-if="bonuses(s.profile).study">灵根与天赋每逢整 5 秒打坐额外获得 {{bonuses(s.profile).study}} 修为。<br></small>
   <small>建筑每升一级增加 10 点灵气。{{aura(s.arts)?'每逢整 10 秒，打坐额外获得 '+aura(s.arts)/10+' 修为。':'首次升级任意建筑后，每逢整 10 秒打坐额外获得 1 修为。'}}</small><br>
-  <button v-for="goal in ['潜心修炼','准备筑基','持续历练']" :class="{on:s.plan===goal}" @click="emit('edit',g=>g.plan=goal)">{{planLabel(s,goal)}}</button>
+  <div class="tools"><button v-for="goal in ['潜心修炼','准备筑基','持续历练']" :class="{on:s.plan===goal}" @click="emit('edit',g=>g.plan=goal)">{{planLabel(s,goal)}}</button></div>
   <p>庭院可远程照管。{{s.arts.automatic?'自动执行中':'可在自动生产中开启'}}。</p>
   <h2>洞府记事</h2>
   <small>收获 {{s.arts.crops}} 次 · 开炉完成 {{s.arts.cycles}} 次</small>
-  <p v-for="m in s.arts.log.slice(0,6)">{{m}}</p>
+  <p class="record" v-for="m in s.arts.log.slice(0,6)">{{m}}</p>
  </article>
  </section>
  <article v-else>
@@ -137,30 +141,56 @@ function buy(i:number){
 </div>
 </template>
 <style scoped>
-article button:disabled:not(.on){opacity:1;color:#685f50;background:#e6e1d5;border-color:#bfb6a5;box-shadow:none;cursor:not-allowed}
-.panorama{display:grid;grid-template-columns:repeat(4,1fr);align-items:end;justify-items:center;position:relative;background:var(--jade) center 92%/100% auto;aspect-ratio:2.5;padding-bottom:1.3%}
-.panorama button{width:74%;max-width:135px;background-color:#fff8e8ed;font-weight:bold;box-shadow:0 3px 8px #30200e55}
-.summary,.rule{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 4%;border-bottom:1px solid #c5ac81}
-.summary button{margin-left:auto}
-.entry{border-top:1px solid #baa77d80;padding:12px 0}
-.entry b{color:#9a452b}
-progress{margin:12px 0}
-.rule{padding:8px 0;display:grid;grid-template-columns:80px 1fr 95px 1fr auto}
-select,input{min-width:0;width:100%;font:inherit;color:inherit;min-height:44px;background:#fff9e7;border:1px solid #bda673;border-radius:4px}
-.matched{background:#dce9d4}
-.rule div button{min-width:44px}
-@media(max-width:790px){
-.rule{grid-template-columns:72px 1fr 62px;gap:4px}
-.rule select:last-of-type{grid-column:1/2;width:115px}
-.rule div{grid-column:2/4;justify-self:end}
-.panorama{aspect-ratio:1.65;background-size:100% 201%;background-position:center bottom}
-.panorama button{width:90%;padding:2px 0;font-size:14px;line-height:1.35}
-.summary{gap:6px;font-size:14px}
+.panorama{
+ display:grid;grid-template-columns:repeat(4,1fr);align-items:end;justify-items:center;position:relative;
+ aspect-ratio:2.85;padding-bottom:1.5%;border-radius:12px 12px 0 0;
+ background:linear-gradient(180deg,#0d333765,transparent 25%,transparent 65%,#192c2eaa),var(--jade) center 92%/100% auto;
 }
-.court-title{position:absolute;top:4%;left:2%;background:#112f32ed;color:#ffe9ba;border-left:3px solid #cfaa64;padding:4px 12px;font-size:14px}
-.panorama button{background:#172f30ed;color:#ffedc0;border:1px solid #d4b775;border-radius:2px;outline:1px solid #e8c27a66;outline-offset:-4px}
-.panorama button.on{background:#863926;color:#fff7cf}
-.panorama small{display:block;color:inherit;font-size:12px}
+.court-title{position:absolute;top:0;left:0;display:flex;align-items:center;gap:14px;padding:10px 24px 14px;color:#fff9e4;font-size:14px;text-shadow:0 1px 5px #042b2b;background:linear-gradient(120deg,#123938cd 50%,transparent);padding-right:60px;border-radius:12px 0 0 0}
+.court-title strong{font:700 27px var(--brush);letter-spacing:.12em}
+.court-title span{border-left:1px solid #eac995;padding-left:14px}
+.panorama button{width:82%;max-width:140px;margin:0;padding:4px 0;background:#123a3aed;color:#fff6d8;border:1px solid #e8c781;font:700 18px/1.4 var(--serif);box-shadow:0 4px 16px #0d211c77}
+.panorama button.on,.panorama button:enabled:hover{background:linear-gradient(135deg,#fff8dd,#ecd09c);color:#243f3a;box-shadow:0 3px 14px #10282466,inset 0 0 0 3px #f6e3ba,inset 0 0 0 4px #b39159}
+.panorama small{display:block;color:inherit;font:500 13px/1.4 system-ui,sans-serif}
+/* 按下期间也以全景为定位容器，避免按钮滤镜把建筑热区缩进文字标签。 */
+.panorama button:enabled:active{filter:none}
 .landmark{position:absolute;width:25%;top:26%;bottom:26%;cursor:pointer}
 .panorama button:focus-visible .landmark{outline:2px dashed white}
+.summary{display:flex;align-items:center;gap:clamp(10px,3vw,36px);flex-wrap:wrap;padding:6px 20px;background:#fffdf4;border:1px solid #d8d6c2;border-top:0;border-radius:0 0 12px 12px;margin-bottom:16px;color:var(--muted)}
+.summary span{display:inline-flex;align-items:center;gap:6px}
+.summary b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.summary svg{width:20px;height:20px;fill:none;stroke:#287f62;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.summary span:nth-child(2) svg{stroke:#5e7083}
+.summary span:nth-child(3) svg{stroke:#a37731}
+.summary button{margin:0 0 0 auto}
+.entry{border-top:1px solid #baa77d50;margin-top:10px;padding-top:12px}
+.entry b{color:#8e432c}
+.record{margin:6px 0;padding-left:12px;border-left:2px solid #c8ad7b;font-size:14px}
+progress{margin:12px 0}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.tools button{margin:0;padding-inline:2px}
+.rule{display:grid;align-items:center;gap:10px;padding:9px 6px;grid-template-columns:80px 1fr 95px 1fr auto;border-top:1px solid #d8d6c2}
+select,input{min-width:0;width:100%;font:inherit;color:inherit;min-height:44px;padding:0 5px;background:#fffef9;border:1px solid #cec6ad;border-radius:6px}
+.matched{background:#dfeee6}
+.rule div button{min-width:44px}
+@media(max-width:790px){
+ .rule{grid-template-columns:68px 1fr 62px;gap:4px;padding-inline:0}
+ .rule select:last-of-type{grid-column:1/2;width:108px;max-width:none}
+ .rule div{grid-column:2/4;justify-self:end}
+ .rule button{padding-inline:5px}
+ .panorama{aspect-ratio:1.9;background-size:cover,100% 201%;background-position:center,center bottom}
+ .panorama button{width:88%;font-size:16px}
+ .court-title{font-size:13px;padding:7px 42px 8px 12px;gap:8px}
+ .court-title strong{font-size:21px}
+ .court-title span{padding-left:8px}
+ .summary{gap:4px 14px;padding:6px 12px;font-size:14px;justify-content:space-between;margin-bottom:12px}
+ .summary span{gap:3px}
+ .summary svg{width:16px}
+ .tools{font-size:14px;gap:4px}
+}
+@media(max-width:480px){
+ .summary button{width:100%}
+ .rule{font-size:14px}
+ .rule div button{margin-inline:1px;padding-inline:4px}
+}
 </style>

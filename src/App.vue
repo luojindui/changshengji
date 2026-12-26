@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {nextTick,watch,ref,computed} from 'vue'
-import {outlook,retreat,date,ranks,caps,stats,gear,ready,rise,gift,enemies,applyKit,planLabel} from './engine'
+import {retreat,ranks,caps,gear,ready,rise,gift,enemies,applyKit,planLabel} from './engine'
 import Ascent from './Ascent.vue'
 import {battleLine,challenge,trials} from './ascent'
 import World from './World.vue'
@@ -13,36 +13,23 @@ import {choose,redeem as claimRenown} from './annals'
 import {reconcile} from './karma'
 import {support,purpose} from './encounters'
 import {offer,names} from './world'
-const emblems=[
- 'M7 14 18 3l3-1-1 4L10 17M4 12l8 8M8 16l-5 5',
- 'M2 11l10-8 10 8H2M5 11v9h14v-9M10 20v-6h4v6',
- 'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M3 21c0-10 18-10 18 0H3M8 14l5 6 3-6',
- 'M1 19 9 5l8 14H1M13 12l4-5 6 12h-6M6 11l3 2 3-2',
- 'M12 2v3M3 9l9-4 9 4H3M5 10l-3 4h20l-3-4M6 14v7m12-7v7M3 21h18M12 14v7'
-]
+import InkIcon from './InkIcon.vue'
+import PlanGlyph from './PlanGlyph.vue'
+import JourneyHeader from './JourneyHeader.vue'
+import JourneyScene from './JourneyScene.vue'
 const start=ref(-1),visitId=ref(0)
 function visit(id:number){visitId.value++;start.value=id;tab.value='世界'}
 function followRaid(){tab.value='历练';window.scrollTo(0,0)}
 import {describe} from './relics'
 import Forge from './Forge.vue'
-import Landscape from './Landscape.vue'
 import {replies,respond,springTitle} from './spring'
 import {calls,answer} from './visits'
 import {threshold} from './world'
 import Origin from './Origin.vue'
 import {useJourney} from './useJourney'
 import {guide,affinities,talents,rootsInfo,talentsInfo,duration} from './journey'
-import './journey.css'
 const {game,strike,summary,slots,active,revision,owner,busy,panel,message,status,config,save,edit,select,download,upload}=useJourney()
 const tab=ref('历练'),mini=ref(false),file=ref<HTMLInputElement>()
-const flying=ref(false)
-let impactTimer=0
-watch(strike,hit=>{
- clearTimeout(impactTimer)
- flying.value=!!hit?.hit&&config.value.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
- if(flying.value)impactTimer=window.setTimeout(()=>flying.value=false,380)
-})
-const attr=computed(()=>stats(game.value))
 const quest=computed(()=>guide(game.value))
 watch(revision,()=>{tab.value='历练';mini.value=false;start.value=-1})
 watch(tab,()=>window.scrollTo(0,0))
@@ -101,9 +88,7 @@ async function fullscreen(){
   else await document.documentElement.requestFullscreen()
  }catch{message.value='此浏览器暂不支持全屏'}
 }
-const direction=computed(()=>outlook(game.value))
 const visitor=computed(()=>game.value.visits.indexOf(1))
-const light=computed(()=>['晨','昼','暮','夜'][Math.floor(game.value.t/15)%4])
 const ascent=ref('')
 let fade=0
 watch(()=>[game.value.rank,revision.value,game.value.t] as const,([rank,id,t],[prev,lastId,lastTime])=>{
@@ -159,49 +144,56 @@ const objective=computed(()=>{
 </script>
 <template>
 <main v-if="active>=0" :class="{mini}" :inert="!!panel">
-<header><strong :data-chapter="game.rank>=7?'结婴':game.rank>=4?'仙途':'初章'">长生纪</strong><span>{{date(game.t)}} · {{light}}<b v-if="!mini&&tab!=='历练'"> · {{game.foe>=0?'迎战'+enemies[game.foe]:game.action}}</b></span><button v-if="!mini" @click="panel='存档'">存档</button><button v-if="!mini" @click="panel='设置'">设置</button><button @click="mini=!mini">{{mini?'展开':'迷你'}}</button></header>
-<div class="land" :data-light="light" :class="{calm:!config.motion}" v-if="mini||tab==='历练'">
- <Landscape :key="[revision,config.motion,config.fps].join()" :motion="config.motion" :fps="config.fps" :state="game" :strike="strike" :remote="zones.includes(game.loc)"/>
- <div v-if="ascent&&game.foe<0" class="ascend" role="status" :key="ascent">破境 · {{ascent}}</div>
- <div class="caption"><i class="portrait"/><b>{{game.profile.name}} · {{ranks[game.rank]}}</b>
- <span>{{game.action==='赶路'?'前往'+game.dest:game.loc}} · {{game.action}} {{game.left?game.left+'s':''}}</span>
- <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life+(flying&&strike?.foe===game.foe?strike.hit:0)}} · 蓄势 {{game.swords}}/6</span></div>
-</div>
-<div class="meters"><label>修为 {{game.rank===10?'圆满':game.xp+' / '+caps[game.rank]}}<progress :value="game.rank===10?1:game.xp" :max="caps[game.rank]"/></label>
-<label>气血 {{game.hp}} / {{attr.max}}<progress :value="game.hp" :max="attr.max"/></label><span>灵石 {{game.gold}}</span></div>
-<div v-if="mini||tab==='历练'" class="direction">
- <span><b>行意</b>　{{flying&&strike?.foe===game.foe?'第 '+game.round+' 回合 · '+strike.move:direction}}</span>
- <button v-if="game.foe>=0" :disabled="busy||!owner" @click="edit(retreat)" title="放弃本场收益，回府疗伤后恢复计划">撤退回府</button>
- <button v-else-if="mini&&visitor>=0" @click="mini=false;tab='历练'">{{names[visitor]}}来帖</button>
-</div>
-<template v-if="!mini">
-<nav><button v-for="(t,i) in ['历练','洞府','人物','世界','宗门']" :class="{on:t===tab}" @click="start=-1;tab=t"><svg aria-hidden="true" viewBox="0 0 24 24"><path :d="emblems[i]"/></svg>{{t}}<sup v-if="t==='历练'&&(visitor>=0||game.spring.stage===1)">帖</sup><sup v-if="t==='宗门'&&game.sect.letters.includes(1)">●</sup></button></nav>
+<JourneyHeader :tab="tab" :mini="mini" :chapter="game.rank>=7?'结婴':game.rank>=4?'仙途':'初章'" :post="visitor>=0||game.spring.stage===1" :letter="game.sect.letters.includes(1)"
+ :action="game.foe>=0?'迎战'+enemies[game.foe]:game.action" @navigate="t=>{start=-1;tab=t}" @toggle="mini=!mini" @open="t=>panel=t"/>
 <button v-if="message" class="notice" @click="message=''">{{message}}　×</button>
-<fieldset :disabled="busy||!owner">
-<aside class="scroll" v-if="game.profile.guide&&quest.current&&!ready(game)">
- <div><b>问道 · {{quest.done}} / {{quest.total}}　{{quest.current[1]}}</b><br>{{quest.current[2]}}</div>
- <button class="on" v-if="tab!==quest.current[3]&&quest.current[1]!=='引气入体'" @click="tab=quest.current[3]">去{{quest.current[3]}}</button>
- <button @click="edit(s=>s.profile.guide=false)">收起</button>
+<fieldset :disabled="busy||!owner" :class="{journey:!mini&&tab==='历练'}">
+<JourneyScene :s="{...game}" :strike="strike" :revision="revision" :scene="mini||tab==='历练'" :mini="mini" :ascent="ascent" :motion="config.motion" :fps="config.fps" :post="names[visitor]"
+ @retreat="edit(retreat)" @read="mini=false;tab='历练'"/>
+<template v-if="!mini">
+<aside class="scroll tutorial" v-if="game.profile.guide&&quest.current&&!ready(game)">
+ <div class="book"><InkIcon name="问道"/></div>
+ <div class="step"><b>问道 · {{quest.done}} / {{quest.total}}</b><strong>{{quest.current[1]}}</strong><div>{{quest.current[2]}}</div></div>
+ <div class="guide-actions">
+  <button class="on" v-if="tab!==quest.current[3]&&quest.current[1]!=='引气入体'" @click="tab=quest.current[3]">去{{quest.current[3]}}</button>
+  <button @click="edit(s=>s.profile.guide=false)">收起</button>
+ </div>
 </aside>
 <aside class="scroll" v-if="tab==='人物'"><div><b>{{game.profile.name}} · {{affinities[game.profile.root]}}灵根</b>　{{rootsInfo[game.profile.root]}}</div>
 <div><b>{{talents[game.profile.talent]}}</b>　{{talentsInfo[game.profile.talent]}}</div></aside>
-<section v-if="tab==='历练'"><article><h2>修行计划</h2>
-<button v-for="p in ['准备筑基','潜心修炼','持续历练']" :class="{on:game.plan===p}" @click="edit(s=>s.plan=p)">{{planLabel(game,p)}}</button>
-<small v-if="game.rank<4" style="display:block">准备筑基会自动修炼、收砂和挑战赤焰狼。潜心修炼只打坐，持续历练专注打怪寻宝。</small>
-<small v-if="game.rank>=4&&game.rank<7&&game.plan==='准备筑基'" style="display:block">默认回府打坐。修为已满，或接到巡山、锻台悬赏时，会外出历练。</small>
-<small v-if="game.rank>=7&&game.rank<10&&game.plan==='准备筑基'" style="display:block">默认打坐，接巡山或锻台悬赏时外出。满修为后会外出历练，集齐信物后回府等待立愿。</small>
+<template v-if="tab==='历练'">
+<article class="plan">
+ <h2>修行计划</h2>
+ <div class="plans">
+  <button v-for="(p,i) in ['准备筑基','潜心修炼','持续历练']" :key="p" :class="{on:game.plan===p}" :aria-pressed="game.plan===p" @click="edit(s=>s.plan=p)">
+   <PlanGlyph :index="i"/>{{planLabel(game,p)}}
+  </button>
+ </div>
+ <small v-if="game.plan==='潜心修炼'">留在洞府打坐，专注积累修为。</small>
+ <small v-else-if="game.plan==='持续历练'">外出寻敌，战斗中获取装备与材料。</small>
+ <small v-else-if="game.rank<4">自动修炼、收集灵砂，炼气圆满后挑战赤焰狼。</small>
+ <small v-else-if="game.rank===10">在山中游历，继续寻宝或重闯天关。</small>
+ <small v-if="game.rank>=4&&game.rank<7&&game.plan==='准备筑基'">默认回府打坐。修为已满，或接到巡山、锻台悬赏时，会外出历练。</small>
+<small v-if="game.rank>=7&&game.rank<10&&game.plan==='准备筑基'">默认打坐，接巡山或锻台悬赏时外出。满修为后会外出历练，集齐信物后回府等待立愿。</small>
+<div class="plan-goal"><p class="hint"><InkIcon name="目标"/>{{objective}}</p>
 <ol v-if="game.rank>0&&game.rank<7" class="pathway" :aria-label="game.rank<4?'筑基条件':'结丹条件'">
  <li v-for="[label,done] in milestones" :class="{met:done}"><i>{{done?'✓':'◇'}}</i>{{label}}</li>
 </ol>
-<p class="hint">{{objective}}</p>
+</div>
 <button v-if="game.rank>=7" @click="openArtifact">本命法宝 · {{forms[game.artifact.form]}} {{game.artifact.level}} 重 →</button>
 <button ref="riseButton" v-if="game.rank<7&&ready(game)" class="on" @click="edit(rise)">{{game.rank===3?'消耗 3 灵砂 · 筑基':'服用结金丹 · 突破'}}</button>
-<Ascent v-if="game.rank>=7" :key="revision" :s="{...game}" @fight="fight" @ascend="i=>edit(s=>rise(s,i))" @companions="openCompanions" @forge="openArtifact"/>
 <button v-if="game.sect.enabled||game.sect.letters.includes(1)" @click="tab='宗门'">{{game.sect.enabled?'自动行程开启中':'有同门来信'}} · 查看宗门</button>
 <button v-if="game.fails>=2" @click="edit(s=>{s.fails=0;s.plan='准备筑基'})">重试</button>
-<p>当前行动完成后执行新计划。气血低于 {{game.risk}}% 自动回府。</p>
-<button @click="edit(s=>s.risk=s.risk===30?15:30)">切换至{{game.risk===30?'进取 · 低于 15% 撤退':'谨慎 · 低于 30% 撤退'}}</button></article>
-<article>
+<div class="safety">
+ <div><b><InkIcon name="谨慎"/>{{game.risk===30?'谨慎':'进取'}}</b> · 气血低于 {{game.risk}}% 自动回府</div>
+ <button @click="edit(s=>s.risk=s.risk===30?15:30)">切换至{{game.risk===30?'进取':'谨慎'}}</button>
+</div>
+<small>当前行动完成后执行新计划。</small>
+</article>
+<article v-if="game.rank>=7" class="chapter">
+ <Ascent :key="revision" :s="{...game}" @fight="fight" @ascend="i=>edit(s=>rise(s,i))" @companions="openCompanions" @forge="openArtifact"/>
+</article>
+<article class="gazette">
 <div v-if="game.spring.stage" class="letter" id="spring">
  <h2><i style="background-position:100% 100%"/>{{springTitle}}</h2>
  <small v-if="game.spring.stage>1">{{game.spring.stage%2?'托赵无极引水':'赠草救苗'}} · {{game.spring.due?'等待回信':'已结缘 · 回礼已入账'}}</small>
@@ -222,14 +214,25 @@ const objective=computed(()=>{
  <small v-if="visitor%2">指点或拆招更能加深交情，修为已满时无法传授。</small>
 </div>
 <h2>仙界见闻</h2>
-<button @click="openCompanions" :class="{on:game.companions.active&&game.companions.active.end<=game.t}">故人同行 · {{game.companions.active?(game.companions.active.end<=game.t?'领取报酬':duration(game.companions.active.end-game.t)):missions[game.companions.done%missions.length].title}} →</button>
-<button @click="openAnnals">山河纪事 · 乡望 {{game.annals.points}} ›</button>
+<div class="stories">
+ <button @click="openCompanions" :class="{on:game.companions.active&&game.companions.active.end<=game.t}">
+  <i class="river"/><span>故人同行<small>{{game.companions.active?(game.companions.active.end<=game.t?'领取报酬':duration(game.companions.active.end-game.t)):missions[game.companions.done%missions.length].title}}</small></span>
+ </button>
+ <button @click="openAnnals"><i class="peaks"/><span>山河纪事<small>乡望 {{game.annals.points}}</small></span></button>
+ <button @click="visit(0)"><i class="friend"/><span>林晚舟<small>{{['前往百草谷','灵芝被采，改期','备丹中','闭关中','金丹已成'][game.stage]}}</small></span></button>
+</div>
 <button v-if="game.karma.ties.some(r=>r.until)" @click="openDispute">百草谷争药 · 前往调停 →</button>
 <button v-if="game.encounters.actor" @click="visit(-1)">{{purpose(game)}} 查看同行 →</button>
-<button @click="visit(0)">林晚舟 · {{['前往百草谷','灵芝被采，改期','备丹中','闭关中','金丹已成'][game.stage]}} ›</button><p>{{game.realm.history.at(-1)?.msg}}</p>
-<button v-if="game.realm.history.at(-1)?.person!==0" @click="visit(game.realm.history.at(-1)?.person??-1)">查看{{names[game.realm.history.at(-1)?.person??-1]||'九州舆图'}} →</button>
-<h2>战报 · {{game.kills}} 胜</h2><p>{{game.report[0]||'初入仙途，尚未交锋。'}}</p>
-<details><summary>近二十回合</summary><p v-for="line in game.report">{{line}}</p></details></article></section>
+<div class="rumor">
+ <span>{{game.realm.history.at(-1)?.msg}}</span>
+ <button v-if="game.realm.history.at(-1)?.person!==0" @click="visit(game.realm.history.at(-1)?.person??-1)">查看{{names[game.realm.history.at(-1)?.person??-1]||'九州舆图'}} →</button>
+</div>
+</article>
+<article class="battle"><h2>战报 <small>{{game.kills}} 胜</small></h2>
+ <p>{{game.report[0]||'初入仙途，尚未交锋。'}}</p>
+ <details v-if="game.report.length"><summary>近二十回合</summary><p v-for="line in game.report">{{line}}</p></details>
+</article>
+</template>
 <Court @spring="openSpring" @friend="visit(0)" v-if="tab==='洞府'" :key="revision" :s="{...game}" @edit="edit"/>
 <Sect v-if="tab==='宗门'" :key="revision" :s="{...game}" @edit="edit" @leave="followRaid"/>
 <Forge :artifact="{...game.artifact}" :save-status="status" :relics="{...game.relics}" :drop-code="selectedCode" @edit="edit" :opponent="selectedDrop>=0?summary?.loot.target??3:3" :drop="selectedDrop" :profile="game.profile" v-if="tab==='人物'" :key="revision+'-'+previewId" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
@@ -237,9 +240,10 @@ const objective=computed(()=>{
  @apply="(items,guard,codes,school,form)=>edit(s=>applyKit(s,items,guard,codes,school,form))"/>
 <World @depart="i=>edit(s=>depart(s,i))" @claim="id=>edit(s=>claim(s,id))" @policy="i=>edit(s=>choose(s,i))" @reward="h=>edit(s=>claimRenown(s,h))" @peace="(i,d)=>edit(s=>reconcile(s,i,d))" @help="id=>edit(s=>support(s,id))" v-if="tab==='世界'" :key="revision+'-'+visitId" :s="{...game}" :start="start"
  @give="id=>edit(s=>id?offer(s,id):gift(s))" @pick="edit(s=>s.pick=true)" @plan="goal=>edit(s=>s.plan=goal)"/>
+</template>
 </fieldset>
-<footer>{{busy?'同步中…':status}}<button :disabled="busy||!owner" @click="save">保存</button><button @click="download">导出</button><button :disabled="busy||!owner" @click="file?.click()">导入</button></footer>
-</template></main>
+<footer v-if="!mini">{{busy?'同步中…':status}}<button :disabled="busy||!owner" @click="save">保存</button><button @click="download">导出</button><button :disabled="busy||!owner" @click="file?.click()">导入</button></footer>
+</main>
 <input hidden ref="file" type="file" accept=".json" @change="upload">
 <div v-if="panel||active<0" class="veil" role="dialog" aria-modal="true" :aria-label="panel||status" @keydown.esc="close">
  <div class="paper" :class="{opening:panel==='存档'}">

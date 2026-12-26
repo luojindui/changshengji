@@ -26,11 +26,18 @@ with sync_playwright() as pw:
         p.set_viewport_size({'width':w,'height':h})
         check('origin')
     tap('.embark')
+    check('guide')
     p.get_by_text('收起',exact=True).tap()
     for w,h in [(1200,940),(390,844),(320,680),(640,320),(768,1024)]:
         p.set_viewport_size({'width':w,'height':h})
         tab(0)
         check('home')
+        active=p.locator('nav [aria-current=page]')
+        assert active.evaluate("""el=>{
+          const r=el.getBoundingClientRect()
+          return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        }""")
+        assert p.locator('.plans button[aria-pressed=true]').count()==1
         tab(1)
         check('court')
         if w==390:

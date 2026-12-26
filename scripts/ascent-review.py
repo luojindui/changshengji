@@ -86,9 +86,9 @@ with sync_playwright() as pw:
     for i,name in enumerate(['负山玄龟','九霄雷鹏']):
         ch.locator('button').filter(has_text='挑战'+name).tap()
         for _ in range(12):
-            if name in p.locator('.caption').inner_text():break
+            if p.locator('.opponent').filter(has_text=name).count():break
             skip(5)
-        expect(p.locator('.caption')).to_contain_text(name)
+        expect(p.locator('.opponent')).to_contain_text(name)
         p.wait_for_timeout(180)
         expect(p.locator('.ascend')).to_have_count(0)
         shot('battle-'+str(i))

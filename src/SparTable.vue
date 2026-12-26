@@ -28,7 +28,7 @@ const styles=computed(()=>[props.baseSchool,props.trialSchool])
  <thead><tr><th scope="col">方案</th><th scope="col">已保存</th><th scope="col">试配</th></tr></thead>
  <tbody>
   <tr v-if="rank>=7"><th scope="row">本命法宝</th><td>{{forms[baseForm]}}{{preview?'（默认）':''}}</td><td>{{forms[trialForm]}}</td></tr>
-  <tr><th scope="row">结果</th><td v-for="(duel,i) in duels" :key="i">{{duel.won?'胜':'撤退'}} · {{duel.moves.length}} 回合</td></tr>
+  <tr><th scope="row">结果</th><td v-for="(duel,i) in duels" :key="i" :class="duel.won?'won':'retreat'">{{duel.won?'胜':'撤退'}} · {{duel.moves.length}} 回合</td></tr>
   <tr v-for="{name,empty,hits} in strikes" :key="name">
    <th scope="row">{{name}}</th>
    <td v-for="(strike,i) in hits" :key="i">
@@ -62,13 +62,21 @@ const styles=computed(()=>[props.baseSchool,props.trialSchool])
 </template>
 
 <style scoped>
-.spar{width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums}
-caption{background:#214b44;color:#fff1cc;padding:7px}
-td,th{border-bottom:1px solid #ccb994;padding:5px 0}
-thead,td:last-child{color:#175749;background:#38776512}
-tbody+tbody{border-top:2px solid #bd9b66}
-tbody+tbody tr:first-child{background:#dce5d5}
+.spar{
+ width:100%;table-layout:fixed;border-spacing:0;text-align:center;
+ font-variant-numeric:tabular-nums;font-size:14px;line-height:1.55
+}
+caption{background:linear-gradient(110deg,#103a39,#245952);border-radius:8px 8px 0 0;color:#fff0c9;font:600 16px/1.5 var(--serif);padding:10px}
+td,th{border-bottom:1px solid #dad9ca;padding:8px 0}
+thead{background:#edeadf}
+th:first-child{width:27%;font-weight:500}
+td:last-child,thead th:last-child{background:#277b6110;color:#135548}
+th:last-child,td:last-child{border-left:1px solid #d3dbcb}
+tbody tr:nth-child(even){background:#ad93510a}
+tbody+tbody tr:first-child{background:#e8eee4}
 td span{display:inline-block;white-space:nowrap;margin-inline:3px}
-.accent{color:#90361f;font-weight:bold}
-@media(max-width:420px){.spar{font-size:14px}}
+.won,.retreat,.accent{font-weight:600}
+.spar .won{color:#0e6d54}
+.spar .retreat,.accent{color:#963e29}
+@media(max-width:360px){.spar{font-size:13px}}
 </style>

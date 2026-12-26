@@ -76,23 +76,27 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 <template>
 <div class="world">
  <div class="top">
-  <button v-for="(m,i) in ['九州舆图','人物志','编年史','师友谱','故人同行']" :class="{on:mode===i}" @click="switchView(i)">{{m}}</button>
+  <button v-for="(m,i) in ['九州舆图','人物志','编年史','师友谱','故人同行']" :class="{on:mode===i}" :aria-pressed="mode===i" @click="switchView(i)">{{m}}</button>
  </div>
  <Companion v-if="mode===4" :s="s" @depart="emit('depart',$event)" @claim="emit('claim',$event)" @person="show" @log="log();type=7"/>
  <section v-else-if="mode===0" class="atlas">
   <div class="map">
    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M22 28Q40 13 78 26L74 74Q50 87 20 72Z M20 72Q35 38 78 26" fill="none" stroke="#794b27" stroke-dasharray="1 1" stroke-width=".48"/></svg>
    <button v-for="(pos,i) in positions" :style="{left:pos[0]+'%',top:pos[1]+'%'}" :aria-pressed="expanded&&place===i" @click="locate(i)">
-    <span class="faces"><i v-for="id in at(i)" :style="portrait(id)"/></span>
+    <span class="faces" aria-hidden="true"><i v-for="id in at(i)" :style="portrait(id)"/></span>
     {{places[i]}} <b>{{at(i).length}}</b>
    </button>
    <small>数字为此地修士人数，含在途</small>
   </div>
-  <article v-if="!expanded">
+  <template v-if="!expanded">
+  <article class="tracking">
    <h2>行迹寻踪</h2>
    <p>轻触地名查看修士行踪。查看地图不会改变修行计划。</p>
-   <button @click="locate(3)">查看百草谷</button>
-   <div class="annals">
+   <button class="on" @click="locate(3)">查看百草谷</button>
+   <h2>此刻山中</h2>
+   <button class="row" v-for="(name,id) in names" @click="show(id)"><i :style="portrait(id)"/>{{name}}<span>{{purpose(id)}} ›</span></button>
+  </article>
+  <article class="annals">
     <h2>山河纪事 · {{s.annals.done}} 篇</h2>
     <p v-if="s.ascent.ending" class="hint">结婴余韵 · {{vows[s.ascent.ending.choice]}}已收到 {{s.ascent.echoes}} 次。</p>
     <template v-if="s.annals.phase">
@@ -116,7 +120,8 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
     <button :disabled="s.annals.points<6" @click="emit('reward',true)">换灵草 ×{{4+benefits(s.annals.ends).grass}}</button>
     <button :disabled="s.annals.points<6" @click="emit('reward',false)">换灵石 ×{{40+benefits(s.annals.ends).gold}}</button>
     <button @click="log();type=6">纪事卷宗 →</button>
-   </div>
+  </article>
+  <article>
    <div class="errand">
     <h2>山中同行 · 已结伴 {{s.encounters.done}} 次</h2>
     <template v-if="s.encounters.actor">
@@ -154,11 +159,10 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
     </template>
     <button v-if="s.karma.last" @click="log();type=5">查看恩怨记录 →</button>
    </div>
-   <h2>此刻山中</h2>
-   <button class="row" v-for="(name,id) in names" @click="show(id)"><i :style="portrait(id)"/>{{name}}<span>{{purpose(id)}} ›</span></button>
   </article>
+  </template>
   <article v-else ref="detail" class="place-detail">
-   <button style="float:right" @click="collapse">收起</button>
+   <button class="collapse" @click="collapse">收起</button>
    <h2>{{places[place]}}</h2>
    <p>{{['青云宗弟子在此闭关，静候破境。','石傀携有灵砂，山巅常有赤焰狼出没。','竹林深处，静修时每秒积累两点修为。','赤芝与月露草各有生长周期。'][place]}}</p>
    <template v-if="place===3">
@@ -251,52 +255,80 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 </div>
 </template>
 <style scoped>
-.annals{margin-top:16px;background:#f3ebd8;border-left:4px solid #257869;padding:10px 14px}
-.annals small{display:block;font-size:14px;color:#54432e;line-height:1.7}
-.annals .timeline{font-weight:700;color:#17574b;margin:10px 0 4px}
-.annals summary{padding:12px 0;color:#195249;cursor:pointer}
-.annals button{margin:6px 4px 6px 0}
-.vendetta{background:#f0ead8;padding:10px 14px;border-left:3px solid #98543c}
-.tie{border-top:1px solid #c9b58b;padding-block:12px}
-.tie small{display:block;margin-top:6px;color:#574434}
-.errand{margin-block:12px;border-block:1px solid #b39862;padding:8px 4px 14px}
-.errand small{display:block;font-size:15px;color:#51422f;line-height:1.65}
-.errand button{margin:6px 0}
-.top{text-align:center;padding:10px 0;border-bottom:1px solid #b69869}
-.top{display:flex;justify-content:center;gap:3px}
-.top button{flex:1;min-width:0;padding:4px 0;margin:0}
+.top{display:flex;align-items:center;border:1px solid #d6d5bf;border-radius:10px;background:#fffdf3dd;padding:4px;gap:4px;margin-bottom:16px}
+.top button{flex:1;margin:0;min-width:0;padding:2px;font:600 16px var(--serif);border-color:transparent}
+.top button:not(.on):not(:hover){background:transparent;box-shadow:none}
+.atlas{grid-template-columns:minmax(0,1.6fr) minmax(310px,1fr)}
+.map,.network{width:100%;min-width:0;position:relative;align-self:start;border-radius:12px;box-shadow:inset 0 0 0 1px #aa864177,inset 0 0 0 5px #fff6d455}
+.map{background:var(--world-map) center/cover;aspect-ratio:1.5}
 .map svg,.network svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.faces{display:flex;position:absolute;bottom:92%;left:50%;transform:translateX(-50%)}
-.faces i{width:32px;margin:0 1px}
-@media(min-width:1000px){.faces i{width:38px}}
-@media(max-width:520px){.faces i{margin:0 -2px}}
-.network{position:relative;aspect-ratio:1.16;align-self:center;background:linear-gradient(#fdf5e1bf,#fdf5e1c9),var(--world-map) center/cover}
-.network button,.self{position:absolute;transform:translate(-50%,-50%);font-size:14px;text-align:center;white-space:nowrap}
-.network button{background-color:#fff6df;padding:5px 8px}
-.network i,.self .portrait{margin:0 auto 3px;width:clamp(38px,5vw,65px)}
-.self{left:50%;top:50%;padding:4px 10px;background:#163733;color:#fff0c9;border:1px solid #ba9b5b;border-radius:6px;max-width:45%;white-space:normal;overflow-wrap:anywhere}
-@media(max-width:520px){.network button{font-size:12px}.faces i{width:23px}.map .faces{bottom:89%}.network{aspect-ratio:1.24}.network+article{padding-block:4px}.network+article p{margin:4px 0}.top button{font-size:clamp(12px,3.6vw,14px)}.self{max-width:37%;font-size:12px}}
-.atlas{grid-template-columns:1.65fr 1fr}
-.place-detail{scroll-margin-bottom:72px}
-.map{position:relative;background-size:100% 100%;aspect-ratio:1.5;align-self:start}
-.map button{position:absolute;transform:translate(-50%,-50%);background:#fff8e5f5;color:#283f38;border:2px solid #b5945c;box-shadow:0 3px 10px #142c3960;white-space:nowrap;border-radius:20px}
-.map button[aria-pressed=true]{background:#155b54;color:#fff9dd;border-color:#ffde88}
-.map b{color:white;background:#9e4130;border-radius:50%;display:inline-block;min-width:1.5em}
-.map small{position:absolute;bottom:0;right:0;background:#fff9e2e0;padding:1px 6px}
-i{display:block;border:1px solid #b79965;border-radius:50%;width:38px;aspect-ratio:1}
+.map button,.network button,.self{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;margin:0}
+.map button{background:#163e3af5;color:#fff8df;border:1px solid #edca8e;box-shadow:0 3px 10px #142c3960;display:flex;align-items:center;gap:8px;border-radius:24px;padding:5px 9px 5px 15px;font:600 16px var(--serif)}
+.map button[aria-pressed=true],.map button:enabled:hover{background:#fff4d5;color:var(--ink);border-color:#9c652f}
+.map b{color:#133934;background:#ffe5b3;border-radius:50%;min-width:1.6em;font:600 13px/1.6 system-ui,sans-serif}
+.map small{position:absolute;bottom:0;right:0;background:#fffcf0de;padding:2px 8px;border-radius:7px 0 12px 0}
+i{display:block;flex-shrink:0;border:1px solid #d6ac69;background-color:#fcf3da;border-radius:50%;width:38px;aspect-ratio:1}
+.faces{display:flex;position:absolute;bottom:95%;left:50%;transform:translateX(-50%)}
+.faces i{width:clamp(24px,3.2vw,38px);margin:0 -1px;box-shadow:0 0 0 1px #fff9e7,0 2px 7px #13333260}
 .row,.bio,.roster,.event{display:flex;align-items:center;gap:10px}
-.row{width:100%;padding:6px 8px}
-.row span{margin-left:auto;font-size:14px}
+.row{width:100%;padding:7px 6px;margin:0;border-color:transparent;font-family:var(--serif);font-weight:700;font-size:16px}
+.row:not(:hover){background:transparent;box-shadow:none}
+.row+.row{border-top-color:#b99e633b}
+.row span{margin-left:auto;font:400 14px/1.5 system-ui,sans-serif;text-align:right}
+.row:not(:hover) span{color:var(--muted)}
+.tracking>p{color:var(--muted);margin:7px 0}
+.tracking h2:nth-of-type(2){margin-top:16px}
+.place-detail{scroll-margin-bottom:72px}
+.collapse{float:right}
+.annals small,.errand small,.tie small{display:block;font-size:14px;line-height:1.7}
+.annals .timeline{font-weight:600;color:#17574b;margin:10px 0 4px}
+.annals summary{padding:10px 0;color:#195249;cursor:pointer}
+.annals button{margin:6px 4px 6px 0}
+.annals details,.tie,.vendetta{border-top:1px solid #b99e634d}
+.annals details:first-of-type{margin-top:12px}
+.annals details:last-of-type{margin-bottom:8px}
+.vendetta{padding-top:14px;margin-top:16px}
+.tie{padding-block:12px}
+.tie small{margin-top:6px}
+.errand button{margin:6px 0}
+.network{aspect-ratio:1.16;background:linear-gradient(#fdf9ecb8,#fdf9ecc9),var(--world-map) center/cover}
+.network button,.self{font-size:14px;padding:6px 10px;border-radius:9px}
+.network button:not(.on):not(:hover){background:#fffdf3}
+.network i,.self .portrait{margin:0 auto 4px;width:clamp(38px,5vw,65px)}
+.self{left:50%;top:50%;background:#153b39;color:#ffefcc;border:1px solid #ba9b5b;max-width:45%;white-space:normal;overflow-wrap:anywhere}
 .roster{gap:3px}
-.roster button{flex:1;margin:0;padding:4px 0;border-color:transparent;font-size:14px}
-.roster button[aria-pressed=true]{border-color:#ae8745;background:#d8e4cf;color:#194843}
-.roster i{margin:0 auto;width:42px}
-.bio{gap:18px;margin:18px 0}
-.bio i{width:30%;border-radius:8px}
+.roster button{flex:1;margin:0;padding:6px 0;border-color:transparent;font-size:14px}
+.roster button[aria-pressed=true]{border-color:#548b7b;background:#e1f0e7;color:var(--ink)}
+.roster i{margin:0 auto 4px;width:42px}
+.bio{gap:16px;margin:18px 0;border-radius:10px;background:linear-gradient(100deg,#faf7ec77,#faf7ecea 40%,#faf7ecd9),var(--world-map) center/cover}
+.bio i{width:30%;border-radius:9px}
 .bio h2{margin:0 0 6px}
 .history{max-width:820px;margin:auto}
-select{font:inherit;color:inherit;min-height:44px;background:#fff6df;border:1px solid #b79965;padding:0 12px;margin:2px}
-.event{border-left:2px solid #b79965;padding:12px;flex-wrap:wrap;margin-left:6px;border-bottom:1px dashed #b7996580}
+select{font:inherit;color:inherit;min-height:44px;background:#fffef9;border:1px solid #cec6ad;padding:0 12px;margin:2px;border-radius:6px;max-width:100%}
+.event{position:relative;border-left:1px solid #beaa77;padding:12px;flex-wrap:wrap;margin-left:6px;border-bottom:1px dashed #b7996550}
+.event:before{content:"";position:absolute;top:18px;left:-4px;width:7px;height:7px;background:#a5583e;transform:rotate(45deg)}
 .event div{flex:1;min-width:min(100%,240px)}
-@media(max-width:800px){.atlas{display:block}.map button{font-size:14px;padding:4px 9px}.map small{font-size:11px}.row{margin:3px 0}}
+@media(max-width:900px){
+ .atlas{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ .tracking{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+ .tracking h2,.tracking p,.tracking button:not(.row){grid-column:1/-1}
+ .tracking .row{gap:6px;font-size:14px}
+ .tracking .row i{width:32px;grid-row:1/3}
+ .tracking .row span{font-size:13px}
+ .map button{font-size:14px;padding:4px 8px;gap:6px}
+ .map small{font-size:11px}
+ .network{margin:0}
+}
+@media(max-width:540px){
+ .network button,.self{font-size:12px;padding:5px 7px}
+ .network{aspect-ratio:1.05;min-height:296px}
+ .self{max-width:37%}
+ .top{padding:3px;gap:1px;margin-bottom:12px}
+ .top button{font-size:clamp(12px,3.6vw,15px);padding:0}
+ .top button:first-child,.top button:last-child{flex:1.22}
+ .tracking .row{display:grid;grid-template-columns:auto 1fr;gap:0 6px;text-align:left}
+ .tracking .row span{margin:0;text-align:left;font-size:12px}
+ .map{min-height:218px}
+ .bio{gap:10px;font-size:14px}
+}
 </style>

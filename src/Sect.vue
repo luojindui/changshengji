@@ -38,9 +38,9 @@ function add(s:State){
 <template>
 <div class="sect">
  <div class="banner" :class="{short:page!==0}">
-  <div><strong>青云宗</strong>　{{titles[s.sect.title]}}　·　贡献 {{s.sect.credit}}</div>
+  <div><strong>青云宗</strong><span>{{titles[s.sect.title]}}　·　贡献 {{s.sect.credit}}</span></div>
  </div>
- <div class="tabs"><button v-for="(t,i) in tabs" :class="{on:page===i}" @click="page=i">{{t}}<sup v-if="i===3&&s.sect.letters.includes(1)">●</sup></button></div>
+ <div class="tabs"><button v-for="(t,i) in tabs" :class="{on:page===i}" :aria-pressed="page===i" @click="page=i">{{t}}<sup v-if="i===3&&s.sect.letters.includes(1)">●</sup></button></div>
  <section v-if="page===0">
   <article>
    <h2>弟子名册</h2>
@@ -61,13 +61,15 @@ function add(s:State){
   <article>
    <h2>悬赏榜</h2>
    <small>一次接一单，交付另得 15 灵石。物资任务在交付时扣料。</small>
-   <div v-for="(o,i) in orders" class="line">
-    <b>{{o}}</b> · {{rewards[i]}} 贡献
+   <div v-for="(o,i) in orders" class="line order" :class="{accepted:s.sect.contract===i}">
+    <div>
+    <b>{{o}}</b> <span>{{rewards[i]}} 贡献</span>
     <p>{{['接单后击败 8 只妖兽','交付 6 份灵草','交付 3 块玄铁'][i]}}</p>
-    <template v-if="s.sect.contract===i">
+    </div>
+    <div v-if="s.sect.contract===i">
      <button class="on" :disabled="progress(s)<requirements[i]" @click="emit('edit',turnIn)">交付 {{Math.min(progress(s),requirements[i])}} / {{requirements[i]}}</button>
      <button @click="emit('edit',g=>g.sect.contract=-1)">放弃</button>
-    </template>
+    </div>
     <button v-else :disabled="!s.sect.title||s.sect.contract>=0" @click="emit('edit',g=>accept(g,i))">接取</button>
    </div>
   </article>
@@ -97,7 +99,7 @@ function add(s:State){
   <p v-if="!s.sect.letters.some(Boolean)">尚无来信。炼气后，收获灵草、攒够玄铁或突破筑基都可能引来同门飞书。</p>
   <template v-for="(l,i) in letters">
    <div v-if="s.sect.letters[i]" class="line">
-    <b>{{names[l.who]}} · {{l.title}}</b><p>{{l.text}}</p>
+    <b class="sender"><i aria-hidden="true" :style="{backgroundPosition:(l.who%2)*100+'% '+Math.floor(l.who/2)*100+'%'}"/>{{names[l.who]}} · {{l.title}}</b><p>{{l.text}}</p>
     <template v-if="s.sect.letters[i]===1">
      <button class="on" :disabled="i===1?s.arts.grass<4:i===2?s.arts.ore<2:i===3&&(s.foe>=4||s.sect.expedition>=0)" @click="answer(i,true)">应允</button>
      <button @click="answer(i,false)">婉拒</button>
@@ -117,23 +119,53 @@ function add(s:State){
    <select :aria-label="'条件'+i" :value="r.when" @change="rule(i,'when',$event)"><option v-for="(t,k) in triggers" :value="k">{{t}}</option></select>
    <input type="number" min="0" :aria-label="'阈值'+i" :disabled="!r.when||r.when===5" :value="r.limit" @change="rule(i,'limit',$event)">
    <select :aria-label="'行动'+i" :value="r.act" @change="rule(i,'act',$event)"><option v-for="(t,k) in trips" :value="k">{{t}}</option></select>
-   <div><button :disabled="!i" @click="shift(i,-1)">↑</button><button :disabled="i===s.sect.routes.length-1" @click="shift(i,1)">↓</button><button @click="shift(i,0)">删除</button></div>
+   <div><button aria-label="上移" :disabled="!i" @click="shift(i,-1)">↑</button><button aria-label="下移" :disabled="i===s.sect.routes.length-1" @click="shift(i,1)">↓</button><button @click="shift(i,0)">删除</button></div>
   </div>
  </article>
 </div>
 </template>
 <style scoped>
-.banner,.zone{aspect-ratio:3.1;background:var(--mountains) center top / 100% 302%;position:relative}
-.banner>div{position:absolute;bottom:7%;left:4%;padding:6px 14px;border-left:3px solid #e4bd6b;background:#112f32ed;color:#fff6d7}
-strong{font-size:1.35em;letter-spacing:.15em}
-.short{aspect-ratio:6;background-size:100% auto;background-position:center 10%}
+.banner,.zone{aspect-ratio:3.1;background:var(--mountains) center top / 100% 302%;position:relative;border-radius:10px}
+.banner{border-radius:12px 12px 0 0;aspect-ratio:4;background-size:100% auto;background-position:center 6%}
+.banner>div{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:16px;padding:32px 24px 16px;background:linear-gradient(transparent,#0c282ad9);color:#fff8dd;text-shadow:0 1px 5px #132f30}
+.banner span{border-left:1px solid #e4bd6b;padding-left:16px}
+strong{font:700 30px var(--brush);letter-spacing:.15em}
+.short{aspect-ratio:7;background-position:center 10%}
 .zone{background-position:center 50%}.fire{background-position:center bottom}
-.tabs,.market,.route{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
-.tabs{padding:6px 2%;border-bottom:1px solid #c5aa7d}
-.tabs button{flex:1;padding:4px;margin:0}
-sup{color:#be5235}
-.line{padding:14px 0;border-bottom:1px dashed #c4aa7e}
-select,input{font:inherit;min-height:44px;color:inherit;background:#fff7e3;border:1px solid #b59861;border-radius:4px;min-width:0}
-input{width:65px}.route button{min-width:44px}
-@media(max-width:740px){.short{aspect-ratio:4}.tabs{gap:3px}.tabs button{font-size:14px}.route{display:grid;grid-template-columns:65px 1fr 58px}.route select:last-of-type{width:110px}.route div{grid-column:2/4;justify-self:end}input{width:100%}}
+.tabs,.line:not(.route){display:flex;align-items:center;gap:6px;justify-content:space-between}
+.tabs{border:1px solid #d6d5bf;border-top:0;border-radius:0 0 10px 10px;background:#fffdf3ed;padding:4px;gap:4px;margin-bottom:16px}
+.tabs button{flex:1;margin:0;min-width:0;padding:2px;font:600 16px var(--serif);border-color:transparent}
+.tabs button:not(.on):not(:hover){background:transparent;box-shadow:none}
+sup{color:#c55330;margin-left:3px}
+.on sup{color:#ffcc7b}
+.line{padding:14px 0;border-top:1px solid #b3996550;flex-wrap:wrap}
+.order:first-of-type{margin-top:12px}
+.order b,.sender{font:700 17px var(--serif)}
+.order span{color:#91432c;font-size:13px;margin-left:6px}
+.order p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.order>div+div{display:flex}
+.order.accepted{border-left:3px solid var(--jade-deep);padding-left:10px;background:#edf3e9}
+.order button{margin:0 2px}
+.sender{display:flex;align-items:center;gap:12px}
+.sender i{width:44px;aspect-ratio:1;background:var(--faces) 0 0/200% 200%;border:1px solid #b9a675;border-radius:50%}
+.route{display:grid;grid-template-columns:80px 1fr 95px 1fr auto;gap:10px;align-items:center;padding:9px 6px}
+.route button{min-width:44px}
+select,input{font:inherit;min-height:44px;color:inherit;background:#fffef9;border:1px solid #cec6ad;border-radius:6px;min-width:0;padding:0 5px;width:100%}
+@media(max-width:790px){
+ .banner{aspect-ratio:2.75;background-size:100% 302%;background-position:center top}
+ .banner>div{padding:18px 14px 9px;font-size:14px;gap:10px}
+ .banner span{padding-left:10px}
+ strong{font-size:23px}
+ .short{aspect-ratio:4;background-size:100% auto;background-position:center 6%}
+ .tabs{gap:2px;margin-bottom:12px}
+ .tabs button{font-size:15px}
+ .route{grid-template-columns:68px 1fr 62px;gap:4px;padding-inline:0}
+ .route select:last-of-type{width:108px;max-width:none}
+ .route div{grid-column:2/4;justify-self:end}
+ .route button{padding-inline:5px}
+}
+@media(max-width:480px){
+ .route{font-size:14px}
+ .route div button{margin-inline:1px;padding-inline:4px}
+}
 </style>

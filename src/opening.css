@@ -1,0 +1,229 @@
+/* 入世卷。原画在图集上半幅，右边以纸色过渡到题字区。 */
+.paper.opening {
+  --leaf: #faf7ef;
+  width: min(1110px, 100%);
+  position: relative;
+  display: grid;
+  grid-template-columns: 47% minmax(0, 1fr);
+  background: linear-gradient(90deg, var(--leaf) 62%, #f4f3eb);
+  overflow: hidden;
+}
+.paper.opening::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid #c8ae7f99;
+  border-radius: 7px;
+  pointer-events: none;
+}
+.paper.opening > header {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 4%;
+  padding: 0;
+  border: none;
+  background: none;
+}
+.opening > header :is(strong,span) {display: none}
+.paper.opening > article {padding: 30px 8% 16px 4%; align-self: center}
+.frontispiece {
+  min-height: 455px;
+  position: relative;
+  background:
+    linear-gradient(to left, var(--leaf), transparent 24%),
+    radial-gradient(ellipse at left 22%, #fbf6e8e8 7%, transparent 34%),
+    var(--jade) 48% top / auto 201%;
+}
+.frontispiece strong, .frontispiece span {
+  position: absolute;
+  writing-mode: vertical-rl;
+  line-height: 1;
+  top: 8%;
+  color: #112f32;
+  letter-spacing: .1em;
+}
+.frontispiece strong {
+  left: 9%;
+  font: bold clamp(48px, 6.1vw, 76px)/1 var(--brush);
+  white-space: nowrap;
+  text-shadow: 0 0 16px #ffffef, 0 2px 6px #fff9e2;
+}
+.frontispiece span {
+  left: 4%;
+  margin-top: 6%;
+  padding: 7px 4px;
+  border-radius: 3px;
+  background: #ab4029;
+  color: #fffae9;
+  font: bold 14px/1 var(--brush);
+  outline: 1px solid #ffedd083;
+  outline-offset: -3px;
+}
+.opening article h2 {margin: 16px 0 10px}
+.opening h2.volume-title {margin-top: 0}
+.opening h2 small {margin-left: 8px}
+.opening small {
+  color: var(--muted);
+  font: 400 13px/1.45 "PingFang SC", "Microsoft Yahei", sans-serif;
+  letter-spacing: 0;
+}
+.volumes, .talents {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px}
+.opening :is(.volumes, .talents) button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 9px 4px;
+  background: #fffcf6a1;
+  border: 1px solid #c6b797bc;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.opening :is(.volumes,.talents) b {font: bold 17px/1.45 var(--serif); text-wrap: balance}
+@media (hover: hover) {
+  .opening :is(.volumes, .talents) button:enabled:hover:not(.on) {
+    background: #eff4eb;
+    border-color: var(--jade-deep);
+  }
+}
+.opening :is(.volumes,.talents) button.on, .opening :is(.volumes,.talents) button.on:enabled:hover {
+  color: #14574e;
+  background: linear-gradient(115deg, #e9f5eb, #d5e7de);
+  border-color: #267b6b;
+  box-shadow: inset 0 0 0 1px #267b6b;
+}
+.opening :is(.volumes,.talents) button.on small {color: #28594f}
+.opening :is(.volumes,.talents) button.on::after {
+  content: "✓";
+  background: #17695b;
+  color: #fff;
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 21px;
+  height: 19px;
+  border-radius: 0 5px 0 12px;
+  font: bold 13px/18px sans-serif;
+}
+.paper.opening .dao-name, .affinity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  border: 0;
+}
+.paper.opening .dao-name input {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  background: #fffdf8;
+  padding: 6px 14px;
+  font: 16px var(--serif);
+  border: 1px solid #c8bfa5;
+  border-radius: 6px;
+}
+.affinity {margin-top: 4px; font-size: 14px}
+.affinity b {color: #96482b; white-space: nowrap}
+.affinity button, .volume-import button {
+  color: var(--jade-deep);
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  margin: 0;
+  background: none;
+  border: 0;
+  padding: 2px 6px;
+  font-weight: 600;
+}
+.affinity button {margin-left: auto}
+.opening svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+.opening .talents button {justify-content: flex-start}
+.talent small {text-wrap: balance}
+.talent svg {width: 34px; height: 34px; margin-bottom: 3px; color: #936b38}
+.talent.on svg {color: var(--jade-deep)}
+.opening .talent-note {display: block; margin-top: 9px}
+.innate {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 15px;
+  font-size: 14px;
+  margin: 16px 0;
+}
+.innate b {color: #984729; font-size: 16px}
+.innate span, .innate small {white-space: nowrap}
+.opening button.on.embark {
+  width: 100%;
+  margin: 0;
+  min-height: 55px;
+  background: linear-gradient(95deg,#104a47f2,#1b705fee,#104a47f2),var(--world-map) center 40% / cover;
+  color: #fff5db;
+  border: 1px solid #164940;
+  outline: 1px solid #d6b077a1;
+  outline-offset: -5px;
+  font: bold 19px/1.4 var(--serif);
+  letter-spacing: .12em;
+  box-shadow: 0 4px 10px #1d584725;
+}
+.opening button.on.embark:enabled:hover {filter: brightness(1.12)}
+.opening button.on.embark:focus-visible {outline: 3px solid #963922; outline-offset: 2px}
+.volume-import {display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; font-size: 14px}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .paper.opening {grid-template-columns: 39% minmax(0, 1fr)}
+  .frontispiece {background-position: center, center, 54% top}
+  .frontispiece strong {left: 13%}
+  .paper.opening > article {padding-inline: 2% 6%}
+}
+@media (max-width: 760px) {
+  .paper.opening {display: block; max-width: 500px}
+  .frontispiece {
+    min-height: 0;
+    aspect-ratio: 2.6;
+    background:
+      linear-gradient(to top, var(--leaf), transparent 32%),
+      radial-gradient(ellipse at 12% 30%, #fbf6e8eb, transparent 40%),
+      var(--jade) 47% top / 128% auto;
+  }
+  .frontispiece strong {left: 13%; font-size: clamp(25px, 8.4vw, 39px)}
+  .frontispiece span {left: 5%; margin-top: 2%; font-size: 12px}
+  .paper.opening > header {top: 8px; right: 10px}
+  .opening > header button {background-color: var(--leaf)}
+  .paper.opening > article {padding: 4px 5% 8px}
+  .opening article h2 {font-size: 18px; margin: 10px 0 6px}
+  .volumes,.talents {gap: 7px}
+  .opening :is(.volumes,.talents) button {padding: 6px 3px}
+  .opening :is(.volumes,.talents) b {font-size: 16px}
+  .opening :is(.volumes,.talents) button.on::after {width: 17px; height: 16px; font-size: 11px; line-height: 15px}
+  .talent svg {width: 28px; height: 28px}
+  .affinity {gap: 6px; margin-top: 0}
+  .innate {margin: 10px 0; gap: 0 10px; min-height: 41px; align-content: center}
+  .opening button.on.embark {min-height: 49px; font-size: 17px}
+  .volume-import {margin: 0}
+}
+@media (max-width: 366px) {
+  .opening small {font-size: 12px}
+  .opening :is(.volumes,.talents) b {font-size: 14px}
+  .affinity span {font-size: 12px}
+  .opening article h2 {margin-block: 5px}
+  .innate, .affinity, .volume-import {font-size: 13px}
+  .innate {column-gap: 6px}
+}
+
+@media (min-width: 521px) and (max-width: 760px) and (max-height: 520px) {
+  .frontispiece {aspect-ratio: 4.5; background-size: auto, auto, 105% auto; background-position: center, center, center 4%}
+  .frontispiece strong {font-size: 28px}
+  .frontispiece span {margin-top: 1%}
+}

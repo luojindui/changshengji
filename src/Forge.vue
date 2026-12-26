@@ -36,7 +36,7 @@ function inspectItem(id:number,code=best(id)){
 }
 const slot=ref(0),target=ref(props.opponent),practice=ref(0)
 const slots=['佩剑','道袍','玉佩']
-const colors=['#946341','#557686','#48836a','#127a81','#525f97','#428044','#ad432f']
+const attributes={max:'气血上限',atk:'攻击',def:'防御'}
 const ids=computed(()=>gear.map((_,i)=>i).filter(i=>i%3===slot.value))
 if(props.drop>=0)inspectItem(props.drop,props.dropCode)
 const missing=computed(()=>draft.value.filter(i=>i>=0&&!props.bag[i]).map(i=>gear[i]))
@@ -54,43 +54,55 @@ function reset(){form.value=props.artifact.form;school.value=props.relics.school
 </div>
 <section class="forge">
  <article>
-  <div class="likeness"><b>{{profile.name}}</b><span>{{ranks[rank]}}</span></div>
+  <div class="likeness"><span>{{ranks[rank]}}</span><b>{{profile.name}}</b></div>
+  <div class="attributes">
+   <small>{{practice?'预演'+ranks[trialRank]:'试配属性'}}<br>对比已保存</small>
+   <div v-for="(name,key) in attributes" :key="key">
+    <small>{{name}}</small><b>{{trial.stats[key]}}</b>
+    <em v-if="trial.stats[key]!==base.stats[key]" :class="{lost:trial.stats[key]<base.stats[key]}">{{trial.stats[key]>base.stats[key]?'+':''}}{{trial.stats[key]-base.stats[key]}}</em>
+   </div>
+  </div>
   <SoulForge v-if="rank>=7" :a="artifact" :form="form" :gold="gold" :ore="arts.ore" :preview="false" :save-status="saveStatus" @apply="emit('apply',equip,props.guard,relics.saved,relics.school,form)" @select="i=>form=i" @refine="level=>emit('edit',s=>refine(s,level))"/>
   <button v-if="rank>=7" @click="practice=0;target=5;jump(2)">试剑 · 熔岩巨像 →</button>
-  <h2 ref="kit">随身装备</h2>
-  <small>灵砂 {{sand}}　·　点选部位试配</small>
+  <h2 ref="kit">随身装备<small>灵砂 {{sand}}　·　点选部位试配</small></h2>
   <div class="slots">
    <button v-for="(id,i) in draft" :key="i" :aria-pressed="slot===i" @click="slot=i">
     <Relic :id="id<0?i:id" :class="{empty:id<0}"/>
     <small>{{slots[i]}}</small><b>{{gear[id]||'未装备'}}{{arts.forged[id]?' +'+arts.forged[id]:''}}</b>
    </button>
   </div>
-  <p v-if="draft[slot]>=0">试配 · {{gear[draft[slot]]}} · {{describe(codes[slot])}}</p>
-  <button class="item" :class="{selected:draft[slot]===i}" v-for="i in ids" :key="i" @click="inspectItem(i)">
-   <b :style="{color:colors[i]}">{{gear[i]}}{{arts.forged[i]?' +'+arts.forged[i]:''}}</b><span>{{effects[i]}}</span><small>{{bag[i]?'× '+bag[i]:'仅试用'}}</small>
+  <p class="selection" v-if="draft[slot]>=0">试配 · {{gear[draft[slot]]}} · {{describe(codes[slot])}}</p>
+  <button class="item" :aria-pressed="draft[slot]===i" v-for="i in ids" :key="i" @click="inspectItem(i)">
+   <Relic :id="i"/><b>{{gear[i]}}{{arts.forged[i]?' +'+arts.forged[i]:''}}</b><span>{{effects[i]}}</span><small>{{bag[i]?'× '+bag[i]:'仅试用'}}</small>
   </button>
   <Tempering :r="relics" :bag="bag" :id="draft[slot]>=0?draft[slot]:slot" :code="draft[slot]>=0?codes[slot]:-1"
    @edit="fn=>emit('edit',fn)" @select="c=>inspectItem(draft[slot]>=0?draft[slot]:slot,c)"/>
   <button @click="draft[slot]=-1;codes[slot]=0;inspect=-1">卸下{{slots[slot]}}</button>
   <h2>流派 · {{finishers[school]}}</h2>
-  <button v-for="(name,i) in schools" :class="{on:i===school}" @click="school=i">{{name}}</button>
+  <div class="choices">
+   <button v-for="(name,i) in schools" :aria-pressed="school===i" :class="{on:i===school}" @click="school=i">{{name}}</button>
+  </div>
   <p>炼气中期起，蓄势六层后施放。{{['四倍攻击。','三倍攻击，敌人本回合无法反击。','两倍半攻击，护盾增加防御的两倍。','两倍半攻击，回复气血上限的 8%。','三倍攻击，灵根克制时五倍。'][school]}}</p>
   <p v-if="school===4">试剑目标属{{'金木水火土'[enemyRoots[target]]}}，{{counters(profile.root,target)?'灵根克制':'无克制'}}。</p>
   <h2>首领起手</h2>
   <button :class="{on:guard}" @click="guard=true">灵风护体</button>
   <button :class="{on:!guard}" @click="guard=false">直接进攻</button>
   <p>{{guard?'首回合增加 40 护盾，下一回合进攻。':'省去护体回合，尽早积攒飞剑。'}}</p>
-  <button class="on" :disabled="!!missing.length||!changed" @click="emit('apply',draft,guard,codes,school,rank>=7?form:0)">应用到下场战斗</button>
-  <button @click="reset">还原</button>
+  <div class="apply">
+   <button class="on" :disabled="!!missing.length||!changed" @click="emit('apply',draft,guard,codes,school,rank>=7?form:0)">应用到下场战斗</button>
+   <button @click="reset">还原</button>
+  </div>
   <p role="status">{{missing.length?'尚缺 '+missing.join('、')+'，可继续试剑':changed?'方案尚未应用':saveStatus!=='已存档'?saveStatus:pending?'方案已保存，下次交战生效':'方案已生效'}}</p>
   <small>当前穿戴　{{wear.map((i,k)=>i<0?'空':gear[i]+' '+describe(relics.active[k])).join(' / ')}}</small>
  </article>
  <article>
   <h2 ref="pouch">行囊 · 持有 {{inventory.filter(Boolean).length}} 种</h2>
-  <button v-for="(label,i) in ['全部','装备','材料','丹药']" :class="{on:i===category}" @click="category=i;inspect=-1">{{label}}</button>
+  <div class="choices">
+   <button v-for="(label,i) in ['全部','装备','材料','丹药']" :aria-pressed="category===i" :class="{on:i===category}" @click="category=i;inspect=-1">{{label}}</button>
+  </div>
   <div class="pouch">
    <template v-for="(label,i) in allNames">
-    <button v-if="!category||category===(i<7?1:i<12?2:3)" :aria-pressed="inspect===i" @click="inspectItem(i)">
+    <button :class="{owned:inventory[i]}" v-if="!category||category===(i<7?1:i<12?2:3)" :aria-pressed="inspect===i" @click="inspectItem(i)">
      <Relic :id="i" :class="{empty:!inventory[i]}"/>{{label}}<small>{{inventory[i]?'×'+inventory[i]:i<7?'仅试用':'未持有'}}</small>
     </button>
    </template>
@@ -120,33 +132,89 @@ function reset(){form.value=props.artifact.form;school.value=props.relics.school
 </section>
 </template>
 <style scoped>
-.slots,.selectors{display:flex;gap:6px;margin:12px 0}
-.slots button{flex:1;padding:8px 0;margin:0;background:#f7f1df;color:#25453e}
-.slots button[aria-pressed=true],.item.selected{background:#e3ebd8;border-color:#2e7667;box-shadow:inset 0 -3px #337369}
-svg,.slots small{display:block;margin:auto;width:44px}
-.item{display:grid;width:100%;grid-template-columns:auto 1fr auto;align-items:center;margin:5px 0;gap:5px}
-.item:hover{color:#203d39!important;background:#e4e7cc!important}
-select{font:inherit;color:inherit;background:#faf4e5;border:1px solid #b99e69;border-radius:4px;min-height:44px;flex:1;min-width:0}
+.forge h2:not(:first-child){margin-top:22px}
+.forge h2 small{font:normal 13px/1.5 sans-serif;letter-spacing:0;margin-left:auto;padding-left:8px;text-align:right}
+.forge h2:has(small)::after{display:none}
+.likeness{
+ aspect-ratio:3.25;
+ background:linear-gradient(75deg,#092f2fef,transparent 62%),var(--jade) center 4%/100% auto;
+ display:flex;align-items:start;flex-direction:column;justify-content:center;
+ border-radius:9px 9px 0 0;color:#fffbed;padding:3% 4%;container-type:inline-size;
+ text-shadow:0 1px 3px #102e2c;overflow-wrap:anywhere
+}
+.likeness b{max-width:47%;font:700 clamp(17px,5vw,29px)/1.22 var(--brush);letter-spacing:.08em;text-wrap:balance}
+@container (width < 395px){.likeness b{font-size:8cqi}}
+.likeness span{color:#ffe4a5;font-family:var(--serif);letter-spacing:.15em}
+.attributes{
+ display:grid;grid-template-columns:1.35fr repeat(3,1fr);align-items:center;text-align:center;
+ background:linear-gradient(110deg,#103a39,#245952);border-radius:0 0 9px 9px;padding:10px 3%;color:#fffaf0;font-variant-numeric:tabular-nums
+}
+.attributes div{border-left:1px solid #efdca343}
+.attributes small{display:block;font-size:13px;color:#cae4db}
+.attributes>small{color:#ffe5ac;padding-right:4px}
+.attributes b{font-size:18px}
+.attributes em{font:normal 13px sans-serif;color:#83e6bf;margin-left:2px}
+.attributes em.lost{color:#ffb8a2}
+.slots,.selectors,.choices,.apply{display:flex;gap:8px;margin:12px 0}
+.slots button,.choices button,.apply .on{flex:1;margin:0}
+.choices{padding:3px;background:#e6ede6;gap:2px;border-radius:9px;flex-wrap:wrap}
+.choices button{border-color:transparent;font-weight:500;padding:5px 3px;white-space:nowrap}
+.choices button:not(.on):not(:hover){background:none}
+.slots button,.pouch button,.item{
+ background:linear-gradient(155deg,#fffef8,#f4efe5);border:1px solid #d9d3c2;
+ color:var(--ink);padding:10px 1px
+}
+.slots button svg{width:42px;height:42px;margin-bottom:3px}
+.slots b{font-family:var(--serif);font-size:16px}
+.slots small,.pouch small{display:block;font-size:13px}
+.forge button[aria-pressed=true]:not(.on){
+ background:linear-gradient(140deg,#f3fbf3,#d5e8d9);color:#164f43;border-color:#498375;
+ box-shadow:inset 0 0 0 1px #498375
+}
+@media(hover:hover){
+ .slots button:hover,.pouch button:hover,.item:hover{background:#edf4ec;border-color:#498375}
+}
+.slots button[aria-pressed=true]:not(.on){background:linear-gradient(140deg,#265d54,#16483e);color:#fff7e5}
+.slots button[aria-pressed=true] small{color:#f5d59c}
+.slots button[aria-pressed=true] .empty{opacity:.9;filter:grayscale(.5) brightness(1.3)}
+.empty{opacity:.58;filter:grayscale(.6)}
+.selection,.description{color:#775333;font-size:14px}
+.item{
+ display:grid;width:100%;grid-template-columns:auto auto 1fr auto;
+ margin:6px 0;gap:8px;align-items:center;padding:6px 12px;font-size:14px
+}
+.item svg{width:28px;height:28px}
+.item span{color:var(--muted);text-align:left;margin-left:8px}
+.item small{font-size:13px;color:#795333}
+.pouch{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px}
+.pouch button{margin:0;max-width:110px;padding:8px 0 6px;font-size:14px;line-height:1.5}
+.pouch button svg{margin-bottom:5px}
+.pouch button.owned:not(:hover):not([aria-pressed=true]){background:linear-gradient(#fff6d7,#f2e5c4);border-color:#c09d5d}
+.pouch button.owned small{color:#7b4924;font-weight:600}
+.description{min-height:2em}
+.apply{margin-bottom:0}
+.forge [role=status]{margin:5px 0;color:var(--jade-deep);font-weight:600}
+select{
+ min-height:44px;flex:1;min-width:0;font:inherit;color:var(--ink);
+ background:#fffcf3;border:1px solid #b9c4b6;border-radius:7px;padding:5px
+}
 select+select{flex:1.55}
-@media(max-width:420px){.item{font-size:14px}}
-.likeness{aspect-ratio:2.5;background:linear-gradient(90deg,#102c2bd9,#102c2b80 34%,transparent 70%),var(--jade) center 1%/100% auto;display:flex;flex-direction:column;justify-content:end;color:white;padding:12px;text-shadow:0 1px 4px #193333}
-.likeness b{font-size:22px}
-.pouch{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;margin-top:10px}
-.pouch button{font-size:13px;background:#173739;color:#ffecc9;margin:0;padding:6px 1px;line-height:1.35}
-.pouch button[aria-pressed=true]{background:#7a432c;outline:2px solid #cca055}
-.pouch small{display:block;color:#f2d090}
-.empty{opacity:.45;filter:grayscale(1)}
-.description{color:#854731;min-height:2em}
-.pouch .empty{opacity:.73;filter:grayscale(.42)}
-.pouch button:has(.empty):not([aria-pressed=true]):not(:hover){background:#ede6d3;color:#655b4a}
-.pouch button:has(.empty):not([aria-pressed=true]):not(:hover) small{color:#524028;font-size:14px}
-.pouch button:has(.empty){background:#2d4844}
-.pouch button[aria-pressed=true]:has(.empty){background:#79462e}
 .quick,.back-kit{display:none}
-@media(max-width:740px){
- .quick{display:flex;padding:6px 3%;gap:4px}
- .quick button{flex:1}
- .back-kit{display:block}
+@media(max-width:800px){
+ .quick{display:flex;padding:4px 0 10px;gap:4px}
+ .quick button{flex:1;margin:0}
+ .back-kit{display:block;margin:8px 0}
  .forge h2{scroll-margin-top:10px}
+}
+@media(max-width:420px),(min-width:801px) and (max-width:860px){
+ .item{gap:4px;padding:6px}
+ .item span{margin-left:2px}
+ .pouch{gap:5px}
+ .choices button{font-size:14px;padding-inline:2px}
+ .attributes small{font-size:12px}
+ .attributes{padding:8px 2%;grid-template-columns:1.45fr repeat(3,1fr)}
+ .slots{gap:5px}
+ .slots b{font-size:14px}
+ .slots button svg{width:35px;height:35px}
 }
 </style>

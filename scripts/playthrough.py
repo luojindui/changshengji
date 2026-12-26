@@ -20,7 +20,7 @@ with sync_playwright() as pw:
         p.evaluate("n=>{clock+=n*1000;document.dispatchEvent(new Event('visibilitychange'))}",seconds)
         if seconds>=30:
             click('继续修行')
-        p.locator('main.mini .direction, main fieldset:enabled').wait_for()
+        p.locator('main fieldset:enabled').wait_for()
         if p.locator('main.mini').count():
             p.wait_for_timeout(100)
     def art(selector):
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     click('采百年灵芝 · 约 20 秒')
     skip(25)
     tab(0)
-    p.locator('button').filter(has_text='林晚舟 ·').first.click()
+    p.locator('.stories button').filter(has_text='林晚舟').first.click()
     p.on('dialog',lambda d:d.accept())
     click('赠予一株灵芝 · 持有 1')
     tab(0)
@@ -94,7 +94,7 @@ with sync_playwright() as pw:
     assert '下场 · 镇岳印 2 重' in soul.inner_text()
     p.set_viewport_size({'width':1100,'height':900})
     tab(0)
-    p.locator('button').filter(has_text='林晚舟 ·').first.click()
+    p.locator('.stories button').filter(has_text='林晚舟').first.click()
     click('查看生平 →')
     p.locator('.history').get_by_text('林晚舟突破金丹！',exact=False).wait_for()
     click('追溯')
