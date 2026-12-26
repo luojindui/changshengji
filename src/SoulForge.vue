@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import {forms,effect,soulCost,type Artifact} from './artifact'
+import {forms,effect,soulCost,chimeDamage,type Artifact} from './artifact'
 import {duration} from './journey'
-const props=defineProps<{a:Artifact,form:number,gold:number,ore:number,preview:boolean}>()
-const emit=defineEmits<{select:[form:number],refine:[level:number]}>()
+const props=defineProps<{a:Artifact,form:number,gold:number,ore:number,preview:boolean,saveStatus?:string}>()
+const emit=defineEmits<{select:[form:number],apply:[],refine:[level:number]}>()
 const cost=computed(()=>soulCost(props.a.level))
 const ready=computed(()=>props.a.seconds>=cost.value.seconds&&props.gold>=cost.value.gold&&props.ore>=cost.value.ore)
 function upgrade(){
@@ -16,7 +16,7 @@ function upgrade(){
 <div class="soul">
  <h2>本命法宝 · 第 {{a.level}} 重</h2>
  <p v-if="preview">金丹预演 · 仅供试剑，不会改变存档中的法宝。</p>
- <p v-else>三形共用温养进度。选定后应用，下次交战生效。</p>
+ <p v-else>三形共用温养，免费换形，下场生效。</p>
  <div class="forms">
   <button v-for="(name,i) in forms" :aria-pressed="form===i" :key="name" @click="emit('select',i)">
    <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
@@ -27,12 +27,15 @@ function upgrade(){
    {{name}}<small>{{effect(i,a.level)}}</small>
   </button>
  </div>
+ <p v-if="form===2">铃鸣 · 每次绝技额外造成 {{chimeDamage(a.level)}} 点伤害。</p>
  <template v-if="!preview">
+  <p>下场 · {{forms[a.form]}} {{a.level}} 重　<small>{{saveStatus}}</small></p>
+  <button v-if="form!==a.form" class="on" @click="emit('apply')">仅换法宝 · {{forms[form]}}</button>
   <template v-if="a.level<4">
    <progress :value="a.seconds" :max="cost.seconds"/>
-   <small>{{a.seconds===cost.seconds?'温养已满':'还需温养 '+duration(cost.seconds-a.seconds)}} · 离线继续，满后等待手动淬炼</small>
+   <small>{{a.seconds===cost.seconds?'温养已满':'还需温养 '+duration(cost.seconds-a.seconds)}} · 离线继续，满后手动淬炼</small>
    <p>灵石 {{gold}} / {{cost.gold}}　玄铁 {{ore}} / {{cost.ore}}</p>
-   <button :disabled="!ready" @click="upgrade">淬炼至第 {{a.level+1}} 重 · {{effect(form,a.level+1)}}</button>
+   <button :disabled="!ready" @click="upgrade">淬炼至第 {{a.level+1}} 重 · {{effect(form,a.level+1)}}{{form===2?'，绝技 +'+chimeDamage(a.level+1):''}}</button>
   </template>
   <p v-else>四重圆满 · 三形皆成</p>
  </template>
@@ -47,4 +50,6 @@ function upgrade(){
 .forms small{display:block;font-size:13px;color:inherit}
 .soul p{margin:6px 0}
 .soul progress{margin:10px 0 4px;width:100%}
+.soul small:not(.forms small){color:#6c4825;font-size:14px}
+.soul button:disabled{opacity:1;color:#6f604d;background:#ede7d7}
 </style>

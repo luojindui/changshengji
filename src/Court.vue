@@ -44,7 +44,7 @@ function buy(i:number){
  </div>
  <div class="summary">
   <b>栖云居</b><span>灵草 {{s.arts.grass}}</span><span>玄铁 {{s.arts.ore}}</span><span>灵气 {{100+aura(s.arts)}}%</span>
-  <button :class="{on:page===4}" @click="page=4">挂机编排 · {{s.arts.automatic?'已开启':'已关闭'}}</button>
+  <button :class="{on:page===4}" @click="page=4">自动生产 · {{s.arts.automatic?'已开启':'已关闭'}}</button>
  </div>
  <section v-if="page!==4">
  <article>
@@ -101,7 +101,7 @@ function buy(i:number){
   <small v-if="bonuses(s.profile).study">灵根与天赋每逢整 5 秒打坐额外获得 {{bonuses(s.profile).study}} 修为。<br></small>
   <small>建筑每升一级增加 10 点灵气。{{aura(s.arts)?'每逢整 10 秒，打坐额外获得 '+aura(s.arts)/10+' 修为。':'首次升级任意建筑后，每逢整 10 秒打坐额外获得 1 修为。'}}</small><br>
   <button v-for="goal in ['潜心修炼','准备筑基','持续历练']" :class="{on:s.plan===goal}" @click="emit('edit',g=>g.plan=goal)">{{planLabel(s,goal)}}</button>
-  <p>庭院可远程照管。{{s.arts.automatic?'自动执行中':'可在挂机编排中开启自动生产'}}。</p>
+  <p>庭院可远程照管。{{s.arts.automatic?'自动执行中':'可在自动生产中开启'}}。</p>
   <h2>洞府记事</h2>
   <small>收获 {{s.arts.crops}} 次 · 开炉完成 {{s.arts.cycles}} 次</small>
   <p v-for="m in s.arts.log.slice(0,6)">{{m}}</p>

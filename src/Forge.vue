@@ -54,7 +54,7 @@ function reset(){form.value=props.artifact.form;school.value=props.relics.school
 <section class="forge">
  <article>
   <div class="likeness"><b>{{profile.name}}</b><span>{{ranks[rank]}}</span></div>
-  <SoulForge v-if="rank>=7" :a="artifact" :form="form" :gold="gold" :ore="arts.ore" :preview="false" @select="i=>form=i" @refine="level=>emit('edit',s=>refine(s,level))"/>
+  <SoulForge v-if="rank>=7" :a="artifact" :form="form" :gold="gold" :ore="arts.ore" :preview="false" :save-status="saveStatus" @apply="emit('apply',equip,props.guard,relics.saved,relics.school,form)" @select="i=>form=i" @refine="level=>emit('edit',s=>refine(s,level))"/>
   <button v-if="rank>=7" @click="practice=0;target=5;jump(2)">试剑 · 熔岩巨像 →</button>
   <h2 ref="kit">随身装备</h2>
   <small>灵砂 {{sand}}　·　点选部位试配</small>
@@ -103,6 +103,10 @@ function reset(){form.value=props.artifact.form;school.value=props.relics.school
   </div>
   <button v-if="rank<7&&practice!==7" @click="practice=7;target=5">预演金丹法宝 →</button>
   <SoulForge v-if="rank<7&&practice===7" :a="artifact" :form="form" :gold="gold" :ore="arts.ore" preview @select="i=>form=i"/>
+  <template v-if="trialRank>=7">
+   <p>{{['照夜剑提高每击伤害，搭配流光剑可更快积蓄剑势。','镇岳印抵消开场伤害，适合保留气血连续历练。','引星铃先蓄剑势，满 6 势后下次进攻施展绝技。四重可在首次进攻施展绝技。'][form]}}</p>
+   <button v-if="draft[0]!==6" @click="inspectItem(6)">试配赤纹剑 · {{bag[6]?'已有':'仅试用'}}</button>
+  </template>
   <p>双方满血，按 {{risk}}% 撤退线推演。试剑不耗时，也不发放奖励。</p>
   <table><caption>{{practice?'假设境界':'当前境界'}} · {{ranks[trialRank]}} {{missing.length?' · 含未持有装备':''}}</caption><thead><tr><th>对阵{{enemies[target]}}</th><th>已保存</th><th>试配</th></tr></thead>
    <tbody><tr v-if="trialRank>=7"><td>本命法宝</td><td>{{forms[artifact.form]}}</td><td>{{forms[form]}}</td></tr><tr v-for="(key,k) in ['结果','交战时长','首次绝技','剩余气血']">
@@ -143,7 +147,7 @@ li span{display:inline-block;width:4em}
 .description{color:#854731;min-height:2em}
 .pouch .empty{opacity:.73;filter:grayscale(.42)}
 .pouch button:has(.empty):not([aria-pressed=true]):not(:hover){background:#ede6d3;color:#655b4a}
-.pouch button:has(.empty):not([aria-pressed=true]):not(:hover) small{color:#6a5840}
+.pouch button:has(.empty):not([aria-pressed=true]):not(:hover) small{color:#524028;font-size:14px}
 caption{background:#214b44;color:#fff1cc;padding:7px}
 .pouch button:has(.empty){background:#2d4844}
 .pouch button[aria-pressed=true]:has(.empty){background:#79462e}

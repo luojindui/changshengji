@@ -1,4 +1,4 @@
-import {artifact,cultivate} from './artifact'
+import {artifact,cultivate,openingCharge,chimeDamage} from './artifact'
 import {annals,annalTick} from './annals'
 import {karma} from './karma'
 import {encounters,encounterTick} from './encounters'
@@ -98,7 +98,7 @@ export function encounter(s:State,id:number){
  s.hp=Math.min(s.hp,stats(s).max)
  s.foe=id;s.life=vitality[id];s.shield=s.wear[1]===4?15:0
  if(id===4&&s.sect.escort){s.shield+=60;s.sect.escort=false}
- s.action='交战';s.left=2;s.round=0;s.swords=relic.active===2&&relic.power?relic.power+1:0
+ s.action='交战';s.left=2;s.round=0;s.swords=relic.active===2&&relic.power?openingCharge(relic.power):0
  if(relic.active===1)s.shield+=32*relic.power
 }
 export type Strike={foe:number,move:string,hit:number,hurt:number,loot:string,effect?:string}
@@ -127,7 +127,8 @@ function round(s:State,emit?:(event:Strike)=>void){
     s.hp+=healed
    }
   }
-  hit=Math.min(s.life,Math.max(1,Math.floor(atk*factor*(s.rank?110:100)/100)-[1,3,6,8,12,17][id]))
+  const chime=burst&&s.artifact.active===2?chimeDamage(s.artifact.power):0
+  hit=Math.min(s.life,chime+Math.max(1,Math.floor(atk*factor*(s.rank?110:100)/100)-[1,3,6,8,12,17][id]))
   s.life-=hit
   s.swords=burst||!s.rank?0:Math.min(6,s.swords+(s.wear[0]===3?3:2))
  }

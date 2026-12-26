@@ -19,7 +19,7 @@ it.each(forms)('%s 的四个等级在熔岩巨像试剑与实战逐回合相同'
   encounter(s,5)
   expect(stats(s).atk).toBe(70+(form===0?level*5:0))
   expect(s.shield).toBe(form===1?level*32:0)
-  expect(s.swords).toBe(form===2?level+1:0)
+  expect(s.swords).toBe(form===2?[2,3,4,6][level-1]:0)
   const moves:typeof preview.moves=[]
   for(let t=0;t<200&&s.foe>=0;t++)step(s,e=>moves.push(e))
   expect(moves).toEqual(preview.moves)
@@ -79,4 +79,13 @@ it('旧档从一重开始，提前预演不会启用法宝，非法导入被拒�
   const g=golden()
   expect(()=>check({...g,artifact:{...g.artifact,...patch}})).toThrow()
  }
+})
+it('赤纹剑搭配引星铃抢先取胜，四重直接进攻可起手绝技',()=>{
+ const s=golden()
+ const trial=(form:number,level=1,guard=true)=>spar([6,-1,-1],guard,5,7,30,s.arts,s.profile,[0,0,0],0,form,level)
+ expect(trial(2).moves.length).toBeLessThan(trial(0).moves.length)
+ expect(trial(1).hp).toBeGreaterThan(trial(2).hp)
+ expect(trial(2,2).moves[3].hit-trial(2).moves[3].hit).toBe(6)
+ expect(trial(2,4,false).firstBurst).toBe(1)
+ expect(trial(2,4).firstBurst).toBe(2)
 })

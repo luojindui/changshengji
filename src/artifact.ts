@@ -6,8 +6,10 @@ export function artifact(){
  return {form:0,level:1,seconds:0,active:0,power:0}
 }
 export type Artifact=ReturnType<typeof artifact>
+export function chimeDamage(level:number){return 6*level}
+export function openingCharge(level:number){return level===4?6:level+1}
 export function effect(form:number,level:number){
- return ['攻击 +'+(level*5),'开场护盾 +'+(level*32),'开场蓄势 +'+(level+1)][form]
+ return ['攻击 +'+(level*5),'开场护盾 +'+(level*32),'开场蓄势 +'+openingCharge(level)][form]
 }
 export const soulCost=(level:number)=>({seconds:[0,600,3600,14400,0][level],gold:level*120,ore:level*4})
 export function cultivate(s:State){
