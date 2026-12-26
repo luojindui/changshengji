@@ -5,6 +5,7 @@ import World from './World.vue'
 import Court from './Court.vue'
 import Sect from './Sect.vue'
 import {zones} from './sect'
+import {forms,soulCost} from './artifact'
 import {choose,redeem as claimRenown} from './annals'
 import {reconcile} from './karma'
 import {support,purpose} from './encounters'
@@ -35,6 +36,11 @@ const attr=computed(()=>stats(game.value))
 const quest=computed(()=>guide(game.value))
 watch(revision,()=>{tab.value='历练';mini.value=false;start.value=-1})
 watch(tab,()=>window.scrollTo(0,0))
+async function openArtifact(){
+ close();mini.value=false;tab.value='人物'
+ await nextTick()
+ document.querySelector('.soul')?.scrollIntoView({block:'center'})
+}
 async function openAnnals(){
  close();mini.value=false;visit(-1)
  await nextTick()
@@ -100,7 +106,7 @@ const milestones=computed(()=>{
 })
 const objective=computed(()=>{
  const s=game.value
- if(s.rank===7)return '金丹初成 · 第二章完成'
+ if(s.rank===7)return s.artifact.level===4?'金丹初成 · 法宝圆满':s.artifact.seconds===soulCost(s.artifact.level).seconds?'温养已满，前往人物页淬炼本命法宝':'金丹初成 · 本命法宝温养中'
  if(s.sect.expedition>=0)return '已安排前往'+zones[s.sect.expedition]
  if(s.rank>=4){
   if(!s.sect.title)return '前往宗门拜入青云宗，开启悬赏和秘境'
@@ -156,6 +162,7 @@ const objective=computed(()=>{
  <li v-for="[label,done] in milestones" :class="{met:done}"><i>{{done?'✓':'◇'}}</i>{{label}}</li>
 </ol>
 <p class="hint">{{objective}}</p>
+<button v-if="game.rank>=7" @click="openArtifact">本命法宝 · {{forms[game.artifact.form]}} {{game.artifact.level}} 重 →</button>
 <button ref="riseButton" v-if="ready(game)" class="on" @click="edit(rise)">{{game.rank===3?'消耗 3 灵砂 · 筑基':'服用结金丹 · 突破'}}</button>
 <button v-if="game.sect.enabled||game.sect.letters.includes(1)" @click="tab='宗门'">{{game.sect.enabled?'自动行程开启中':'有同门来信'}} · 查看宗门</button>
 <button v-if="game.fails>=2" @click="edit(s=>{s.fails=0;s.plan='准备筑基'})">重试</button>
@@ -191,9 +198,9 @@ const objective=computed(()=>{
 <details><summary>近二十回合</summary><p v-for="line in game.report">{{line}}</p></details></article></section>
 <Court @spring="openSpring" @friend="visit(0)" v-if="tab==='洞府'" :key="revision" :s="{...game}" @edit="edit"/>
 <Sect v-if="tab==='宗门'" :key="revision" :s="{...game}" @edit="edit" @leave="followRaid"/>
-<Forge :save-status="status" :relics="{...game.relics}" :drop-code="selectedCode" @edit="edit" :opponent="selectedDrop>=0?summary?.loot.target??3:3" :drop="selectedDrop" :profile="game.profile" v-if="tab==='人物'" :key="revision+'-'+previewId" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
+<Forge :artifact="{...game.artifact}" :save-status="status" :relics="{...game.relics}" :drop-code="selectedCode" @edit="edit" :opponent="selectedDrop>=0?summary?.loot.target??3:3" :drop="selectedDrop" :profile="game.profile" v-if="tab==='人物'" :key="revision+'-'+previewId" :equip="game.equip" :wear="game.wear" :bag="[...game.bag]"
  :guard="game.guard" :opening="game.opening" :rank="game.rank" :risk="game.risk" :sand="game.sand" :arts="{...game.arts}" :herb="game.herb" :gold="game.gold"
- @apply="(items,guard,codes,school)=>edit(s=>applyKit(s,items,guard,codes,school))"/>
+ @apply="(items,guard,codes,school,form)=>edit(s=>applyKit(s,items,guard,codes,school,form))"/>
 <World @policy="i=>edit(s=>choose(s,i))" @reward="h=>edit(s=>claimRenown(s,h))" @peace="(i,d)=>edit(s=>reconcile(s,i,d))" @help="id=>edit(s=>support(s,id))" v-if="tab==='世界'" :key="revision+'-'+visitId" :s="{...game}" :start="start"
  @give="id=>edit(s=>id?offer(s,id):gift(s))" @pick="edit(s=>s.pick=true)" @plan="goal=>edit(s=>s.plan=goal)"/>
 </fieldset>
@@ -228,6 +235,7 @@ const objective=computed(()=>{
   <button class="on" :disabled="busy" @click="locateRise">前往确认突破</button>
  </div>
  <p v-else>当前目标 · {{objective}}</p>
+ <button v-if="summary.warmth" @click="openArtifact">法宝温养 +{{duration(summary.warmth)}} · 查看 →</button>
  <div v-if="summary.spring" class="letter">
   <p>{{springTitle}} · {{replies[summary.spring-1]}}</p>
   <button @click="openSpring">{{game.spring.stage===1?'答复沈青禾':'查看断泉后续'}} →</button>

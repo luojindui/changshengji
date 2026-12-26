@@ -3,16 +3,19 @@ import {computed,ref} from 'vue'
 import {schools,finishers,counters,enemyRoots,gear,effects,enemies,ranks,spar} from './engine'
 import {variants,describe,type Relics} from './relics'
 import type {State} from './engine'
+import SoulForge from './SoulForge.vue'
+import {refine,forms,type Artifact} from './artifact'
 import Tempering from './Tempering.vue'
 import Relic from './Relic.vue'
 import type {Arts} from './arts'
 import type {Profile} from './journey'
 const props=defineProps<{
- saveStatus:string
+ saveStatus:string,artifact:Artifact
  relics:Relics,dropCode:number,drop:number,opponent:number,profile:Profile,gold:number,herb:number,equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
  risk:number,rank:number,sand:number,arts:Arts
 }>()
-const emit=defineEmits<{apply:[items:number[],guard:boolean,codes:number[],school:number],edit:[fn:(s:State)=>void]}>()
+const emit=defineEmits<{apply:[items:number[],guard:boolean,codes:number[],school:number,form:number],edit:[fn:(s:State)=>void]}>()
+const form=ref(props.artifact.form)
 const school=ref(props.relics.school)
 const codes=ref([...props.relics.saved])
 function best(id:number){return variants(props.relics,props.bag,id)[0]??0}
@@ -28,21 +31,21 @@ function inspectItem(id:number,code=best(id)){
  inspect.value=id
  if(id<7){slot.value=id%3;codes.value[slot.value]=code;draft.value[slot.value]=id}
 }
-const slot=ref(0),target=ref(props.opponent),practice=ref(false)
+const slot=ref(0),target=ref(props.opponent),practice=ref(0)
 const slots=['佩剑','道袍','玉佩']
 const colors=['#946341','#557686','#48836a','#127a81','#525f97','#428044','#ad432f']
 const ids=computed(()=>gear.map((_,i)=>i).filter(i=>i%3===slot.value))
 if(props.drop>=0)inspectItem(props.drop,props.dropCode)
 const missing=computed(()=>draft.value.filter(i=>i>=0&&!props.bag[i]).map(i=>gear[i]))
-const changed=computed(()=>school.value!==props.relics.school||draft.value.some((id,i)=>id!==props.equip[i])||codes.value.some((c,i)=>c!==props.relics.saved[i])||guard.value!==props.guard)
-const pending=computed(()=>props.relics.fighting!==props.relics.school||props.wear.some((id,i)=>id!==props.equip[i])||props.relics.active.some((c,i)=>c!==props.relics.saved[i])||props.opening!==props.guard)
-const trialRank=computed(()=>practice.value?3:props.rank)
-const trial=computed(()=>spar(draft.value,guard.value,target.value,trialRank.value,props.risk,props.arts,props.profile,codes.value,school.value))
-const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.value,props.risk,props.arts,props.profile,props.relics.saved,props.relics.school))
+const changed=computed(()=>props.rank>=7&&form.value!==props.artifact.form||school.value!==props.relics.school||draft.value.some((id,i)=>id!==props.equip[i])||codes.value.some((c,i)=>c!==props.relics.saved[i])||guard.value!==props.guard)
+const pending=computed(()=>props.rank>=7&&(props.artifact.active!==props.artifact.form||props.artifact.power!==props.artifact.level)||props.relics.fighting!==props.relics.school||props.wear.some((id,i)=>id!==props.equip[i])||props.relics.active.some((c,i)=>c!==props.relics.saved[i])||props.opening!==props.guard)
+const trialRank=computed(()=>practice.value||props.rank)
+const trial=computed(()=>spar(draft.value,guard.value,target.value,trialRank.value,props.risk,props.arts,props.profile,codes.value,school.value,form.value,props.artifact.level))
+const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.value,props.risk,props.arts,props.profile,props.relics.saved,props.relics.school,props.artifact.form,props.artifact.level))
 function summary(r:ReturnType<typeof spar>){
  return [r.won?'胜':'撤退',r.moves.length+' 回合',r.firstBurst?'第 '+r.firstBurst+' 回合':'未施展',r.hp+' / '+r.stats.max]
 }
-function reset(){school.value=props.relics.school;codes.value=[...props.relics.saved];inspect.value=-1;draft.value=[...props.equip];guard.value=props.guard}
+function reset(){form.value=props.artifact.form;school.value=props.relics.school;codes.value=[...props.relics.saved];inspect.value=-1;draft.value=[...props.equip];guard.value=props.guard}
 </script>
 <template>
 <div class="quick">
@@ -51,6 +54,8 @@ function reset(){school.value=props.relics.school;codes.value=[...props.relics.s
 <section class="forge">
  <article>
   <div class="likeness"><b>{{profile.name}}</b><span>{{ranks[rank]}}</span></div>
+  <SoulForge v-if="rank>=7" :a="artifact" :form="form" :gold="gold" :ore="arts.ore" :preview="false" @select="i=>form=i" @refine="level=>emit('edit',s=>refine(s,level))"/>
+  <button v-if="rank>=7" @click="practice=0;target=5;jump(2)">试剑 · 熔岩巨像 →</button>
   <h2 ref="kit">随身装备</h2>
   <small>灵砂 {{sand}}　·　点选部位试配</small>
   <div class="slots">
@@ -74,7 +79,7 @@ function reset(){school.value=props.relics.school;codes.value=[...props.relics.s
   <button :class="{on:guard}" @click="guard=true">灵风护体</button>
   <button :class="{on:!guard}" @click="guard=false">直接进攻</button>
   <p>{{guard?'首回合增加 40 护盾，下一回合进攻。':'省去护体回合，尽早积攒飞剑。'}}</p>
-  <button class="on" :disabled="!!missing.length||!changed" @click="emit('apply',draft,guard,codes,school)">应用到下场战斗</button>
+  <button class="on" :disabled="!!missing.length||!changed" @click="emit('apply',draft,guard,codes,school,rank>=7?form:0)">应用到下场战斗</button>
   <button @click="reset">还原</button>
   <p role="status">{{missing.length?'尚缺 '+missing.join('、')+'，可继续试剑':changed?'方案尚未应用':saveStatus!=='已存档'?saveStatus:pending?'方案已保存，下次交战生效':'方案已生效'}}</p>
   <small>当前穿戴　{{wear.map((i,k)=>i<0?'空':gear[i]+' '+describe(relics.active[k])).join(' / ')}}</small>
@@ -94,11 +99,13 @@ function reset(){school.value=props.relics.school;codes.value=[...props.relics.s
   <h2 ref="trialPanel">试剑场</h2>
   <div class="selectors">
    <select aria-label="试剑目标" v-model="target"><option v-for="(e,i) in enemies" :value="i">{{e}}</option></select>
-   <select aria-label="试剑境界" v-model="practice"><option :value="true">预演 · 炼气圆满</option><option :value="false">当前 · {{ranks[rank]}}</option></select>
+   <select aria-label="试剑境界" v-model="practice"><option :value="3">预演 · 炼气圆满</option><option v-if="rank<7" :value="7">预演 · 金丹初期</option><option :value="0">当前 · {{ranks[rank]}}</option></select>
   </div>
+  <button v-if="rank<7&&practice!==7" @click="practice=7;target=5">预演金丹法宝 →</button>
+  <SoulForge v-if="rank<7&&practice===7" :a="artifact" :form="form" :gold="gold" :ore="arts.ore" preview @select="i=>form=i"/>
   <p>双方满血，按 {{risk}}% 撤退线推演。试剑不耗时，也不发放奖励。</p>
   <table><caption>{{practice?'假设境界':'当前境界'}} · {{ranks[trialRank]}} {{missing.length?' · 含未持有装备':''}}</caption><thead><tr><th>对阵{{enemies[target]}}</th><th>已保存</th><th>试配</th></tr></thead>
-   <tbody><tr v-for="(key,k) in ['结果','交战时长','首次绝技','剩余气血']">
+   <tbody><tr v-if="trialRank>=7"><td>本命法宝</td><td>{{forms[artifact.form]}}</td><td>{{forms[form]}}</td></tr><tr v-for="(key,k) in ['结果','交战时长','首次绝技','剩余气血']">
     <td>{{key}}</td><td>{{summary(base)[k]}}</td><td>{{summary(trial)[k]}}</td>
    </tr></tbody>
   </table>

@@ -3,7 +3,7 @@ import {spar,type State} from './engine'
 
 export function reviewLoot(s:State,items:number[],prior:number[],before:Relics){
  const target=s.rank<4?3:s.rank===4||!s.sect.wins[0]?4:5
- const duel=(kit:number[],codes:number[])=>spar(kit,s.guard,target,s.rank,s.risk,s.arts,s.profile,codes,s.relics.school)
+ const duel=(kit:number[],codes:number[])=>spar(kit,s.guard,target,s.rank,s.risk,s.arts,s.profile,codes,s.relics.school,s.artifact.form,s.artifact.level)
  const base=duel(s.equip,s.relics.saved)
  const slots=new Map<number,{id:number,code:number,reason:string,rounds:number,hp:number}>()
  const finds:{id:number,code:number,n:number}[]=[]

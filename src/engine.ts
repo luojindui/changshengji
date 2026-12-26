@@ -1,3 +1,4 @@
+import {artifact,cultivate} from './artifact'
 import {annals,annalTick} from './annals'
 import {karma} from './karma'
 import {encounters,encounterTick} from './encounters'
@@ -25,7 +26,7 @@ export function fresh(anchor=Date.now(),profile=legacyProfile()){
  const realm=createWorld(anchor,0)
  const first='林晚舟动身前往百草谷，寻找百年灵芝。'
  realm.history.push({t:0,msg:first,id:++realm.serial,person:0,other:-1,place:3,kind:0,from:0})
- return {version:1,annals:annals(),karma:karma(),encounters:encounters(),spring:springState(),relics:relicState(anchor),visits:[0,0,0,0],profile,realm,arts:workshop(),sect:sectState(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100+bonuses(profile).hp,gold:0,sand:0,herb:0,
+ return {version:1,artifact:artifact(),annals:annals(),karma:karma(),encounters:encounters(),spring:springState(),relics:relicState(anchor),visits:[0,0,0,0],profile,realm,arts:workshop(),sect:sectState(),anchor,t:0,seed:1234,rank:0,xp:0,hp:100+bonuses(profile).hp,gold:0,sand:0,herb:0,
  bag:gear.map(()=>0),equip:[-1,-1,-1],wear:[-1,-1,-1],guard:true,opening:true,plan:'准备筑基',risk:30,
  loc:'栖云居',dest:'',action:'打坐',left:0,pick:false,won:false,fails:0,seq:0,
  foe:-1,life:0,round:0,shield:0,swords:0,report:[] as string[],kills:0,
@@ -44,7 +45,7 @@ export function stats(s:State){
  const [a,b,c]=s.wear
  const plus=(id:number)=>s.arts.forged[id]??0
  return {max:equippedBonus(s.relics.active,2)+bonus.hp+[100,140,180,220,300,380,480,640][s.rank]+(c<0?0:20)+10*plus(c),
- atk:equippedBonus(s.relics.active,0)+bonus.atk+[12,16,20,24,32,41,53,70][s.rank]+(a<0?0:a===6?5:2)+2*plus(a)+2*practice(s.arts,0),
+ atk:(s.artifact.active===0?s.artifact.power*5:0)+equippedBonus(s.relics.active,0)+bonus.atk+[12,16,20,24,32,41,53,70][s.rank]+(a<0?0:a===6?5:2)+2*plus(a)+2*practice(s.arts,0),
  def:equippedBonus(s.relics.active,1)+bonus.def+[3,5,7,9,12,16,21,28][s.rank]+(b<0?0:2)+plus(b)+practice(s.arts,1)}
 }
 function note(s:State,msg:string,person=-1,place=places.indexOf(s.loc),kind=0){
@@ -87,6 +88,9 @@ export function rise(s:State){
  s.rank++;s.xp=0;s.hp=stats(s).max;note(s,s.rank===4?'筑基成功，第一章完成。':'丹成九转，晋入金丹初期。',-1,undefined,2)
 }
 export function encounter(s:State,id:number){
+ const relic=s.artifact
+ relic.active=relic.form
+ relic.power=s.rank>=7?relic.level:0
  s.relics.fighting=s.relics.school
  s.relics.active=s.relics.saved.slice()
  s.wear=s.equip.slice()
@@ -94,7 +98,8 @@ export function encounter(s:State,id:number){
  s.hp=Math.min(s.hp,stats(s).max)
  s.foe=id;s.life=vitality[id];s.shield=s.wear[1]===4?15:0
  if(id===4&&s.sect.escort){s.shield+=60;s.sect.escort=false}
- s.action='交战';s.left=2;s.round=s.swords=0
+ s.action='交战';s.left=2;s.round=0;s.swords=relic.active===2&&relic.power?relic.power+1:0
+ if(relic.active===1)s.shield+=32*relic.power
 }
 export type Strike={foe:number,move:string,hit:number,hurt:number,loot:string,effect?:string}
 function round(s:State,emit?:(event:Strike)=>void){
@@ -156,12 +161,14 @@ function round(s:State,emit?:(event:Strike)=>void){
   emit({foe:id,move,hit,hurt:before+healed-s.hp,loot,...(effect?{effect}:{})})
  }
 }
-export function applyKit(s:State,items:number[],guard:boolean,codes=[0,0,0],school=s.relics.school){
+export function applyKit(s:State,items:number[],guard:boolean,codes=[0,0,0],school=s.relics.school,form=s.artifact.form){
+ if(!Number.isInteger(form)||form<0||form>(s.rank>=7?2:0))return false
  if(!Number.isInteger(school)||!schools[school])return false
  if(items.length!==3||codes.length!==3||!items.every((id,i)=>{
   const c=codes[i]
   return Number.isInteger(c)&&c>=0&&c<=18&&(id===-1?c===0:id%3===i&&count(s.relics,s.bag,id,c)>0)
  }))return false
+ s.artifact.form=form
  s.relics.school=school
  s.relics.saved=codes.slice()
  s.equip=items.slice()
@@ -170,9 +177,10 @@ export function applyKit(s:State,items:number[],guard:boolean,codes=[0,0,0],scho
 }
 
 // A fixed-rank duel uses a private world, including its own drops and RNG.
-export function spar(items:number[],guard:boolean,enemy:number,rank:number,risk:number,arts?:Arts,profile?:Profile,codes=[0,0,0],school=0){
+export function spar(items:number[],guard:boolean,enemy:number,rank:number,risk:number,arts?:Arts,profile?:Profile,codes=[0,0,0],school=0,form=0,level=1){
  const duel=fresh(0,profile)
  if(arts)duel.arts={...arts}
+ duel.artifact.form=form;duel.artifact.level=level
  duel.rank=rank
  duel.risk=risk
  duel.relics.school=school
@@ -242,6 +250,7 @@ function choose(s:State){
 export function step(s:State,emit?:(event:Strike)=>void){
  if(!s.left)choose(s)
  s.t++;s.anchor+=1000
+ cultivate(s)
  const bonus=(s.t%10===0?aura(s.arts)/10:0)+(s.t%5===0?bonuses(s.profile).study:0)
  const gain=(s.action==='打坐'?2+practice(s.arts,2)+bonus:1)+Number(s.arts.boost>=s.t)
  if(s.left&&!--s.left){

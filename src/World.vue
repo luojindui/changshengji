@@ -98,7 +98,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
     <small class="timeline">{{remaining(s.annals.next)}}后{{s.annals.phase===2?'迎来结局 · 已定'+policies[s.annals.path+1]:s.annals.phase?'决定路线':'开启新篇'}}</small>
     <button v-for="(label,i) in policies" :key="label" :aria-pressed="s.annals.policy===i" :class="{on:s.annals.policy===i}" @click="emit('policy',i)">{{label}}</button>
     <small>济世救急，兴业修建设施，随缘由修士决定。转折时锁定，之后改选影响下一篇。每半小时一篇，离线照常推进。</small>
-    <small>新结局得 3 乡望，重逢得 2。每篇济世满 8 次，兑换灵草多 1 株；兴业满 8 次，兑换灵石多 10。</small>
+    <details><summary>乡望与长期回报</summary><small>新结局得 3 乡望，重逢得 2。每篇济世满 8 次，兑换灵草多 1 株；兴业满 8 次，兑换灵石多 10。</small></details>
     <details>
      <summary>结局图鉴 · {{s.annals.ends.filter(Boolean).length}} / 12 · 后记 {{discovered(s.annals.ends)}} / 18</summary>
      <div v-for="(story,i) in stories" :key="i"><b>{{story[0]}}</b>

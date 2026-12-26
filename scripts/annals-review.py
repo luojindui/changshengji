@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     report=page.locator('.ledger').locator('..')
     assert '山河纪事 · 16 篇' in report.inner_text()
     report.get_by_text('查看纪事 · 本次乡望 +38',exact=False).tap()
-    card.locator('summary').tap()
+    card.locator('summary').filter(has_text='结局图鉴').tap()
     assert '6 / 12' in card.inner_text()
     tap('换灵草 ×4')
     assert '乡望 32' in card.inner_text()

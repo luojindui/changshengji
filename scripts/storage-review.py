@@ -45,6 +45,7 @@ with sync_playwright() as pw:
     old.pop('encounters', None)
     old.pop('karma', None)
     old.pop('annals', None)
+    old.pop('artifact', None)
     old.pop('relics', None)
     page.on('dialog', lambda dialog: dialog.accept())
     upload(old)

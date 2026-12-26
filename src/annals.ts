@@ -50,7 +50,7 @@ export function annalTick(s:State){
   const key=a.story*2+a.path
   const points=a.ends[key]===0?3:2
   a.ends[key]++;a.done++;a.points+=points
-  line=story[3+a.path]+' 乡望 +'+points
+  line='【'+policies[a.path+1]+'】'+story[3+a.path]+' 乡望 +'+points
   const stage=stages.indexOf(progress(a.ends,a.story))
   if(stage>=0)line+=' · 后记：'+legacies[a.story][stage]
   a.last=names[a.actor]+' · '+story[0]+' · '+line

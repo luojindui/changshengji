@@ -1,3 +1,4 @@
+import {artifact,validArtifact} from './artifact'
 import {annals,validAnnals} from './annals'
 import {karma,validKarma} from './karma'
 import {encounters,validEncounters} from './encounters'
@@ -25,6 +26,8 @@ export function check(raw:unknown):State{
  if(!validateArts(s.arts)||!validSpring(s))fail()
  if(!('sect' in source))s.sect=sectState()
  if(!validSect(s.sect))fail()
+ if(!('artifact' in source))s.artifact=artifact()
+ if(!validArtifact(s))fail()
  if(!('annals' in source))s.annals=annals(s.t)
  if(!('karma' in source))s.karma=karma()
  if(!('encounters' in source))s.encounters=encounters(s.t)
