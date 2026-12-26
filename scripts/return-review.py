@@ -42,6 +42,7 @@ with sync_playwright() as pw:
     tap('还原')
     resume(3600)
     assert '已可筑基' in page.locator('.invitation').inner_text()
+    assert '突破前不再增长' in page.locator('.invitation').inner_text()
     page.screenshot(path='dist/return-390.png')
     friend=page.locator('.friend-update')
     assert friend.is_visible() and '林晚舟采得灵芝' in friend.inner_text()

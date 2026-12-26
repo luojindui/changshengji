@@ -1,12 +1,12 @@
 """Sweep visible pages and hit targets, including a long name and an eight-hour return."""
 from pathlib import Path
-import sys
+import argparse
 from playwright.sync_api import sync_playwright
 from game_ui import GameUI
 
 
 def sweep(browser, w, h, safe=None):
-    p = browser.new_page(viewport={'width':w,'height':h}, has_touch=True, reduced_motion='reduce', is_mobile=bool(safe))
+    p = browser.new_page(viewport={'width':w,'height':h}, has_touch=True, reduced_motion='reduce', is_mobile=bool(safe) or (args.webkit and w<960))
     if safe:
         top,right,bottom,left = safe
         cdp = p.context.new_cdp_session(p)
@@ -14,10 +14,10 @@ def sweep(browser, w, h, safe=None):
                  {'insets':dict(top=top,right=right,bottom=bottom,left=left)})
     p.set_default_timeout(5000)
     p.add_init_script('window.clock=1798000000000;Date.now=()=>clock')
-    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.on('pageerror', lambda e: errors.append(f'{w}×{h} after view {visits}: {e}'))
+    visits = 0
     p.goto(Path('dist/play.html').resolve().as_uri())
     ui = GameUI(p)
-    visits = 0
 
     def check(label):
         nonlocal visits
@@ -65,7 +65,9 @@ def sweep(browser, w, h, safe=None):
     p.locator('.paper .dismiss').tap()
     ui.tab(1)
     ui.text('播种')
+    assert '若现在浇灌' in p.locator('.court').text_content()
     ui.text('浇灌 −15 秒')
+    assert '若现在浇灌' not in p.locator('.court').text_content()
     expect_hint=p.locator('.cultivate')
     assert expect_hint.is_visible() and '修行照常' in expect_hint.inner_text()
     pages('播种后')
@@ -135,14 +137,23 @@ def sweep(browser, w, h, safe=None):
     print(f'{w}×{h}: {visits} views checked', flush=True)
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+target = parser.add_mutually_exclusive_group()
+target.add_argument('--safe', action='store_true', help='Use the Chrome safe area presets')
+target.add_argument('--webkit', action='store_true', help='Test the same views in Playwright WebKit')
+parser.add_argument('sizes', nargs='*', metavar='WIDTHxHEIGHT')
+args = parser.parse_args()
+if args.safe and args.sizes:
+    parser.error('--safe uses its own screen sizes')
 sizes = [(320,568),(390,844),(640,320),(768,1024),(1200,940)]
-if sys.argv[1:]==['--safe']:
+if args.safe:
     sizes = [(640,320,(0,24,9,24)),(320,568,(20,0,10,0)),(393,852,(54,0,34,0)),(844,390,(0,47,21,47))]
-elif len(sys.argv)>1:
-    sizes = [tuple(map(int,arg.split('x'))) for arg in sys.argv[1:]]
+elif args.sizes:
+    sizes = [tuple(map(int,arg.split('x'))) for arg in args.sizes]
 errors = []
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel='chrome', headless=True)
+    browser = pw.webkit.launch(headless=True) if args.webkit else pw.chromium.launch(channel='chrome', headless=True)
+    print('WebKit' if args.webkit else 'Chrome', browser.version, flush=True)
     for size in sizes:
         sweep(browser,*size)
     browser.close()

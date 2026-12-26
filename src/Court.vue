@@ -85,7 +85,7 @@ function buy(i:number){
     <span v-if="!s.rank">修行照常 · 修为 {{s.xp}} / {{caps[0]}}，满后自动炼气。</span>
     <div v-else class="action-line">已入炼气，可拜入青云宗。<button @click="emit('sect')">去宗门 →</button></div>
    </div>
-   <small v-if="s.arts.field>s.t&&!s.arts.watered">{{s.arts.field-s.t<=15?'浇灌后立即成熟':'浇灌后还需 '+(s.arts.field-s.t-15)+' 秒'}}</small>
+   <small v-if="s.arts.field>s.t&&!s.arts.watered">{{s.arts.field-s.t<=15?'现在浇灌可立即成熟':'若现在浇灌，预计 '+(s.arts.field-s.t-15)+' 秒后成熟'}}</small>
    <div v-if="s.arts.field||s.arts.crops" class="action-line"><span>首茬种子来自林晚舟。</span><button @click="emit('friend')">看看她的近况 →</button></div>
    <button v-if="s.spring.stage" @click="emit('spring')">{{s.spring.stage===1?'沈青禾来信 · 断泉':s.spring.due?'断泉 · 等待回信':'断泉 · 查看回礼'}} →</button>
    <p>每茬 60 秒，成熟后留田。灵草用于炼丹，与百草谷的灵芝分开存放。</p>

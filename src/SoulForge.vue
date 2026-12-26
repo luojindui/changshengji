@@ -37,7 +37,7 @@ function upgrade(){
    <p>{{a.seconds===cost.seconds?'温养已满，计时暂停':'还需温养 '+duration(cost.seconds-a.seconds)+' · 离线继续'}}</p></div>
    <p class="manual">{{a.seconds===cost.seconds?'请手动淬炼':'满后手动淬炼'}}，确认后才扣材料</p>
    <p>灵石 {{gold}} / {{cost.gold}}　玄铁 {{ore}} / {{cost.ore}}</p>
-   <small v-if="form===2||a.form===2||a.level===3" class="timing">引星铃升重后，绝技可能提前。雷修若提前眩晕，可能错过问雷关的第三回合落雷。可在试剑场对比起手或换形。</small>
+   <small v-if="form===2||a.form===2||a.level===3" class="timing">引星铃升重后，绝技可能提前。雷修可能错过打断第三回合落雷的时机，丹修可能在满血时疗伤。可在试剑场对比起手或换形。</small>
    <button :class="{on:ready}" :disabled="!ready" @click="upgrade">淬炼至第 {{a.level+1}} 重 · {{effect(form,a.level+1)}}{{form===2?'，绝技 +'+chimeDamage(a.level+1):''}}</button>
   </template>
   <p v-else>四重圆满 · 三形皆成</p>

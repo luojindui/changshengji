@@ -6,17 +6,21 @@ import InkIcon from './InkIcon.vue'
 // wraps them into columns so a button can never straddle two pages.
 const frame=useTemplateRef('frame')
 const flow=useTemplateRef('flow')
-const page=ref(0),count=ref(1)
+const page=ref(0),count=ref(1),columnWidth=ref(0)
+let resizeFrame=0
 let sizes:ResizeObserver,items:MutationObserver
 function rows(){
  return Array.from(flow.value?.children??[]) as HTMLElement[]
 }
 function indexOf(item:HTMLElement){
- return Math.round(item.offsetLeft/(flow.value?.clientWidth||1))
+ return Math.round(item.offsetLeft/(columnWidth.value||1))
 }
 function update(){
  const el=flow.value
  if(!el?.clientWidth||!el.clientHeight)return
+ // WebKit rounds percentage translations at fractional widths. Keep the
+ // measured column pitch, so rounding cannot accumulate across pages.
+ columnWidth.value=el.getBoundingClientRect().width
  const children=rows().filter(item=>item.getClientRects().length)
  // Include the space occupied by the page controls when checking if we
  // still need them, e.g. after a rotation or an item was removed.
@@ -52,18 +56,21 @@ async function reveal(target?:HTMLElement|null){
  if(item)turn(indexOf(item))
 }
 onMounted(()=>{
- sizes=new ResizeObserver(update)
+ // A page count change can resize the observed container via the footer.
+ sizes=new ResizeObserver(()=>{
+  if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;update()})
+ })
  items=new MutationObserver(observe)
  items.observe(flow.value!,{childList:true})
  observe()
 })
-onBeforeUnmount(()=>{sizes?.disconnect();items?.disconnect()})
+onBeforeUnmount(()=>{cancelAnimationFrame(resizeFrame);sizes?.disconnect();items?.disconnect()})
 defineExpose({turn,reveal})
 </script>
 <template>
 <div class="pages" ref="frame" @keydown.page-up.prevent="turn(page-1)" @keydown.page-down.prevent="turn(page+1)">
  <div class="leaf">
-  <div ref="flow" class="flow" :style="{transform:'translateX(-'+page*100+'%)'}"><slot/></div>
+  <div ref="flow" class="flow" :style="{transform:'translateX(-'+page*columnWidth+'px)'}"><slot/></div>
  </div>
  <div v-if="count>1" class="pagination">
   <button aria-label="上一页" :disabled="!page" @click="turn(page-1)"><InkIcon name="上页"/>上一页</button>

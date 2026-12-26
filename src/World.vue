@@ -73,7 +73,7 @@ function remaining(n:number){
 const springTask=computed(()=>{
  const {stage}=props.s.spring
  if(person.value!==3&&!(person.value===1&&(stage===3||stage===5)))return ''
- return ['','沈青禾等你回信','沈青禾正在护苗','赵无极正在寻水','新芽已出 · 回礼已入账','泉水已通 · 回礼已入账'][stage]
+ return ['','沈青禾等你回信','已赠灵草护苗','已托赵无极引水','新芽已出 · 回礼已入账','泉水已通 · 回礼已入账'][stage]
 })
 const until=computed(()=>person.value?selected.value.end:props.s.stage===1?props.s.regen:props.s.stage===4?0:props.s.due)
 const canGive=computed(()=>person.value?selected.value.level<realms.length-1&&selected.value.grass<needed(selected.value)&&selected.value.favor<100:props.s.stage<2)

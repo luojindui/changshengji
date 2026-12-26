@@ -21,7 +21,8 @@ const run=computed(()=>{
  <p v-if="reason">{{reason}}</p>
  <template v-else>
   <p :class="{risk:!run.won}">满血试算 · {{run.moves.length}} 回合{{run.won?'取胜':'撤回'}} · 剩余气血 {{run.hp}}</p>
-  <p v-if="index===1&&!run.won&&s.rank===8&&s.artifact.form!==2" class="risk">中期独行较险。试试流光剑配雷修，直接进攻可让第一次眩晕赶上第三回合落雷。护体会推迟出招。</p>
+  <p v-if="!run.won&&s.relics.school===3&&s.artifact.form===2&&s.artifact.level===4&&!s.guard" class="risk">四重引星铃让丹修开场就出招，满血时会浪费疗伤。可去人物页试试护体起手。</p>
+  <p v-else-if="index===1&&!run.won&&s.rank===8&&s.artifact.form!==2" class="risk">中期独行较险。试试流光剑配雷修，直接进攻可让第一次眩晕赶上第三回合落雷。护体会推迟出招。</p>
   <p v-else-if="!run.won" class="risk">可试配流光剑加快绝技，改用雷修或镇岳印，也可{{s.rank<9?'先提升境界':'继续淬炼法宝'}}。</p>
   <button class="on" @click="emit('fight',index,ally)">{{s.ascent.wins[index]?'再战':'挑战'}}{{trial.boss}} · {{names[ally]||'独行'}}</button>
  </template>

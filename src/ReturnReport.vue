@@ -38,7 +38,7 @@ const ledger=computed(()=>{
     <div v-else>装备入袋<b>0 件</b></div>
    </div>
    <div v-if="ready(s)" class="invitation">
-    <b>{{s.rank===9?'信物俱全 · 可立愿结婴':s.rank===3?'已可筑基 · 需 3 灵砂':'已可结丹 · 需结金丹'}}</b>
+    <div><b>{{s.rank===9?'信物俱全 · 可立愿结婴':s.rank===3?'已可筑基 · 需 3 灵砂':'已可结丹 · 需结金丹'}}</b><br><small>修为已满，突破前不再增长</small></div>
     <button class="on" :disabled="busy" @click="emit('locate')">前往确认突破</button>
    </div>
    <div v-else class="note">当前目标 · {{objective}}</div>

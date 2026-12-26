@@ -83,7 +83,7 @@ onMounted(async()=>{
   const fox=x-Math.min(W*.175,48)
   sprite(0,'shadow',x,y+5,1.45)
   sprite(1,'shadow',fox,y+3,.88)
-  sprite(2,'fox',fox,y+2-(run?Math.abs(sin(t*8))*4:0),0.96,f)
+  sprite(2,run?'fox':'foxIdle',fox,y+2-(run?Math.abs(sin(t*8))*4:0),0.96,f)
   const recoil=effect&&effect.hurt>0&&age>.68&&age<.94&&!(reduced.matches||!props.motion)
   const pose:Pose=recoil?'recoil':impact?effect.hit?'cast':'brace':run?'run':meditate?'sit':s.action==='采药'?'pick':'idle'
   const shift=recoil?-6*sin((age-.68)*12):impact?sin(age*5)*4:0

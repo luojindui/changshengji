@@ -47,11 +47,11 @@ with sync_playwright() as pw:
     tap('查看沈青禾行迹 →')
     task=page.locator('.spring-task')
     assert '断泉委托' in task.inner_text()
-    assert ('护苗' if donate else '寻水') in task.inner_text()
+    assert ('已赠灵草护苗' if donate else '已托赵无极引水') in task.inner_text()
     assert ('3 分' if donate else '5 分') in task.inner_text()
     if not donate:
         ui.button('赵无极',page.locator('.roster'))
-        assert '赵无极正在寻水' in task.inner_text()
+        assert '已托赵无极引水' in task.inner_text()
     tap('查看信件')
     resume(28800)
     ui.section('见闻','.homecoming')

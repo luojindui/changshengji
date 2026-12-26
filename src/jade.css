@@ -252,8 +252,9 @@ nav button sup{right:6%;top:7%}
  @media(max-width:630px){.identity .portrait,.gold .ink-icon{display:none}.identity{max-width:19%}.bars{min-width:113px;flex:1}.gold{margin-right:6px}}
  .utilities{margin:0;border:0;gap:0;padding:0}
  .utilities button{padding:0;min-width:44px}
- .shortcuts{top:5px;right:7px;gap:2px}
- .shortcuts button{min-height:44px;font-size:13px;display:grid;grid-template-columns:auto auto;gap:3px}
+ .shortcuts{top:4px;right:6px;gap:5px}
+ .shortcuts button{min-height:44px;font-size:13px;display:grid;grid-template-columns:auto auto;gap:4px;padding:0 7px 0 4px;background:#0c3038e8;border:1px solid #cfae73a3;border-radius:9px}
+ .shortcuts button:enabled:hover{background:#144b50}
  .shortcuts button i{width:29px;height:29px}
  .shortcuts button .ink-icon{width:16px;height:16px}
  .mission{display:flex;gap:9px;padding:2px 9px}

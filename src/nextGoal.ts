@@ -15,7 +15,7 @@ export function nextGoal(s:State){
   if(s.rank===7)return '修至金丹中期，开启问雷关'
   if(!s.ascent.wins[1])return '问雷关已开，若遇强敌可先修至金丹圆满'
   if(s.rank<9||s.xp<caps[9])return '信物已齐，修至金丹圆满并积满修为'
-  return ready(s)?'择一立愿，亲手结婴':'结束当前交锋后立愿结婴'
+  return ready(s)?'修为已满，立愿结婴前不再增长':'结束当前交锋后立愿结婴'
  }
  if(s.sect.expedition>=0)return '已安排前往'+zones[s.sect.expedition]
  if(s.rank>=4){
@@ -24,9 +24,9 @@ export function nextGoal(s:State){
   if(!s.sect.wins[0])return '前往宗门，挑战寒月峡'
   if(s.rank<5)return '修至筑基中期，开启赤龙渊'
   if(!s.sect.wins[1])return '前往宗门，挑战赤龙渊'
-  return ready(s)?'万事俱备，可结金丹':'修至筑基圆满并积满修为'
+  return ready(s)?'修为已满，结丹前不再增长':'修至筑基圆满并积满修为'
  }
- if(ready(s))return '万事俱备，可突破筑基'
+ if(ready(s))return '修为已满，筑基前不再增长'
  if(s.fails>=2)return '两次退避，请换装后重试'
  if(s.plan==='潜心修炼'&&(!s.won||s.sand<3))return '打坐无法获取灵砂或挑战赤焰狼，切回准备筑基可自动前往。'
  if(s.plan==='持续历练'&&!s.won&&s.sand>=3)return '切回准备筑基，炼气圆满后自动挑战赤焰狼。'

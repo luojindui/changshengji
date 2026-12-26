@@ -5,7 +5,7 @@ const ink: Record<string,string> = {
 }
 export type Pose='sit'|'idle'|'run'|'cast'|'pick'|'brace'|'recoil'
 
-export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'herb'|'shadow'|'stag'|'lava'|'turtle'|'roc',i=0,robe=-1){
+export function pixels(name:Pose|'fox'|'foxIdle'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'herb'|'shadow'|'stag'|'lava'|'turtle'|'roc',i=0,robe=-1){
  const tile=document.createElement('canvas')
  tile.width=64;tile.height=64
  const c=tile.getContext('2d')!
@@ -23,11 +23,22 @@ export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'her
   stamp(-14,-4,['......y','.....kyk','rykkkywyggggggggggggggggg','....kywwwwwwwwwwwwwwwwwwwww','.....kykmmmmmmmmmmmmmmmmm','......y'])
  }else if(name==='herb'){
   stamp(-9,-15,['....kkkkkk','..kkoyyyyykk','korroooooryok','krrrkkorrrrok','kyyk..krrryyk','.kk..kyyyyk','....kokkkk...kk','....kyk....kjmk','kmjkkyk...kjjk','.kjjkok.kkjtk','..kttkktjttk','....kjtjkk','..kkttkk'])
- }else if(name==='fox'||name==='wolf'||name==='boss'){
-  const pal=name==='fox'?ink:{...ink,w:name==='boss'?'#c64330':'#446683',g:name==='boss'?'#7a2134':'#233957',s:name==='boss'?'#ffab22':'#a2cece',p:'#fff3aa'}
+ }else if(name==='fox'||name==='foxIdle'||name==='wolf'||name==='boss'){
+  const pal=name==='fox'||name==='foxIdle'?ink:{...ink,w:name==='boss'?'#c64330':'#446683',g:name==='boss'?'#7a2134':'#233957',s:name==='boss'?'#ffab22':'#a2cece',p:'#fff3aa'}
   stamp(-17,-13+wave,['..kkkkk','.kwwwwwkk','kwwggwwwwk','kgk..kwwwwk','.k....kgwwk','.......kgggk','........kkk'],pal)
-  stamp(-8+step,-5,['kggk.....kgk','kgk......kgk','kkk......kkk'],pal)
-  stamp(-6-step,-5,['kwgk.....kwgk','kwk......kwk','kkkk.....kkkk'],pal)
+  // Plant the paws under the body at rest. While running, bend each
+  // leg from its shoulder so even the widest stride stays connected.
+  const stride=name==='foxIdle'?0:step/3
+  function paw(x:number,dx:number,far:boolean){
+   const fur=far?'kgk':'kwk'
+   stamp(x,-6,[fur,fur],pal)
+   stamp(x+dx,-4,[fur],pal)
+   stamp(x+2*dx,-3,['kkk'],pal)
+  }
+  paw(-8,stride,true)
+  paw(-2,-stride,true)
+  paw(-7,-stride,false)
+  paw(-1,stride,false)
   stamp(-10,-18,[
   '..........k.....k','..........kk...kk','..........kwkkkwk','.........kwpwwspk','.........kwwwwwwk',
   '........kgwwwwkwk','...kkkkkkgwwwwkwwkk','.kkwwwwwkgwwswwwwwk','kwwwwwwwwkgwwwwkkk',

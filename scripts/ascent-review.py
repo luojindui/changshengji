@@ -96,6 +96,7 @@ with sync_playwright() as pw:
     ui.section('法宝')
     p.locator('.soul .forms button').nth(2).tap()
     expect(p.locator('.soul .timing')).to_contain_text('第三回合落雷')
+    expect(p.locator('.soul .timing')).to_contain_text('丹修可能在满血时疗伤')
     p.locator('.soul .forms button').first.tap()
     ui.press(button('淬炼至第 2 重'))
     expect(p.locator('.soul h2')).to_contain_text('第 2 重')
