@@ -1,0 +1,84 @@
+{
+  "commit": "1a7ce2ce302b165e9a4b2e8d246a9dbc3bf2da8a",
+  "sha256": "b7e739e28c735ba428c5f272c76f6ccc4269cf5b14ba0630789a1005a80463ba",
+  "reviews": {
+    "novice": {
+      "evidence": "../v1.7.md#第三轮 · novice",
+      "scores": {
+        "操作体验": 9
+      }
+    },
+    "casual": {
+      "evidence": "../v1.7.md#第三轮 · casual",
+      "scores": {
+        "挂机期待感": 13
+      }
+    },
+    "balance": {
+      "evidence": "../v1.7.md#第三轮 · balance",
+      "scores": {
+        "策略深度": 12,
+        "数值平衡": 4
+      }
+    },
+    "design": {
+      "evidence": "../v1.7.md#第三轮 · design",
+      "scores": {
+        "趣味性": 17,
+        "世界沉浸感": 8
+      }
+    },
+    "art": {
+      "evidence": "../v1.7.md#第三轮 · art",
+      "scores": {
+        "美术表现": 12
+      }
+    },
+    "qa": {
+      "evidence": "../v1.7.md#第三轮 · qa",
+      "scores": {
+        "移动端体验": 4,
+        "稳定性": 5
+      }
+    }
+  },
+  "checks": {
+    "类型检查": true,
+    "自动化测试": true,
+    "构建": true,
+    "浏览器通关": true,
+    "存档恢复": true,
+    "触摸布局": true,
+    "独立复测": true
+  },
+  "issues": [
+    {
+      "id": "R3-1",
+      "title": "纪事摘要缺少方针",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R3-2",
+      "title": "手机规则密集",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R3-3",
+      "title": "随缘长期趋优",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "R2-save",
+      "priority": "P1",
+      "title": "应用雷修立即重载未保留",
+      "passed": true,
+      "retest": "第三轮 QA 3/3，负责人修复构建连续 5 次通过"
+    }
+  ]
+}
