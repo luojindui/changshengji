@@ -1,0 +1,133 @@
+{
+  "commit": "90353353623a630d8a724203d9fb9072db1c9d2c",
+  "sha256": "ed9dfaec3114cb160879324742c8936273180ca7a1993a61f70b8a67a824cbbb",
+  "reviews": {
+    "novice": {
+      "evidence": "../v2.0.md#第2轮 · 新手",
+      "scores": {
+        "操作体验": 8
+      }
+    },
+    "casual": {
+      "evidence": "../v2.0.md#第2轮 · 休闲",
+      "scores": {
+        "挂机期待感": 13
+      }
+    },
+    "balance": {
+      "evidence": "../v2.0.md#第2轮 · 数值",
+      "scores": {
+        "策略深度": 13,
+        "数值平衡": 4
+      }
+    },
+    "design": {
+      "evidence": "../v2.0.md#第2轮 · 策划",
+      "scores": {
+        "趣味性": 16,
+        "世界沉浸感": 9
+      }
+    },
+    "art": {
+      "evidence": "../v2.0.md#第2轮 · 美术",
+      "scores": {
+        "美术表现": 12
+      }
+    },
+    "qa": {
+      "evidence": "../v2.0.md#第2轮 · QA",
+      "scores": {
+        "移动端体验": 4,
+        "稳定性": 5
+      }
+    }
+  },
+  "checks": {
+    "类型检查": true,
+    "自动化测试": true,
+    "构建": true,
+    "浏览器通关": true,
+    "存档恢复": true,
+    "触摸布局": true,
+    "独立复测": true
+  },
+  "issues": [
+    {
+      "id": "I1",
+      "title": "旧通关脚本未开战即等待撤退",
+      "priority": "P1",
+      "passed": true,
+      "retest": "../v2.0.md#问题与复测 · I1"
+    },
+    {
+      "id": "I2",
+      "title": "筑基修满自动外出不易理解",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.md#问题与复测 · I2"
+    },
+    {
+      "id": "I3",
+      "title": "灵芝竞争结果在原处难查",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.md#问题与复测 · I3"
+    },
+    {
+      "id": "I4",
+      "title": "破境文字遮挡血条",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.md#问题与复测 · I4"
+    },
+    {
+      "id": "I5",
+      "title": "问雷中期配置依赖强",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.md#问题与复测 · I5"
+    },
+    {
+      "id": "I6",
+      "title": "炼气满修为时部分计划收益不明、重复装备多",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I7",
+      "title": "中期问雷试算未列出断雷次数",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I8",
+      "title": "采芝时间未包含当前行动排队",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I9",
+      "title": "横屏迷你撤退按钮可能在首屏下方",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I10",
+      "title": "雷鹏血条贴近战景顶边",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I11",
+      "title": "320 宽试算余血换行",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    }
+  ]
+}
