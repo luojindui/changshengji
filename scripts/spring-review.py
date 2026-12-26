@@ -1,6 +1,7 @@
 """Check the handoff from idle rewards to deliberate player decisions."""
 import sys
 from pathlib import Path
+from game_ui import GameUI
 from playwright.sync_api import sync_playwright
 
 donate='--donate' in sys.argv
@@ -15,8 +16,9 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror',lambda err: errors.append(str(err)))
     page.goto(Path('dist/play.html').resolve().as_uri())
-    def tap(label):
-        page.get_by_text(label,exact=True).first.tap()
+    ui=GameUI(page)
+    tap=ui.text
+    tab=ui.tab
     def resume(seconds):
         page.evaluate("""n=>{
           Object.defineProperty(document,'hidden',{configurable:true,value:true})
@@ -25,12 +27,9 @@ with sync_playwright() as pw:
           delete document.hidden
           document.dispatchEvent(new Event('visibilitychange'))
         }""", seconds)
-        page.locator('.ledger').wait_for()
-    page.locator('form input').fill('青云山上白云深处客')
-    page.locator('.embark').tap()
+        page.locator('.homecoming').wait_for()
+    ui.create('青云山上白云深处客')
     tap('收起')
-    def tab(n):
-        page.locator('nav button').nth(n).tap()
     tab(1)
     tap('播种')
     resume(61)
@@ -40,19 +39,23 @@ with sync_playwright() as pw:
     tap('沈青禾来信 · 断泉 →')
     story=page.locator('#spring')
     story.wait_for()
-    story.evaluate("e=>e.scrollIntoView({block:'center'})")
+    ui.check_bounds('spring')
     page.screenshot(path=f'dist/spring-{width}.png')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-    story.get_by_text('赠灵草' if donate else '请赵无极引水',exact=False).tap()
+    ui.button('赠灵草' if donate else '请赵无极引水',page.locator('.gazette'))
     assert ('护住了苗根' if donate else '寻找泉眼') in story.inner_text()
     resume(28800)
-    assert result in page.locator('.ledger').locator('..').inner_text()
+    ui.section('见闻','.homecoming')
+    assert result in page.locator('.homecoming').inner_text()
+    ui.section('归山','.homecoming')
     tap('查看断泉后续 →')
     assert '回礼已入账' in story.inner_text()
     page.reload()
-    tab(0)
+    ui.ready()
+    ui.shortcut('见闻')
+    ui.section('断泉')
     assert result in story.inner_text()
-    story.locator('button').last.tap()
+    tap('查看沈青禾行迹 →')
     assert '沈青禾' in page.locator('.world').inner_text()
     assert not errors,errors
     print('PASS: first harvest, request, eight hours, reload, biography',width,result)

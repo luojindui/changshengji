@@ -1,33 +1,35 @@
 <script setup lang="ts">
+import {computed} from 'vue'
+import {date,stats,ranks,caps,type State} from './engine'
 import InkIcon from './InkIcon.vue'
-const tabs=['历练','洞府','人物','世界','宗门'] as const
-defineProps<{tab:string,mini:boolean,chapter:string,post:boolean,letter:boolean,action:string}>()
-defineEmits<{navigate:[tab:string],open:[panel:string],toggle:[]}>()
+const props=defineProps<{s:State,mini:boolean,fullscreen:boolean,canFullscreen:boolean,status:string}>()
+const emit=defineEmits<{toggle:[],open:[panel:string],full:[],person:[]}>()
+const health=computed(()=>stats(props.s).max)
+const light=computed(()=>(['晨','昼','暮','夜'] as const)[Math.floor(props.s.t/15)%4])
 </script>
 <template>
 <header class="mast">
- <div class="ribbon">
-  <div class="mark">
-  <strong :data-chapter="chapter">
-   <svg viewBox="0 0 56 50" aria-hidden="true">
-    <path fill="#b45133" d="M36 19a7 7 0 1 1 14 0 7 7 0 1 1-14 0"/>
-    <path fill="currentColor" d="M0 40q9-5 17-23l2 6L30 3l6 14-5-6-6 30 1-16-9 16 2-10-9 10Zm28 2 5-23 8 14 3-5 11 11-8-3 2 5-12-8 2 9Z"/>
-    <path stroke="#a4763a" fill="none" d="M6 45h42m-33 3h20M7 14q5 1 6 4 1-4 5-7m-4-4q3 1 4 3 1-3 3-4"/>
-   </svg>长生纪
-  </strong>
-  <span v-if="!mini&&tab!=='历练'" class="activity"><InkIcon name="行意"/><b>{{action}}</b></span>
+ <div class="meters">
+  <button class="identity" @click="emit('person')" title="查看人物">
+   <i class="portrait"/><span><b :class="{long:s.profile.name.length>5}">{{s.profile.name}}</b><em>{{ranks[s.rank]}}</em></span>
+  </button>
+  <div class="bars">
+   <label>修为 <span>{{s.rank===10?'圆满':s.xp+' / '+caps[s.rank]}}</span><progress :value="s.rank===10?1:s.xp" :max="caps[s.rank]"/></label>
+   <label>气血 <span>{{s.hp}} / {{health}}</span><progress :value="s.hp" :max="health"/></label>
   </div>
-  <nav v-if="!mini" aria-label="仙途">
-   <button v-for="t in tabs" :key="t" :class="{on:t===tab}" :aria-current="t===tab?'page':undefined" @click="$emit('navigate',t)">
-    <InkIcon :name="t"/>{{t}}<sup v-if="t==='历练'&&post">帖</sup><sup v-if="t==='宗门'&&letter">信</sup>
-   </button>
-  </nav>
-  <div class="utilities">
-   <template v-if="!mini">
-    <button v-for="item in (['存档','设置'] as const)" :key="item" @click="$emit('open',item)"><InkIcon :name="item"/>{{item}}</button>
-   </template>
-   <button @click="$emit('toggle')"><InkIcon :name="mini?'展开':'迷你'"/>{{mini?'展开':'迷你'}}</button>
-  </div>
+  <div class="gold"><InkIcon name="灵石"/>灵石 {{s.gold}}</div>
+ </div>
+ <div class="place">
+  <b><InkIcon :name="light"/>{{s.action==='赶路'?'前往'+s.dest:s.loc}}</b>
+  <span>{{date(s.t)}}<em> · {{light}}</em></span>
+ </div>
+ <div class="utilities">
+  <template v-if="!mini">
+   <button title="管理存档" aria-label="存档" @click="emit('open','存档')"><InkIcon name="存档"/><span>存档</span><sup v-if="status.includes('失败')">!</sup></button>
+   <button title="游玩设置" aria-label="设置" @click="emit('open','设置')"><InkIcon name="设置"/><span>设置</span></button>
+  </template>
+  <button :title="mini?'展开操作':'隐藏操作'" :aria-label="mini?'展开':'迷你'" @click="emit('toggle')"><InkIcon :name="mini?'展开':'迷你'"/><span>{{mini?'展开':'迷你'}}</span></button>
+  <button v-if="canFullscreen" :aria-label="fullscreen?'退出全屏':'全屏'" :title="fullscreen?'退出全屏':'全屏'" @click="emit('full')"><InkIcon :name="fullscreen?'还原':'全屏'"/><span>{{fullscreen?'退出':'全屏'}}</span></button>
  </div>
 </header>
 </template>

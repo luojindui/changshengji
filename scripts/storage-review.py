@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import sys
+from game_ui import GameUI
 from playwright.sync_api import sync_playwright
 
 url = Path(sys.argv[1] if len(sys.argv) > 1 else 'dist/play.html').resolve().as_uri()
@@ -13,12 +14,15 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(url)
-    page.locator('.embark').click()
-    page.locator('main fieldset:enabled').wait_for()
+    page.set_default_timeout(8000)
+    ui=GameUI(page,touch=False)
+    ui.create()
 
     def export():
+        ui.utility('存档')
         with page.expect_download() as event:
-            page.get_by_text('导出', exact=True).click()
+            ui.text('导出存档')
+        page.locator('.paper .dismiss').click()
         return json.loads(event.value.path().read_text(encoding='utf8'))
 
     def upload(data):
@@ -29,8 +33,10 @@ with sync_playwright() as pw:
     start = export()
     other = context.new_page()
     other.goto(url)
+    other.locator('main[data-owner=false]').wait_for()
+    other.locator('nav button').first.click()
     other.locator('main fieldset:disabled').wait_for()
-    other.get_by_text('另一页面正在运行 · 只读', exact=False).wait_for()
+    other.locator('.sheet-title').get_by_text('另一页面正在运行 · 只读', exact=False).wait_for()
     other.close()
     for bad in (b'{', dict(start, version=999), dict(start, action='unknown'),
                 dict(start, visits=[0, 1, 2, 4])):
@@ -50,7 +56,7 @@ with sync_playwright() as pw:
     page.on('dialog', lambda dialog: dialog.accept())
     upload(old)
     page.locator('.caption').filter(has_text='洛尘').wait_for()
-    page.wait_for_function("document.querySelector('main fieldset:enabled')")
+    ui.ready()
     assert export()['profile']['guide'] is False
     assert export()['visits'] == [0, 0, 0, 0]
     page.evaluate("""()=>{
@@ -61,13 +67,15 @@ with sync_playwright() as pw:
       document.dispatchEvent(new Event('visibilitychange'))
       document.dispatchEvent(new Event('visibilitychange'))
     }""")
+    page.locator('.homecoming').wait_for()
+    ui.section('收获','.homecoming')
     page.locator('.ledger').wait_for()
     page.get_by_text('继续修行', exact=True).click()
     after = export()
     assert after['t'] == start['t'] + 28800
     page.reload()
-    page.locator('main fieldset:enabled').wait_for()
-    assert not page.locator('.ledger').count()
+    ui.ready()
+    assert not page.locator('.homecoming').count()
     assert after == export()
     assert not errors, errors
     browser.close()

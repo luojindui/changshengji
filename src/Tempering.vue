@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import {computed,ref,watch} from 'vue'
+import PanelPages from './PanelPages.vue'
+import {computed,ref,watch,useTemplateRef} from 'vue'
 import {gear,type State} from './engine'
 import {variants,describe,count,grade,key,grades,lockStack,salvage,recast,type Relics} from './relics'
 const props=defineProps<{r:Relics,bag:number[],id:number,code:number}>()
@@ -8,6 +9,9 @@ const choices=computed(()=>variants(props.r,props.bag,props.id))
 const quantity=(code:number)=>count(props.r,props.bag,props.id,code)
 const locked=(code:number)=>props.r.locks.includes(key(props.id,code))
 const message=ref('')
+const pages=useTemplateRef('pages')
+const receipt=useTemplateRef('receipt')
+watch(message,()=>pages.value?.reveal(receipt.value),{flush:'post'})
 const expanded=ref(false)
 const visible=computed(()=>expanded.value?choices.value:choices.value.filter((c,i)=>i<3||c===props.code))
 watch(()=>props.id,()=>{message.value='';expanded.value=false})
@@ -33,7 +37,7 @@ function create(){
 }
 </script>
 <template>
-<div class="tempering">
+<PanelPages ref="pages" class="tempering" :key="id">
  <h2>鉴器 · {{gear[id]}}　<small>器尘 {{r.dust}}</small></h2>
  <small>点词条试配。同名、同品质、同词条合并计数。玄品以上自动保护。</small>
  <div v-for="c in visible" :key="c" class="stack">
@@ -57,16 +61,16 @@ function create(){
  <small>对所有装备生效，只分解新掉落的未锁重复件，每组留一件。凡、良、灵品分别得 1、2、3 器尘。</small>
  <button :disabled="!choices.length||r.dust<30" @click="create">再铸{{gear[id]}} · 30 器尘</button>
  <small>消耗器尘增铸一件同名玄品以上装备，保留原件。</small>
- <p v-if="message" aria-live="polite">{{message}}</p>
-</div>
+ <p v-if="message" ref="receipt" class="note" aria-live="polite">{{message}}</p>
+</PanelPages>
 </template>
 <style scoped>
-.tempering{padding-bottom:12px;margin:20px 0 10px;border-bottom:1px solid #d6d8ca}
+.tempering{--row:8px}
 .tempering small{display:block;margin:5px 0}
 .tempering h2 small{margin-left:auto;letter-spacing:0;color:#8a5628;font:500 14px/1.5 sans-serif}
 .tempering h2:after{display:none}
 .tempering label{justify-content:space-between;border-top:1px dashed #d7d5c8;padding-top:10px}
-.tempering>button{margin:5px 0 0;width:100%}
+
 .stack,.tempering label{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .stack button{font-size:14px;margin:0;padding:5px 8px}
 .stack button:first-child{flex:1;text-align:left;min-width:135px}

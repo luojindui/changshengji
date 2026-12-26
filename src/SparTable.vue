@@ -3,6 +3,8 @@ import {computed} from 'vue'
 import {enemies,finishers,ranks,schools,type spar} from './engine'
 import {forms} from './artifact'
 
+import PanelPages from './PanelPages.vue'
+const emit=defineEmits<{back:[]}>()
 type Duel=ReturnType<typeof spar>
 const props=defineProps<{
  base:Duel,trial:Duel,target:number,rank:number,preview:boolean,
@@ -23,31 +25,33 @@ const styles=computed(()=>[props.baseSchool,props.trialSchool])
 </script>
 
 <template>
-<table class="spar">
- <caption>{{preview?'假设境界':'当前境界'}} · {{ranks[rank]}} · 对阵{{enemies[target]}}</caption>
- <thead><tr><th scope="col">方案</th><th scope="col">已保存</th><th scope="col">试配</th></tr></thead>
- <tbody>
-  <tr v-if="rank>=7"><th scope="row">本命法宝</th><td>{{forms[baseForm]}}{{preview?'（默认）':''}}</td><td>{{forms[trialForm]}}</td></tr>
-  <tr><th scope="row">结果</th><td v-for="(duel,i) in duels" :key="i" :class="duel.won?'won':'retreat'">{{duel.won?'胜':'撤退'}} · {{duel.moves.length}} 回合</td></tr>
-  <tr v-for="{name,empty,hits} in strikes" :key="name">
-   <th scope="row">{{name}}</th>
-   <td v-for="(strike,i) in hits" :key="i">
+<div class="spar panel-layout" role="table" aria-label="试剑场">
+ <div role="row" class="columns">
+  <button @click="emit('back')">← 调整</button>
+  <b role="columnheader">已保存</b><b role="columnheader">试配</b>
+ </div>
+ <PanelPages role="rowgroup">
+  <div role="row" class="duel-title">{{preview?'假设境界':'当前境界'}} · {{ranks[rank]}} · 对阵{{enemies[target]}}</div>
+  <div role="row" class="row" v-if="rank>=7"><b role="rowheader">本命法宝</b><div role="cell">{{forms[baseForm]}}{{preview?'（默认）':''}}</div><div role="cell">{{forms[trialForm]}}</div></div>
+  <div role="row" class="row"><b role="rowheader">结果</b><div role="cell" v-for="(duel,i) in duels" :key="i" :class="duel.won?'won':'retreat'">{{duel.won?'胜':'撤退'}} · {{duel.moves.length}} 回合</div></div>
+  <div role="row" class="row" v-for="{name,empty,hits} in strikes" :key="name">
+   <b role="rowheader">{{name}}</b>
+   <div role="cell" v-for="(strike,i) in hits" :key="i">
     <template v-if="strike">
      第 {{strike.round}} 回合<br>
      <b :class="{accent:i===1&&strike.damage!==hits[0]?.damage}">{{strike.damage}} 点</b>
     </template>
     <template v-else>{{empty}}</template>
-   </td>
-  </tr>
-  <tr><th scope="row">剩余气血</th><td v-for="(duel,i) in duels" :key="i">{{duel.hp}} / {{duel.stats.max}}</td></tr>
- </tbody>
- <tbody>
-  <tr><th scope="row">出招推演</th><td v-for="(duel,i) in duels" :key="i">
+   </div>
+  </div>
+  <div role="row" class="row"><b role="rowheader">剩余气血</b><div role="cell" v-for="(duel,i) in duels" :key="i">{{duel.hp}} / {{duel.stats.max}}</div></div>
+
+  <div role="row" class="row"><b role="rowheader">出招推演</b><div role="cell" v-for="(duel,i) in duels" :key="i">
    {{schools[styles[i]]}}<br>{{finishers[styles[i]]}}<br>攻 {{duel.stats.atk}} 防 {{duel.stats.def}}
-  </td></tr>
-  <tr v-for="n in rounds" :key="n">
-   <th scope="row">第 {{n}} 回合</th>
-   <td v-for="(move,i) in [base.moves[n-1],trial.moves[n-1]]" :key="i">
+  </div></div>
+  <div role="row" class="row" v-for="n in rounds" :key="n">
+   <b role="rowheader">第 {{n}} 回合</b>
+   <div role="cell" v-for="(move,i) in [base.moves[n-1],trial.moves[n-1]]" :key="i">
     <template v-if="move">
      <div :class="{accent:finishers.includes(move.move)}">{{move.move}}</div>
      <span>伤害 {{move.hit}}</span>
@@ -55,28 +59,25 @@ const styles=computed(()=>[props.baseSchool,props.trialSchool])
      <div v-if="move.effect">{{move.effect}}</div>
     </template>
     <template v-else>已结束</template>
-   </td>
-  </tr>
- </tbody>
-</table>
+   </div>
+  </div>
+ </PanelPages>
+</div>
 </template>
 
 <style scoped>
-.spar{
- width:100%;table-layout:fixed;border-spacing:0;text-align:center;
- font-variant-numeric:tabular-nums;font-size:14px;line-height:1.55
-}
-caption{background:linear-gradient(110deg,#103a39,#245952);border-radius:8px 8px 0 0;color:#fff0c9;font:600 16px/1.5 var(--serif);padding:10px}
-td,th{border-bottom:1px solid #dad9ca;padding:8px 0}
-thead{background:#edeadf}
-th:first-child{width:27%;font-weight:500}
-td:last-child,thead th:last-child{background:#277b6110;color:#135548}
-th:last-child,td:last-child{border-left:1px solid #d3dbcb}
-tbody tr:nth-child(even){background:#ad93510a}
-tbody+tbody tr:first-child{background:#e8eee4}
-td span{display:inline-block;white-space:nowrap;margin-inline:3px}
+.spar{--row:0px;width:100%;text-align:center;font-size:14px}
+.columns,.row{display:grid;grid-template-columns:27% 1fr 1fr;align-items:center}
+.columns{background:linear-gradient(110deg,#103a39,#245952);border-radius:8px 8px 0 0;color:#fff0c9}
+.columns button{margin:0;border-color:#ac9464;background:none;color:#fff0c9}
+.duel-title{padding:6px;background:#edeadf;font:600 16px/1.5 var(--serif)}
+.row{border-bottom:1px solid #dad9ca;padding:7px 0}
+.row:nth-child(even){background:#ad93510a}
+.row b[role=rowheader]{font-weight:500}
+.row div[role=cell]:last-child{border-left:1px solid #d3dbcb;color:#135548}
+.row span{display:inline-block;white-space:nowrap;margin-inline:3px}
 .won,.retreat,.accent{font-weight:600}
-.spar .won{color:#0e6d54}
-.spar .retreat,.accent{color:#963e29}
-@media(max-width:360px){.spar{font-size:13px}}
+.row .won{color:#0e6d54}
+.spar .row .retreat,.accent{color:#963e29}
+@media(max-width:360px),(max-height:400px){.spar{font-size:13px}.row{padding-block:3px}}
 </style>

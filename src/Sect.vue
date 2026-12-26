@@ -3,10 +3,12 @@ import {ref} from 'vue'
 import {caps,enemies,stats,planLabel,type State} from './engine'
 import {names} from './world'
 import {titles,zones,orders,requirements,rewards,goods,letters,owned,price,trade,join,accept,progress,turnIn,redeem,unlocked,raid,reply,triggers,trips,route,type Route} from './sect'
-const props=defineProps<{s:State}>()
+import PanelPages from './PanelPages.vue'
+import PageTabs from './PageTabs.vue'
+const props=defineProps<{s:State,entry:string}>()
 const emit=defineEmits<{edit:[fn:(s:State)=>void],leave:[]}>()
-const page=ref(0)
-const tabs=['山门','坊市','秘境','飞书','行程']
+const page=ref(props.entry==='飞书'?4:0)
+const tabs=['山门','悬赏','坊市','秘境','飞书','行程']
 function challenge(i:number){
  emit('edit',s=>{if(raid(s,i))emit('leave')})
 }
@@ -36,13 +38,14 @@ function add(s:State){
 }
 </script>
 <template>
-<div class="sect">
+<div class="sect panel-layout">
  <div class="banner" :class="{short:page!==0}">
   <div><strong>青云宗</strong><span>{{titles[s.sect.title]}}　·　贡献 {{s.sect.credit}}</span></div>
  </div>
- <div class="tabs"><button v-for="(t,i) in tabs" :class="{on:page===i}" :aria-pressed="page===i" @click="page=i">{{t}}<sup v-if="i===3&&s.sect.letters.includes(1)">●</sup></button></div>
- <section v-if="page===0">
-  <article>
+ <PageTabs class="tabs" :items="tabs" :mark="s.sect.letters.includes(1)?4:-1" v-model="page"/>
+ <div class="panel-section">
+ <PanelPages :key="page">
+ <template v-if="page===0">
    <h2>弟子名册</h2>
    <template v-if="!s.sect.title">
     <p>修至炼气即可入门。完成悬赏积累贡献，晋升内门后可兑换结金丹。</p>
@@ -53,12 +56,13 @@ function add(s:State){
     <progress :value="s.sect.merit" max="100"/>
     <p>累计贡献 {{s.sect.merit}}　40 入内门 · 100 晋亲传</p>
    </template>
+   <button v-if="s.sect.title" class="on" @click="page=1">悬赏榜 · {{s.sect.contract<0?'接取任务':orders[s.sect.contract]}} →</button>
    <h2>结丹之路</h2>
-   <p>筑基圆满后，修满 9600 修为、通关两处秘境、备齐结金丹，即可在历练页结丹。</p>
+   <p>筑基圆满后，修满 9600 修为、通关两处秘境、备齐结金丹，即可在主场景结丹。</p>
    <button :disabled="s.sect.title<2||s.sect.credit<40||s.sect.elixir||s.rank>=7" @click="emit('edit',redeem)">{{s.rank>=7?'金丹已成':s.sect.elixir?'已领结金丹':'兑换结金丹 · 40 贡献'}}</button>
-   <button @click="page=2">前往秘境</button>
-  </article>
-  <article>
+   <button @click="page=3">前往秘境</button>
+ </template>
+ <template v-else-if="page===1">
    <h2>悬赏榜</h2>
    <small>一次接一单，交付另得 15 灵石。物资任务在交付时扣料。</small>
    <div v-for="(o,i) in orders" class="line order" :class="{accepted:s.sect.contract===i}">
@@ -72,9 +76,8 @@ function add(s:State){
     </div>
     <button v-else :disabled="!s.sect.title||s.sect.contract>=0" @click="emit('edit',g=>accept(g,i))">接取</button>
    </div>
-  </article>
- </section>
- <article v-else-if="page===1">
+ </template>
+ <template v-else-if="page===2">
   <h2>清河坊市</h2>
   <p>库存少时涨价。每个游戏日补货、消耗各一类，距下次更新 {{60-s.t%60}} 秒。商行余款 {{s.sect.cash}} 灵石。</p>
   <div class="line market" v-for="(item,i) in goods">
@@ -82,23 +85,24 @@ function add(s:State){
    <div><button :disabled="!s.sect.stock[i]||s.gold<price(s,i).buy" @click="emit('edit',g=>trade(g,i,true))">买入 1 · {{price(s,i).buy}}</button>
    <button :disabled="!owned(s)[i]||s.sect.stock[i]>=40||s.sect.cash<price(s,i).sell" @click="emit('edit',g=>trade(g,i,false))">卖出 1 · {{price(s,i).sell}}</button></div>
   </div>
- </article>
- <section v-else-if="page===2">
-  <article v-for="(z,i) in zones">
+ </template>
+ <template v-else-if="page===3">
+  <p class="note">当前行动结束后出发，受伤先疗伤。可在人物页试剑。</p>
+  <div v-for="(z,i) in zones" class="pass">
    <div class="zone" :class="{fire:i===1}"></div>
-   <h2>{{z}} · {{enemies[i+4]}}</h2>
+   <div><h2>{{z}} · {{enemies[i+4]}}</h2>
    <p>{{i?'每三回合重击，额外造成 16 伤害。':'每四回合打散一柄飞剑。'}}</p>
    <p>{{i?'筑基中期且已通关寒月峡':'筑基初期开放'}} · 胜利得 {{i?75:45}} 灵石</p>
    <button class="on" :disabled="!unlocked(s,i)||s.sect.expedition>=0||s.foe>=4" @click="challenge(i)">挑战一次</button>
    已胜 {{s.sect.wins[i]}} 次
-   <p>当前行动结束后出发，受伤先疗伤。可在人物页试剑。</p>
-  </article>
- </section>
- <article v-else-if="page===3">
+   </div>
+  </div>
+ </template>
+ <template v-else-if="page===4">
   <h2>飞书 · {{s.sect.letters.filter(n=>n===1).length}} 封待回复</h2>
   <p v-if="!s.sect.letters.some(Boolean)">尚无来信。炼气后，收获灵草、攒够玄铁或突破筑基都可能引来同门飞书。</p>
   <template v-for="(l,i) in letters">
-   <div v-if="s.sect.letters[i]" class="line">
+   <div v-if="s.sect.letters[i]" class="mail">
     <b class="sender"><i aria-hidden="true" :style="{backgroundPosition:(l.who%2)*100+'% '+Math.floor(l.who/2)*100+'%'}"/>{{names[l.who]}} · {{l.title}}</b><p>{{l.text}}</p>
     <template v-if="s.sect.letters[i]===1">
      <button class="on" :disabled="i===1?s.arts.grass<4:i===2?s.arts.ore<2:i===3&&(s.foe>=4||s.sect.expedition>=0)" @click="answer(i,true)">应允</button>
@@ -107,12 +111,12 @@ function add(s:State){
     <small v-else>{{s.sect.letters[i]===2?'已应允':'已婉拒'}}</small>
    </div>
   </template>
- </article>
- <article v-else>
+ </template>
+ <template v-else>
   <h2>自动行程</h2>
   <p>行动结束时从上到下匹配第一条可用规则。疗伤、已安排的采药和秘境优先。未匹配时恢复「{{planLabel(s)}}」。</p>
-  <button class="on" @click="emit('edit',g=>g.sect.enabled=!g.sect.enabled)">{{s.sect.enabled?'暂停行程':'开启行程'}}</button>
-  <button :disabled="s.sect.routes.length>=8" @click="emit('edit',add)">新增规则</button>
+  <div class="line-buttons"><button class="on" @click="emit('edit',g=>g.sect.enabled=!g.sect.enabled)">{{s.sect.enabled?'暂停行程':'开启行程'}}</button>
+  <button :disabled="s.sect.routes.length>=8" @click="emit('edit',add)">新增规则</button></div>
   <p>当前匹配 · {{trips[route(s,stats(s).max,caps[s.rank])]||'默认计划'}}</p>
   <div class="line route" v-for="(r,i) in s.sect.routes">
    <button :class="{on:r.on}" @click="emit('edit',g=>g.sect.routes[i].on=!r.on)">{{i+1}} · {{r.on?'开':'关'}}</button>
@@ -121,25 +125,25 @@ function add(s:State){
    <select :aria-label="'行动'+i" :value="r.act" @change="rule(i,'act',$event)"><option v-for="(t,k) in trips" :value="k">{{t}}</option></select>
    <div><button aria-label="上移" :disabled="!i" @click="shift(i,-1)">↑</button><button aria-label="下移" :disabled="i===s.sect.routes.length-1" @click="shift(i,1)">↓</button><button @click="shift(i,0)">删除</button></div>
   </div>
- </article>
+ </template>
+ </PanelPages>
+ </div>
 </div>
 </template>
 <style scoped>
-.banner,.zone{aspect-ratio:3.1;background:var(--mountains) center top / 100% 302%;position:relative;border-radius:10px}
-.banner{border-radius:12px 12px 0 0;aspect-ratio:4;background-size:100% auto;background-position:center 6%}
-.banner>div{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:16px;padding:32px 24px 16px;background:linear-gradient(transparent,#0c282ad9);color:#fff8dd;text-shadow:0 1px 5px #132f30}
+.sect{container:sect / size}
+.banner,.zone{background:var(--mountains) center top / 100% 302%;position:relative;border-radius:9px}
+.banner{height:clamp(88px,32%,220px);background-size:100% auto;background-position:center 7%}
+.banner>div{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:16px;padding:32px 22px 12px;background:linear-gradient(transparent,#0c282ad9);color:#fff8dd;text-shadow:0 1px 5px #132f30;border-radius:8px}
 .banner span{border-left:1px solid #e4bd6b;padding-left:16px}
-strong{font:700 30px var(--brush);letter-spacing:.15em}
-.short{aspect-ratio:7;background-position:center 10%}
+strong{font:700 28px var(--brush);letter-spacing:.15em}
+.short{height:clamp(60px,19%,118px);background-position:center 10%}
 .zone{background-position:center 50%}.fire{background-position:center bottom}
-.tabs,.line:not(.route){display:flex;align-items:center;gap:6px;justify-content:space-between}
-.tabs{border:1px solid #d6d5bf;border-top:0;border-radius:0 0 10px 10px;background:#fffdf3ed;padding:4px;gap:4px;margin-bottom:16px}
-.tabs button{flex:1;margin:0;min-width:0;padding:2px;font:600 16px var(--serif);border-color:transparent}
-.tabs button:not(.on):not(:hover){background:transparent;box-shadow:none}
-sup{color:#c55330;margin-left:3px}
-.on sup{color:#ffcc7b}
-.line{padding:14px 0;border-top:1px solid #b3996550;flex-wrap:wrap}
-.order:first-of-type{margin-top:12px}
+.line:not(.route){display:flex;align-items:center;gap:6px;justify-content:space-between}
+.line,.mail,.pass{padding:9px 0;border-top:1px solid #b3996550;flex-wrap:wrap}
+.pass{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:14px}
+.pass p{margin:2px 0}
+.mail .sender{margin-bottom:6px}
 .order b,.sender{font:700 17px var(--serif)}
 .order span{color:#91432c;font-size:13px;margin-left:6px}
 .order p{margin:4px 0 0;color:var(--muted);font-size:14px}
@@ -151,21 +155,34 @@ sup{color:#c55330;margin-left:3px}
 .route{display:grid;grid-template-columns:80px 1fr 95px 1fr auto;gap:10px;align-items:center;padding:9px 6px}
 .route button{min-width:44px}
 select,input{font:inherit;min-height:44px;color:inherit;background:#fffef9;border:1px solid #cec6ad;border-radius:6px;min-width:0;padding:0 5px;width:100%}
-@media(max-width:790px){
- .banner{aspect-ratio:2.75;background-size:100% 302%;background-position:center top}
+@container sect (max-width:750px){
+ .banner{background-size:100% 302%;background-position:center top}
  .banner>div{padding:18px 14px 9px;font-size:14px;gap:10px}
  .banner span{padding-left:10px}
  strong{font-size:23px}
- .short{aspect-ratio:4;background-size:100% auto;background-position:center 6%}
- .tabs{gap:2px;margin-bottom:12px}
- .tabs button{font-size:15px}
- .route{grid-template-columns:68px 1fr 62px;gap:4px;padding-inline:0}
+ .short{background-size:100% auto;background-position:center 6%}
+ .route{grid-template-columns:68px 1fr 64px;gap:4px;padding-inline:0}
  .route select:last-of-type{width:108px;max-width:none}
  .route div{grid-column:2/4;justify-self:end}
- .route button{padding-inline:5px}
+ .route button{padding-inline:5px;margin-inline:1px}
+ .pass{grid-template-columns:minmax(0,1fr);gap:8px}
+ .zone{height:clamp(50px,14cqh,105px)}
 }
-@media(max-width:480px){
- .route{font-size:14px}
- .route div button{margin-inline:1px;padding-inline:4px}
+@container sect (max-height:480px){
+ .banner{height:68px;background-size:100% auto;background-position:center 8%}
+ .banner.short{height:44px}
+ .banner>div{padding:10px 12px 6px}
+ strong{font-size:20px}
+ .zone{display:none}
+ .pass{display:block}
+ .mail,.line,.pass{padding:3px 0}
+ .mail .sender{font-size:16px;margin-bottom:2px}
+ .sender i{width:33px}
+}
+@container sect (max-height:360px){
+ .banner{display:none}
+ .panel-section{padding:6px}
+ .mail p{margin:2px 0}
+ .pass h2{margin:0}
 }
 </style>

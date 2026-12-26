@@ -11,9 +11,11 @@ import {refine,type Artifact} from './artifact'
 import Tempering from './Tempering.vue'
 import Relic from './Relic.vue'
 import type {Arts} from './arts'
-import type {Profile} from './journey'
+import {affinities,rootsInfo,talents,talentsInfo,type Profile} from './journey'
+import PanelPages from './PanelPages.vue'
+import PageTabs from './PageTabs.vue'
 const props=defineProps<{
- saveStatus:string,artifact:Artifact
+ entry:string,saveStatus:string,artifact:Artifact
  relics:Relics,dropCode:number,drop:number,opponent:number,profile:Profile,gold:number,herb:number,equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
  risk:number,rank:number,sand:number,arts:Arts
 }>()
@@ -23,18 +25,32 @@ const school=ref(props.relics.school)
 const codes=ref([...props.relics.saved])
 function best(id:number){return variants(props.relics,props.bag,id)[0]??0}
 const draft=ref([...props.equip]),guard=ref(props.guard)
-const kit=ref<HTMLElement>(),pouch=ref<HTMLElement>(),trialPanel=ref<HTMLElement>()
-function jump(i:number){[kit,pouch,trialPanel][i].value?.scrollIntoView({block:'start'})}
+const page=ref(props.entry==='法宝'?4:0)
+const report=ref(false)
+function previewArtifact(){
+ if(props.rank<7)practice.value=7
+ target.value=5
+ page.value=4
+ report.value=false
+}
+function openTrial(){
+ page.value=5
+ report.value=false
+}
 const category=ref(0),inspect=ref(-1)
 const allNames=[...gear,'灵石','灵砂','玄铁','灵草','灵芝','回春丹','聚气丹']
 const details=['洞府置办装备、宗门坊市交易','收集三份用于筑基','在洞府锻台强化装备','收获自灵田，可投入丹炉','采自百草谷，可在人物志赠予修士','在丹炉服用，回复气血','在丹炉服用，打坐和历练加快修行']
 const inventory=computed(()=>[...props.bag,props.gold,props.sand,props.arts.ore,props.arts.grass,props.herb,
  props.arts.stock[0]+props.arts.stock[1],props.arts.stock[2]+props.arts.stock[3]])
+const rows=computed(()=>{
+ const list=allNames.map((_,i)=>i).filter(i=>!category.value||category.value===(i<7?1:i<12?2:3))
+ return Array.from({length:Math.ceil(list.length/4)},(_,i)=>list.slice(i*4,i*4+4))
+})
 function inspectItem(id:number,code=best(id)){
  inspect.value=id
  if(id<7){slot.value=id%3;codes.value[slot.value]=code;draft.value[slot.value]=id}
 }
-const slot=ref(0),target=ref(props.opponent),practice=ref(0)
+const slot=ref(0),target=ref(props.rank>=7&&props.drop<0?5:props.opponent),practice=ref(0)
 const slots=['佩剑','道袍','玉佩']
 const attributes={max:'气血上限',atk:'攻击',def:'防御'}
 const ids=computed(()=>gear.map((_,i)=>i).filter(i=>i%3===slot.value))
@@ -49,11 +65,8 @@ const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.valu
 function reset(){form.value=props.artifact.form;school.value=props.relics.school;codes.value=[...props.relics.saved];inspect.value=-1;draft.value=[...props.equip];guard.value=props.guard}
 </script>
 <template>
-<div class="quick">
- <button v-for="(part,i) in ['随身装备','行囊','试剑场']" @click="jump(i)">{{part}}</button>
-</div>
-<section class="forge">
- <article>
+<div class="forge panel-layout">
+ <div class="profile" :class="{away:page!==0}">
   <div class="likeness"><span>{{ranks[rank]}}</span><b>{{profile.name}}</b></div>
   <div class="attributes">
    <small>{{practice?'预演'+ranks[trialRank]:'试配属性'}}<br>对比已保存</small>
@@ -62,9 +75,15 @@ function reset(){form.value=props.artifact.form;school.value=props.relics.school
     <em v-if="trial.stats[key]!==base.stats[key]" :class="{lost:trial.stats[key]<base.stats[key]}">{{trial.stats[key]>base.stats[key]?'+':''}}{{trial.stats[key]-base.stats[key]}}</em>
    </div>
   </div>
-  <SoulForge v-if="rank>=7" :a="artifact" :form="form" :gold="gold" :ore="arts.ore" :preview="false" :save-status="saveStatus" @apply="emit('apply',equip,props.guard,relics.saved,relics.school,form)" @select="i=>form=i" @refine="level=>emit('edit',s=>refine(s,level))"/>
-  <button v-if="rank>=7" @click="practice=0;target=5;jump(2)">试剑 · 熔岩巨像 →</button>
-  <h2 ref="kit">随身装备<small>灵砂 {{sand}}　·　点选部位试配</small></h2>
+  <div class="roots">
+   <div><b>{{affinities[profile.root]}}灵根</b>　{{rootsInfo[profile.root]}}</div>
+   <div><b>{{talents[profile.talent]}}</b>　{{talentsInfo[profile.talent]}}</div>
+  </div>
+ </div>
+ <PageTabs v-model="page" :items="['装备','行囊','流派','鉴器','法宝','试剑']" @update:model-value="report=false"/>
+ <div class="panel-section">
+ <PanelPages v-if="page===0" class="kit">
+  <h2>随身装备<small>灵砂 {{sand}}　·　点选部位试配</small></h2>
   <div class="slots">
    <button v-for="(id,i) in draft" :key="i" :aria-pressed="slot===i" @click="slot=i">
     <Relic :id="id<0?i:id" :class="{empty:id<0}"/>
@@ -75,9 +94,19 @@ function reset(){form.value=props.artifact.form;school.value=props.relics.school
   <button class="item" :aria-pressed="draft[slot]===i" v-for="i in ids" :key="i" @click="inspectItem(i)">
    <Relic :id="i"/><b>{{gear[i]}}{{arts.forged[i]?' +'+arts.forged[i]:''}}</b><span>{{effects[i]}}</span><small>{{bag[i]?'× '+bag[i]:'仅试用'}}</small>
   </button>
-  <Tempering :r="relics" :bag="bag" :id="draft[slot]>=0?draft[slot]:slot" :code="draft[slot]>=0?codes[slot]:-1"
-   @edit="fn=>emit('edit',fn)" @select="c=>inspectItem(draft[slot]>=0?draft[slot]:slot,c)"/>
-  <button @click="draft[slot]=-1;codes[slot]=0;inspect=-1">卸下{{slots[slot]}}</button>
+  <div class="line-buttons">
+   <button @click="draft[slot]=-1;codes[slot]=0;inspect=-1">卸下{{slots[slot]}}</button>
+   <button @click="page=3">鉴器 · {{gear[draft[slot]>=0?draft[slot]:slot]}}</button>
+   <button @click="openTrial">去试剑 →</button>
+  </div>
+  <div class="hint-box short-profile">
+   <div>{{profile.name}} · {{ranks[rank]}}</div>
+   <div>{{affinities[profile.root]}}灵根 · {{rootsInfo[profile.root]}}</div>
+   <div>{{talents[profile.talent]}} · {{talentsInfo[profile.talent]}}</div>
+  </div>
+  <small>当前穿戴　{{wear.map((i,k)=>i<0?'空':gear[i]+' '+describe(relics.active[k])).join(' / ')}}</small>
+ </PanelPages>
+ <PanelPages v-else-if="page===2">
   <h2>流派 · {{finishers[school]}}</h2>
   <div class="choices">
    <button v-for="(name,i) in schools" :aria-pressed="school===i" :class="{on:i===school}" @click="school=i">{{name}}</button>
@@ -85,37 +114,56 @@ function reset(){form.value=props.artifact.form;school.value=props.relics.school
   <p>炼气中期起，蓄势六层后施放。{{['四倍攻击。','三倍攻击，敌人本回合无法反击。','两倍半攻击，护盾增加防御的两倍。','两倍半攻击，回复气血上限的 8%。','三倍攻击，灵根克制时五倍。'][school]}}</p>
   <p v-if="school===4">试剑目标属{{'金木水火土'[enemyRoots[target]]}}，{{counters(profile.root,target)?'灵根克制':'无克制'}}。</p>
   <h2>首领起手</h2>
-  <button :class="{on:guard}" @click="guard=true">灵风护体</button>
-  <button :class="{on:!guard}" @click="guard=false">直接进攻</button>
+  <div class="line-buttons"><button :class="{on:guard}" @click="guard=true">灵风护体</button>
+  <button :class="{on:!guard}" @click="guard=false">直接进攻</button></div>
   <p>{{guard?'首回合增加 40 护盾，下一回合进攻。':'省去护体回合，尽早积攒飞剑。'}}</p>
-  <div class="apply">
-   <button class="on" :disabled="!!missing.length||!changed" @click="emit('apply',draft,guard,codes,school,rank>=7?form:0)">应用到下场战斗</button>
-   <button @click="reset">还原</button>
+  <button @click="openTrial">去试剑 →</button>
+ </PanelPages>
+ <template v-else-if="page===3">
+  <div class="action-line identify">
+   <select aria-label="鉴定装备" :value="draft[slot]>=0?draft[slot]:slot" @change="inspectItem(Number(($event.target as HTMLSelectElement).value))">
+    <option v-for="(name,i) in gear" :key="i" :value="i">{{name}} × {{bag[i]}}</option>
+   </select>
+   <button @click="page=0">返回试配</button>
   </div>
-  <p role="status">{{missing.length?'尚缺 '+missing.join('、')+'，可继续试剑':changed?'方案尚未应用':saveStatus!=='已存档'?saveStatus:pending?'方案已保存，下次交战生效':'方案已生效'}}</p>
-  <small>当前穿戴　{{wear.map((i,k)=>i<0?'空':gear[i]+' '+describe(relics.active[k])).join(' / ')}}</small>
- </article>
- <article>
-  <h2 ref="pouch">行囊 · 持有 {{inventory.filter(Boolean).length}} 种</h2>
+  <Tempering :r="relics" :bag="bag" :id="draft[slot]>=0?draft[slot]:slot" :code="draft[slot]>=0?codes[slot]:-1"
+   @edit="fn=>emit('edit',fn)" @select="c=>inspectItem(draft[slot]>=0?draft[slot]:slot,c)"/>
+ </template>
+ <template v-else-if="page===4">
+  <div v-if="rank<7&&practice!==7" class="preview">
+   <h2>本命法宝</h2>
+   <p>结丹后可温养法宝。现在可以先试试三种形态。</p>
+   <button class="on" @click="previewArtifact">预演金丹法宝 →</button>
+  </div>
+  <template v-else>
+  <SoulForge v-if="rank>=7" :a="artifact" :form="form" :gold="gold" :ore="arts.ore" :preview="false" :save-status="saveStatus" @apply="emit('apply',equip,props.guard,relics.saved,relics.school,form)" @select="i=>form=i" @refine="level=>emit('edit',s=>refine(s,level))"/>
+  <SoulForge v-if="rank<7&&practice===7" :a="artifact" :form="form" :gold="gold" :ore="arts.ore" preview @select="i=>form=i"/>
+   <button class="to-trial" @click="openTrial">试剑 · {{enemies[target]}} →</button>
+  </template>
+ </template>
+ <template v-else-if="page===1">
   <div class="choices">
    <button v-for="(label,i) in ['全部','装备','材料','丹药']" :aria-pressed="category===i" :class="{on:i===category}" @click="category=i;inspect=-1">{{label}}</button>
   </div>
-  <div class="pouch">
-   <template v-for="(label,i) in allNames">
-    <button :class="{owned:inventory[i]}" v-if="!category||category===(i<7?1:i<12?2:3)" :aria-pressed="inspect===i" @click="inspectItem(i)">
-     <Relic :id="i" :class="{empty:!inventory[i]}"/>{{label}}<small>{{inventory[i]?'×'+inventory[i]:i<7?'仅试用':'未持有'}}</small>
+  <PanelPages :key="category">
+   <h2>行囊 · 持有 {{inventory.filter(Boolean).length}} 种</h2>
+   <div v-for="(row,k) in rows" :key="k" class="pouch">
+    <button v-for="i in row" :key="i" :class="{owned:inventory[i]}" :aria-pressed="inspect===i" @click="inspectItem(i)">
+     <Relic :id="i" :class="{empty:!inventory[i]}"/>{{allNames[i]}}<small>{{inventory[i]?'×'+inventory[i]:i<7?'仅试用':'未持有'}}</small>
     </button>
-   </template>
-  </div>
-  <button v-if="inspect>=0&&inspect<7" class="back-kit" @click="jump(0)">返回试配 ↑</button>
+   </div>
+  </PanelPages>
   <p class="description" aria-live="polite">{{inspect<0?'点装备可试配，点材料或丹药查看用途。':allNames[inspect]+' · '+(inspect<7?effects[inspect]+(inventory[inspect]?' · 已试配':' · 仅试用'):details[inspect-7])}}</p>
-  <h2 ref="trialPanel">试剑场</h2>
+ </template>
+ <template v-else-if="!report">
+  <PanelPages class="practice">
+  <h2>试剑场</h2>
   <div class="selectors">
    <select aria-label="试剑目标" v-model="target"><option v-for="(e,i) in enemies" :value="i">{{e}}</option></select>
    <select aria-label="试剑境界" v-model="practice"><option :value="3">预演 · 炼气圆满</option><option v-if="rank<7" :value="7">预演 · 金丹初期</option><option :value="0">当前 · {{ranks[rank]}}</option></select>
   </div>
-  <button v-if="rank<7&&practice!==7" @click="practice=7;target=5">预演金丹法宝 →</button>
-  <SoulForge v-if="rank<7&&practice===7" :a="artifact" :form="form" :gold="gold" :ore="arts.ore" preview @select="i=>form=i"/>
+  <button v-if="rank<7&&practice!==7" @click="previewArtifact">预演金丹法宝 →</button>
+  <button v-else-if="trialRank>=7" @click="page=4">切换法宝 →</button>
   <template v-if="trialRank>=7">
    <p>{{['照夜剑提高每击伤害，搭配流光剑可更快积蓄剑势。','镇岳印抵消开场伤害，适合保留气血连续历练。','引星铃先蓄剑势，满 6 势后下次进攻施展绝技。四重可在首次进攻施展绝技。'][form]}}</p>
    <button v-if="draft[0]!==6" @click="inspectItem(6)">试配赤纹剑 · {{bag[6]?'已有':'仅试用'}}</button>
@@ -126,13 +174,23 @@ function reset(){form.value=props.artifact.form;school.value=props.relics.school
   </label>
   <p>双方满血，按 {{risk}}% 撤退线推演。试剑不耗时，也不发放奖励。</p>
   <p v-if="missing.length" class="hint">{{missing.join('、')}}尚未持有，仅供试剑。</p>
-  <SparTable :base="base" :trial="trial" :target="target" :rank="trialRank" :preview="!!practice"
+  </PanelPages>
+  <button class="on duel" @click="report=true">推演结果 · {{enemies[target]}} →</button>
+ </template>
+  <SparTable v-else @back="report=false" :base="base" :trial="trial" :target="target" :rank="trialRank" :preview="!!practice"
    :base-form="artifact.form" :trial-form="form" :base-school="relics.school" :trial-school="school"/>
- </article>
-</section>
+ </div>
+ <div class="decision" v-if="!(page===5&&report)" :class="{static:!changed}">
+  <div class="apply">
+   <button class="on" :disabled="!!missing.length||!changed" @click="emit('apply',draft,guard,codes,school,rank>=7?form:0)">应用到下场战斗</button>
+   <button @click="reset">还原</button>
+  </div>
+  <p role="status">{{missing.length?'尚缺 '+missing.join('、')+'，可继续试剑':changed?'方案尚未应用':saveStatus!=='已存档'?saveStatus:pending?'方案已保存，下次交战生效':'方案已生效'}}</p>
+ </div>
+</div>
 </template>
 <style scoped>
-.forge h2:not(:first-child){margin-top:22px}
+.forge{container:forge / size}
 .forge h2 small{font:normal 13px/1.5 sans-serif;letter-spacing:0;margin-left:auto;padding-left:8px;text-align:right}
 .forge h2:has(small)::after{display:none}
 .likeness{
@@ -199,22 +257,73 @@ select{
  background:#fffcf3;border:1px solid #b9c4b6;border-radius:7px;padding:5px
 }
 select+select{flex:1.55}
-.quick,.back-kit{display:none}
-@media(max-width:800px){
- .quick{display:flex;padding:4px 0 10px;gap:4px}
- .quick button{flex:1;margin:0}
- .back-kit{display:block;margin:8px 0}
- .forge h2{scroll-margin-top:10px}
-}
-@media(max-width:420px),(min-width:801px) and (max-width:860px){
- .item{gap:4px;padding:6px}
- .item span{margin-left:2px}
- .pouch{gap:5px}
- .choices button{font-size:14px;padding-inline:2px}
+
+.profile{display:grid;grid-template-columns:1fr 1.2fr 1fr;grid-template-rows:clamp(95px,19cqh,138px);background:#164442;border-radius:10px;overflow:clip;color:#f9eed6}
+.likeness{aspect-ratio:auto;border-radius:0;background-image:linear-gradient(80deg,#092f2ff2,#0e353681 50%,transparent),var(--jade);background-size:cover,auto 205%;background-position:center,center top}
+.likeness b{font-size:clamp(17px,7cqi,26px)}
+.roots{align-self:center;padding:0 12px;font-size:14px;line-height:1.9}
+.roots b{color:#efd392}
+.attributes{border-radius:0}
+.kit,.practice{--row:8px}
+@container forge (min-width:740px) and (min-height:495px){.short-profile{display:none}}
+.slots,.choices,.selectors{margin:0}
+.slots button{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.slots button svg{margin:0}
+.item{border-color:#d6cfbc}
+.item:hover{background:#e2f2e9}
+.pouch{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pouch button{max-width:none;display:flex;justify-content:center;align-items:center;gap:8px}
+.description{margin:0;min-height:0}
+.to-trial,.duel{width:100%;margin:0}
+.decision{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:10px}
+.decision .apply{margin:0;flex:none}
+.decision button{margin:0}
+.decision [role=status]{font-size:14px;margin:0}
+.preview{margin:auto;text-align:center}
+@container forge (max-width:739px) or (max-height:494px){
+ .profile.away,.roots{display:none}
+ .profile{grid-template:1fr/1fr 1.6fr;min-height:85px;max-height:103px}
+ .likeness b{max-width:85%;font-size:16px;letter-spacing:0}
+ .likeness span{font-size:13px}
  .attributes small{font-size:12px}
- .attributes{padding:8px 2%;grid-template-columns:1.45fr repeat(3,1fr)}
- .slots{gap:5px}
+ .attributes{padding:6px 1%;grid-template-columns:1.25fr repeat(3,1fr)}
+ .attributes b{font-size:16px}
+ .slots button{flex-direction:column;gap:1px}
+ .slots button svg{width:34px;height:34px}
+ .slots{gap:4px}
+ .pouch button{flex-direction:column;padding:5px 0;gap:0}
+ .pouch button svg{height:34px;margin-bottom:1px}
+ .item{padding:6px;gap:4px}
+ .item span{margin-left:2px}
+ .choices button{font-size:14px;padding-inline:2px}
  .slots b{font-size:14px}
- .slots button svg{width:35px;height:35px}
+ .decision .apply{gap:4px}
+ .decision button{font-size:14px;padding-inline:6px}
+ .decision [role=status]{font-size:13px}
+}
+@container forge (max-width:460px){
+ .profile{grid-template:1fr/1.1fr 2fr}
+ .attributes>small{display:none}
+ .attributes{grid-template-columns:repeat(3,1fr)}
+ .attributes div:first-of-type{border:0}
+ .attributes em{display:block}
+ .decision{flex-direction:column-reverse;gap:3px}
+ .decision .apply{width:100%}
+ .decision .apply button:not(.on){flex-basis:27%}
+ .decision.static .apply{display:none}
+ .slots button{padding:4px 1px}
+ .choices{flex-wrap:nowrap}
+}
+@container forge (max-height:364px){
+ .profile,.decision.static{display:none}
+ .panel-section{padding:5px}
+ .panel-section:has(.preview) p{margin:2px}
+ .decision button{font-size:13px}
+ .slots button{padding:2px;display:grid;grid-template-columns:auto auto;gap:0 6px}
+ .slots button svg{grid-row:span 2}
+ .pouch button{display:grid;grid-template-columns:auto auto;padding:3px 0}
+ .pouch button svg{grid-row:span 2}
+ .choices{padding:0}
+ .description{font-size:13px}
 }
 </style>

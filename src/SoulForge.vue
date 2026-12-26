@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PanelPages from './PanelPages.vue'
 import {computed} from 'vue'
 import {forms,effect,soulCost,chimeDamage,type Artifact} from './artifact'
 import {duration} from './journey'
@@ -13,7 +14,7 @@ function upgrade(){
 }
 </script>
 <template>
-<div class="soul">
+<PanelPages class="soul">
  <h2>本命法宝 · 第 {{a.level}} 重</h2>
  <p v-if="preview">金丹预演 · 已保存方案以照夜剑试算。换形仅供试剑，结丹后可正式装备。</p>
  <p v-else>三形共用温养，免费换形，下场生效。</p>
@@ -32,8 +33,8 @@ function upgrade(){
   <p>下场 · {{forms[a.form]}} {{a.level}} 重　<small>{{saveStatus}}</small></p>
   <button v-if="form!==a.form" class="on" @click="emit('apply')">仅换法宝 · {{forms[form]}}</button>
   <template v-if="a.level<4">
-   <progress aria-label="法宝温养" :value="a.seconds" :max="cost.seconds"/>
-   <p>{{a.seconds===cost.seconds?'温养已满，计时暂停':'还需温养 '+duration(cost.seconds-a.seconds)+' · 离线继续'}}</p>
+   <div><progress aria-label="法宝温养" :value="a.seconds" :max="cost.seconds"/>
+   <p>{{a.seconds===cost.seconds?'温养已满，计时暂停':'还需温养 '+duration(cost.seconds-a.seconds)+' · 离线继续'}}</p></div>
    <p class="manual">{{a.seconds===cost.seconds?'请手动淬炼':'满后手动淬炼'}}，确认后才扣材料</p>
    <p>灵石 {{gold}} / {{cost.gold}}　玄铁 {{ore}} / {{cost.ore}}</p>
    <small v-if="form===2||a.form===2||a.level===3" class="timing">引星铃升重后，绝技可能提前。雷修若提前眩晕，可能错过问雷关的第三回合落雷。可在试剑场对比起手或换形。</small>
@@ -41,10 +42,10 @@ function upgrade(){
   </template>
   <p v-else>四重圆满 · 三形皆成</p>
  </template>
-</div>
+</PanelPages>
 </template>
 <style scoped>
-.soul{border-bottom:1px solid #d6d8ca;margin:20px 0 10px;padding:0 0 12px}
+.soul{--row:8px}
 .forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
 .forms button{padding:10px 1px;margin:0;font:700 16px/1.6 var(--serif);color:#21514c;background:linear-gradient(130deg,#fff9e9,#ecebdd);border-color:#d5c8a8}
 .forms button[aria-pressed=true],.forms button:enabled:hover{background:linear-gradient(115deg,#205c52,#114138);color:#fff8db;box-shadow:inset 0 -3px #c99346}
@@ -56,4 +57,9 @@ function upgrade(){
 .timing{display:block;margin:8px 0}
 .soul progress{margin:10px 0 4px;display:block;height:7px;width:100%;accent-color:var(--jade-deep)}
 .soul small:not(.forms small){color:#6c4825;font-size:14px}
+@media(max-height:540px),(max-width:410px){
+ .forms button{font-size:14px;padding:3px 1px}
+ .forms svg{width:26px}
+ .forms small{font-size:12px}
+}
 </style>

@@ -82,7 +82,6 @@ export function useJourney(){
    strike.value=undefined;revision.value++
    summary.value=report;panel.value=report?'归来':''
    status.value=owner.value?'已存档':'另一页面正在运行 · 只读'
-   window.scrollTo(0,0)
   }catch{panel.value='存档';message.value='存档读取或写入失败，已取消切换。请检查浏览器存储空间。'}
   finally{switching=false;busy.value=false}
  }

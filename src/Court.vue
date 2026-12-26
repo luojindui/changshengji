@@ -1,19 +1,14 @@
 <script setup lang="ts">
-import {ref,nextTick,useTemplateRef} from 'vue'
+import {ref} from 'vue'
+import PanelPages from './PanelPages.vue'
 import {aura} from './arts'
 import {gear,caps,stats,planLabel,type State} from './engine'
 import {books,pills,conditions,commands,buildings,chance,water,upgrade,toggleBook,allowed,execute,condition,forgeCost,total,type Rule} from './arts'
 
 import {bonuses} from './journey'
-const props=defineProps<{s:State}>()
+const props=defineProps<{s:State,entry:string}>()
 const emit=defineEmits<{spring:[],friend:[],edit:[action:(s:State)=>void]}>()
-const page=ref(0)
-const controls=useTemplateRef<HTMLElement>('controls')
-async function openBuilding(i:number){
- page.value=i
- await nextTick()
- controls.value?.scrollIntoView({block:'start'})
-}
+const page=ref(props.entry==='丹炉'?1:0)
 const next=ref(1)
 const notes=['收获量 +1','成丹率 +5%','开放更高强化','开放更高功法']
 const passives=['攻击 +2','防御 +1','打坐每秒修为 +1']
@@ -41,10 +36,12 @@ function buy(i:number){
 }
 </script>
 <template>
-<div class="court">
+<div class="court panel-layout">
+ <div class="workshop">
+ <div class="grounds">
  <div class="panorama">
   <div class="court-title"><strong>栖云居</strong><span>{{s.arts.crops}} 茬收成　{{s.arts.cycles}} 炉丹</span></div>
-  <button v-for="(b,i) in buildings" :class="{on:page===i}" @click="openBuilding(i)" :aria-pressed="page===i">
+  <button v-for="(b,i) in buildings" :class="{on:page===i}" @click="page=i" :aria-pressed="page===i">
    <span class="landmark" aria-hidden="true" :style="{left:i*25+'%'}"></span>{{b}}<small>{{i===0&&s.arts.field?(s.arts.field<=s.t?'可收获':(s.arts.field-s.t)+' 秒'):i===1&&s.arts.furnace?(s.arts.furnace-s.t)+' 秒':s.arts.buildings[i]+' 级'}}</small>
   </button>
  </div>
@@ -52,28 +49,47 @@ function buy(i:number){
   <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18c-2-10 7-11 15-15 1 10-4 18-14 15M3 21l12-11M9 15v-4m3 1h4"/></svg>灵草 <b>{{s.arts.grass}}</b></span>
   <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 8-5 7 1 3 6-6 10-10-1zM3 8l8 2 7-6m-7 6 4 10M5 19l6-9"/></svg>玄铁 <b>{{s.arts.ore}}</b></span>
   <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h10a3 3 0 1 0-3-3M5 13h13a3 3 0 1 0-3-3M2 17h9a2 2 0 1 1-2 2"/></svg>灵气 <b>{{100+aura(s.arts)}}%</b></span>
-  <button :class="{on:page===4}" @click="page=4">自动生产 · {{s.arts.automatic?'已开启':'已关闭'}}</button>
+
  </div>
- <section ref="controls" v-if="page!==4">
- <article>
+ <div class="line-buttons">
+  <button :class="{on:page===5}" @click="page=5">修行安排</button>
+  <button :class="{on:page===4||page===6}" @click="page=4">自动生产<span>{{s.arts.automatic?' · 开':' · 关'}}</span></button>
+ </div>
+ <div class="last-log">
+  <h2>洞府记事</h2>
+  <p class="record" v-for="m in s.arts.log.slice(0,2)">{{m}}</p>
+  <p v-if="!s.arts.log.length">庭院可远程照管。试试在灵田播种青露草。</p>
+ </div>
+ </div>
+ <div class="panel-section">
+ <div v-if="page===4||page===6" class="line-buttons queue">
+  <button :class="{on:page===4}" @click="page=4">队列 {{s.arts.queue.length}}/8</button>
+  <button :class="{on:page===6}" @click="page=6">规则 {{s.arts.rules.length}}/10</button>
+  <button @click="emit('edit',g=>g.arts.automatic=!g.arts.automatic)">{{s.arts.automatic?'暂停自动执行':'开启自动执行'}}</button>
+ </div>
+ <PanelPages :key="page">
+ <template v-if="page<4">
+  <div class="condition">
   <h2>{{buildings[page]}} · {{s.arts.buildings[page]}} 级</h2>
+  <p v-if="page>1">灵草 {{s.arts.grass}}　玄铁 {{s.arts.ore}}　灵气 {{100+aura(s.arts)}}%</p>
+  </div>
   <template v-if="page===0">
-   <p>{{!s.arts.field?'药圃空闲，青露草可免费播种。':s.arts.field>s.t?'青露草生长中 · '+(s.arts.field-s.t)+' 秒后成熟':'青露草成熟，可收获。'}}</p>
-   <progress max="60" :value="s.arts.field?60-Math.max(0,s.arts.field-s.t):0"/>
+   <div><p>{{!s.arts.field?'药圃空闲，青露草可免费播种。':s.arts.field>s.t?'青露草生长中 · '+(s.arts.field-s.t)+' 秒后成熟':'青露草成熟，可收获。'}}</p>
+   <progress max="60" :value="s.arts.field?60-Math.max(0,s.arts.field-s.t):0"/></div>
    <div class="tools">
    <button data-guide-action :class="{on:possible(1)}" :disabled="!possible(1)" @click="action(1)">播种</button>
    <button :disabled="s.arts.field<=s.t||s.arts.watered" @click="emit('edit',water)">浇灌 −15 秒</button>
    <button :class="{on:possible(0)}" :disabled="!possible(0)" @click="action(0)">收获 × {{2+s.arts.buildings[0]}}</button>
    </div>
    <small v-if="s.arts.field>s.t&&!s.arts.watered">{{s.arts.field-s.t<=15?'浇灌后立即成熟':'浇灌后还需 '+(s.arts.field-s.t-15)+' 秒'}}</small>
-   <div v-if="s.arts.field&&!s.arts.crops">首茬种子来自林晚舟。<button @click="emit('friend')">看看她的近况 →</button></div>
+   <div v-if="s.arts.field||s.arts.crops" class="action-line"><span>首茬种子来自林晚舟。</span><button @click="emit('friend')">看看她的近况 →</button></div>
    <button v-if="s.spring.stage" @click="emit('spring')">{{s.spring.stage===1?'沈青禾来信 · 断泉':s.spring.due?'断泉 · 等待回信':'断泉 · 查看回礼'}} →</button>
    <p>每茬 60 秒，成熟后留田。灵草用于炼丹，与百草谷的灵芝分开存放。</p>
    <button @click="page=1">前往丹炉 →</button>
   </template>
   <template v-if="page===1">
-   <p>{{s.arts.furnace?pills[s.arts.recipe]+' · 成丹率 '+s.arts.chance+'% · 还需 '+(s.arts.furnace-s.t)+' 秒':'丹炉空闲 · 每炉 20 秒，上品概率 15%'}}</p>
-   <progress v-if="s.arts.furnace" max="20" :value="20-s.arts.furnace+s.t"/>
+   <div><p>{{s.arts.furnace?pills[s.arts.recipe]+' · 成丹率 '+s.arts.chance+'% · 还需 '+(s.arts.furnace-s.t)+' 秒':'丹炉空闲 · 每炉 20 秒，上品概率 15%'}}</p>
+   <progress v-if="s.arts.furnace" max="20" :value="20-s.arts.furnace+s.t"/></div>
    <div class="entry" v-for="(name,i) in pills">
     <b>{{name}}</b>　普通 {{s.arts.stock[i*2]}} · 上品 {{s.arts.stock[i*2+1]}}
     <p>{{i?'每秒修为 +1，持续 60 / 120 秒，不叠加。':'恢复 50 / 100 气血，不超过上限。'}}</p>
@@ -89,8 +105,9 @@ function buy(i:number){
     <b>{{gear[i]}} +{{s.arts.forged[i]}}</b>　每级{{['攻击 +2','防御 +1','气血 +10'][i%3]}}
     <br><button :disabled="s.foe>=0||!s.arts.ore||s.gold<forgeCost(s.arts,i)||s.arts.forged[i]>=s.arts.buildings[2]" @click="emit('edit',g=>upgrade(g,'forge',i))">{{s.arts.forged[i]>=s.arts.buildings[2]?'已达当前上限':'强化 · 玄铁 1 · 灵石 '+forgeCost(s.arts,i)}}</button>
    </div></template>
-   <h2>置办装备</h2><small>{{s.profile.name}}在栖云居时可购买，每件 60 灵石。</small><br>
-   <button v-for="i in [0,1,2]" :disabled="s.gold<60||s.loc!=='栖云居'" @click="buy(i)">{{gear[i]}} × {{s.bag[i]}}</button>
+   <div><h2>置办装备</h2><small>{{s.profile.name}}在栖云居时可购买，每件 60 灵石。</small></div>
+   <div class="line-buttons">
+   <button v-for="i in [0,1,2]" :disabled="s.gold<60||s.loc!=='栖云居'" @click="buy(i)">{{gear[i]}} × {{s.bag[i]}}</button></div>
   </template>
   <template v-if="page===3">
    <p>可同时运转两部功法，购买后手动启用。{{s.foe>=0?'战斗结束后可调整。':''}}</p>
@@ -104,27 +121,26 @@ function buy(i:number){
    <button :disabled="s.gold<s.arts.buildings[page]*80" @click="emit('edit',g=>upgrade(g,'building',page))">升级 · {{s.arts.buildings[page]*80}} 灵石</button>
    <small>{{notes[page]}}</small>
   </div>
- </article>
- <article>
+ </template>
+ <template v-else-if="page===5">
   <h2>修行安排</h2>
   <p>{{planLabel(s)}} · 打坐每秒 {{2+(s.arts.active.includes(2)?s.arts.books[2]:0)+Number(s.arts.boost>s.t)}} 修为</p>
   <small v-if="bonuses(s.profile).study">灵根与天赋每逢整 5 秒打坐额外获得 {{bonuses(s.profile).study}} 修为。<br></small>
-  <small>建筑每升一级增加 10 点灵气。{{aura(s.arts)?'每逢整 10 秒，打坐额外获得 '+aura(s.arts)/10+' 修为。':'首次升级任意建筑后，每逢整 10 秒打坐额外获得 1 修为。'}}</small><br>
+  <small>建筑每升一级增加 10 点灵气。{{aura(s.arts)?'每逢整 10 秒，打坐额外获得 '+aura(s.arts)/10+' 修为。':'首次升级任意建筑后，每逢整 10 秒打坐额外获得 1 修为。'}}</small>
   <div class="tools"><button v-for="goal in ['潜心修炼','准备筑基','持续历练']" :class="{on:s.plan===goal}" @click="emit('edit',g=>g.plan=goal)">{{planLabel(s,goal)}}</button></div>
   <p>庭院可远程照管。{{s.arts.automatic?'自动执行中':'可在自动生产中开启'}}。</p>
   <h2>洞府记事</h2>
   <small>收获 {{s.arts.crops}} 次 · 开炉完成 {{s.arts.cycles}} 次</small>
   <p class="record" v-for="m in s.arts.log.slice(0,6)">{{m}}</p>
- </article>
- </section>
- <article v-else>
-  <h2>洞府挂机计划</h2>
-  <button class="on" @click="emit('edit',g=>g.arts.automatic=!g.arts.automatic)">{{s.arts.automatic?'暂停自动执行':'开启自动执行'}}</button>
+ </template>
+ <template v-else-if="page===4">
   <h2>一次性队列</h2>
   <p>按顺序优先执行。若第一项条件不足，后续任务和日常规则都会等待，可手动操作或移除。</p>
-  <select style="width:135px" v-model="next" aria-label="待添加行动"><option v-for="(c,k) in commands" :value="k">{{c}}</option></select>
-  <button :disabled="s.arts.queue.length>=8" @click="emit('edit',g=>g.arts.queue.push(next))">加入队列</button>
-  <div v-for="(item,i) in s.arts.queue">{{i+1}} · {{commands[item]}} {{i===0?(possible(item)?'可执行':'等待条件'):''}} <button @click="emit('edit',g=>g.arts.queue.splice(i,1))">移除</button></div>
+  <div class="action-line"><select style="max-width:180px" v-model="next" aria-label="待添加行动"><option v-for="(c,k) in commands" :value="k">{{c}}</option></select>
+  <button :disabled="s.arts.queue.length>=8" @click="emit('edit',g=>g.arts.queue.push(next))">加入队列</button></div>
+  <div class="action-line" v-for="(item,i) in s.arts.queue">{{i+1}} · {{commands[item]}} {{i===0?(possible(item)?'可执行':'等待条件'):''}} <button @click="emit('edit',g=>g.arts.queue.splice(i,1))">移除</button></div>
+ </template>
+ <template v-else>
   <h2>日常规则</h2>
   <button :disabled="s.arts.rules.length>=10" @click="emit('edit',g=>g.arts.rules.push({when:0,value:0,do:0,enabled:false}))">添加规则</button>
   <p>每秒从上到下执行首条可用指令。修改立即保存，暂停后已有作物和丹炉继续计时。不会花费灵石、灵芝或玄铁。</p>
@@ -137,7 +153,10 @@ function buy(i:number){
    <div><button aria-label="上移" :disabled="!i" @click="move(i,-1)">↑</button><button aria-label="下移" :disabled="i===s.arts.rules.length-1" @click="move(i,1)">↓</button><button @click="move(i,0)">删除</button></div>
   </div>
   <small>浅绿色表示当前满足执行条件。配方与效果可在丹炉查看。</small>
- </article>
+ </template>
+ </PanelPages>
+ </div>
+ </div>
 </div>
 </template>
 <style scoped>
@@ -169,28 +188,65 @@ function buy(i:number){
 progress{margin:12px 0}
 .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
 .tools button{margin:0;padding-inline:2px}
-.rule{display:grid;align-items:center;gap:10px;padding:9px 6px;grid-template-columns:80px 1fr 95px 1fr auto;border-top:1px solid #d8d6c2}
+
+.court{container:court / size}
+.workshop{display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);grid-template-rows:minmax(0,1fr);gap:var(--pad);height:100%}
+.grounds{container-type:inline-size;display:flex;min-width:0;min-height:0;flex-direction:column}
+.panorama{flex:1;aspect-ratio:auto;min-height:0;max-height:50cqw;background-size:cover,100% auto;background-position:center,center 94%}
+.panorama button{width:89%;font-size:16px}
+.court-title{font-size:13px;padding:7px 42px 8px 12px;gap:8px}
+.court-title strong{font-size:22px}
+.court-title span{padding-left:8px}
+.summary{gap:4px;padding:8px 12px;font-size:14px;justify-content:space-between;margin-bottom:var(--row)}
+.summary span{gap:4px}
+.summary svg{width:16px}
+.last-log{margin-top:26px}
+.queue button{font-size:14px;white-space:nowrap;padding-inline:1px}
+.queue button:last-child{flex:1.35}
+.tools{font-size:14px;gap:4px}
+.tools button{padding-inline:1px}
+.entry p{margin:2px 0}
+.condition h2{margin:0}
+progress{margin:4px 0}
+.rule{display:grid;align-items:center;gap:4px;grid-template-columns:68px 1fr 64px;padding:6px 0;border-top:1px solid #d8d6c2}
 select,input{min-width:0;width:100%;font:inherit;color:inherit;min-height:44px;padding:0 5px;background:#fffef9;border:1px solid #cec6ad;border-radius:6px}
 .matched{background:#dfeee6}
-.rule div button{min-width:44px}
-@media(max-width:790px){
- .rule{grid-template-columns:68px 1fr 62px;gap:4px;padding-inline:0}
- .rule select:last-of-type{grid-column:1/2;width:108px;max-width:none}
- .rule div{grid-column:2/4;justify-self:end}
- .rule button{padding-inline:5px}
- .panorama{aspect-ratio:1.9;background-size:cover,100% 201%;background-position:center,center bottom}
- .panorama button{width:88%;font-size:16px}
- .court-title{font-size:13px;padding:7px 42px 8px 12px;gap:8px}
- .court-title strong{font-size:21px}
- .court-title span{padding-left:8px}
- .summary{gap:4px 14px;padding:6px 12px;font-size:14px;justify-content:space-between;margin-bottom:12px}
- .summary span{gap:3px}
- .summary svg{width:16px}
- .tools{font-size:14px;gap:4px}
+.rule select:last-of-type{grid-column:1/3;width:min(118px,100%);max-width:none;grid-row:2}
+.rule div{grid-column:2/4;justify-self:end;grid-row:2}
+.rule button{padding-inline:4px;margin:0;min-width:44px}
+.rule div{display:flex;gap:3px}
+@container court (max-height:524px) or (max-width:735px){
+ .last-log{display:none}
 }
-@media(max-width:480px){
- .summary button{width:100%}
- .rule{font-size:14px}
- .rule div button{margin-inline:1px;padding-inline:4px}
+@container court ((max-width:735px) and (min-height:365px)) or (max-width:480px){
+ .workshop{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(145px,38%,290px) minmax(0,1fr);gap:var(--row)}
+ .panorama{background-size:cover,100% auto;background-position:center,center 94%}
+}
+@container court (max-height:560px) and (max-width:735px){
+ .court-title{display:none}
+ .summary{margin-bottom:4px;padding-block:3px}
+ .panorama{align-items:center;padding:0}
+ .panorama button{padding:2px 0}
+}
+@container court (max-height:364px) and (min-width:481px){
+ .workshop{grid-template-columns:36% minmax(0,1fr);gap:6px}
+ .panorama{max-height:none;background-size:cover,auto 201%;grid-template-columns:repeat(2,1fr);align-items:center;align-content:center;gap:3px;padding:4px}
+ .panorama button{width:100%;font-size:14px;display:flex;gap:4px;justify-content:center;align-items:center}
+ .panorama small{font-size:12px}
+ .landmark,.court-title,.summary svg,.grounds button span,.condition p{display:none}
+ .grounds .line-buttons{font-size:13px}
+ .summary{padding:4px;font-size:12px;justify-content:space-around}
+ .summary span{gap:2px}
+ .condition h2{font-size:16px}
+ .panel-section{padding:5px}
+ .entry{padding-top:6px}
+}
+@container court (max-width:365px){
+ .summary{padding-inline:6px;font-size:13px}
+ .summary span{gap:2px}
+ .summary svg{width:14px}
+ .tools,.rule,.queue button{font-size:13px}
+ .panorama button{font-size:14px}
+ .rule select:last-of-type{width:105px}
 }
 </style>

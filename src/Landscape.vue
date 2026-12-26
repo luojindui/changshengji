@@ -54,14 +54,15 @@ onMounted(async()=>{
   const run=(s.action==='赶路'||s.action==='寻敌')&&!effect&&!!s.left
   const meditate=s.action==='打坐'||s.action==='疗伤'
   const id=impact?effect.foe:s.foe
-  const H=app.screen.height,scale=H/120,W=app.screen.width/scale
+  const H=app.screen.height,scale=Math.min(H/134,app.screen.width/186),W=app.screen.width/scale
   if(!H||!W)return
   app.stage.scale.set(scale)
-  const y=107, x=W*(meditate?.49:run?.42:id>=0?.29:.4),target=W*.76
+  const y=Math.round(.89*H/scale), x=W*(meditate?.49:run?.42:id>=0?.29:.4),target=W*.76
   const f=Math.floor(t*(run?9:4))%4
   const index=s.loc==='栖云居'?0:s.loc==='百草谷'||s.loc==='赤龙渊'?2:1
   const progress=s.action==='赶路'&&!(reduced.matches||!props.motion)?Math.min(1,(10-s.left+Math.max(0,Date.now()-s.anchor)/1000)/10):.5
-  el.style.backgroundPosition=(progress*100)+'% '+index*50+'%'
+  const center=H>app.screen.width&&index===0?.33:.5
+  el.style.backgroundPosition=((run?progress:center)*100)+'% '+index*50+'%'
   rear.clear();front.clear()
   actors.forEach(a=>a.visible=false)
   function sprite(i:number,kind:Parameters<typeof pixels>[0],u:number,v:number,size=1,phase=0,flip=false){
@@ -72,12 +73,12 @@ onMounted(async()=>{
   }
   // Wind-blown blossoms and faster foreground plants give a depth cue on the road.
   for(let i=0;i<28;i++){
-   const u=((i*47+t*(run?-42:6))%W+W)%W,v=(i*23+t*(5+i%5))%104
+   const u=((i*47+t*(run?-42:6))%W+W)%W,v=(i*23+t*(5+i%5))%(y-3)
    rear.rect(u,v,1.7,.9).fill({color:index===1?0xffb1c1:0xfff4ac,alpha:.72})
   }
   for(let i=0;i<9;i++){
    const u=((i*83-(run?t*88:0))%(W+40)+W+40)%(W+40)-20
-   for(let j=-3;j<=3;j++)front.poly([u,121,u+j*3,112+Math.abs(j)+sin(i+j+t),u+2,121]).fill(j%2?0x264456:0x396153)
+   for(let j=-3;j<=3;j++)front.poly([u,H/scale+1,u+j*3,H/scale-8+Math.abs(j)+sin(i+j+t),u+2,H/scale+1]).fill(j%2?0x264456:0x396153)
   }
   const fox=x-Math.min(W*.175,48)
   sprite(0,'shadow',x,y+5,1.45)
@@ -107,17 +108,17 @@ onMounted(async()=>{
   }
   if(index===2&&!s.regen)sprite(4,'herb',x+31,y,1.15)
   if(id>=0){
-   const size=[1.3,1.48,1.65,2.1,1.8,2.2,2.05,1.95][id]
+   const size=[1.62,1.48,1.65,2.1,1.8,2.2,2.05,1.95][id]
    sprite(5,'shadow',target,y+6,size)
    const lunge=effect&&!effect.loot&&!(reduced.matches||!props.motion)&&age>.55&&age<.95?sin((age-.55)*Math.PI/.4):0
    const foe=sprite(6,(['mouse','wolf','rock','boss','stag','lava','turtle','roc'] as const)[id],target+(impact&&age>.36?4:0)-lunge*14,y-lunge*3,size*(1+sin(t*4)*.016),f,id!==2&&id!==5)
    if(id>=6){
     const charge=s.round%(id===6?4:3)
     const color=id===6?0x7bffde:0xc7acff
-    rear.circle(target,y-30,32+sin(t*2)).stroke({width:1,color,alpha:.56})
+    rear.circle(target,y-32,39+sin(t*2)).stroke({width:.65,color,alpha:.43})
     for(let j=0;j<=charge;j++){
      const angle=t*1.2+j*Math.PI/2
-     rear.circle(target+Math.cos(angle)*33,y-30+sin(angle)*30,2).fill(color)
+     rear.circle(target+Math.cos(angle)*39,y-32+sin(angle)*38,2).fill(color)
     }
    }
    if(lunge>.45){
@@ -125,7 +126,7 @@ onMounted(async()=>{
    }
    if(impact&&age>.4&&effect.loot)foe.alpha=Math.max(0,(.6-age)*5)
    else foe.alpha=1
-   const barY=y-[23,33,46,48,65,68,52,75][id]
+   const barY=y-[26,33,46,48,65,68,52,75][id]
    const life=Math.min(vitality[id],s.life+(impact&&age<.38?effect.hit:0))
    rear.rect(target-22,barY-1,44,6).fill(0xffeabc)
     .rect(target-21,barY,42,4).fill(0x241b37)
@@ -175,10 +176,10 @@ onMounted(async()=>{
 .landscape{background-repeat:no-repeat;background-size:auto 302%;background-position:50% 0;background-color:#213b54}
 .landscape :deep(canvas){display:block}
 .fx{color:white;text-shadow:0 1px 4px #13213b;font:bold clamp(14px,2vw,20px) serif}
-.fx b,.fx span{position:absolute;left:29%;top:41%;transform:translateX(-50%);white-space:nowrap;animation:drift 1.2s .32s both}
+.fx b,.fx span{position:absolute;left:29%;top:50%;transform:translateX(-50%);white-space:nowrap;animation:drift 1.2s .32s both}
 .fx b{background:#10273ae0;border-radius:4px;padding:2px 6px}
 .fx b+b{left:76%;color:#ffe698;font-size:1.3em}
-.fx span{top:24%;left:67%;max-width:94%;font-size:clamp(12px,1.6vw,18px);color:#ffe599;padding:4px 10px;background:#362419eb;border-radius:4px;animation-delay:.55s}
+.fx span{top:34%;left:50%;max-width:94%;white-space:normal;font-size:clamp(12px,1.6vw,18px);color:#ffe599;padding:4px 10px;background:#362419eb;border-radius:4px;animation-delay:.55s}
 @keyframes drift{from{opacity:0}25%,78%{opacity:1}to{opacity:0;translate:0 -24px}}
 .fx.still b,.fx.still span{animation:none}
 @media(prefers-reduced-motion:reduce){.fx b,.fx span{animation:none}}

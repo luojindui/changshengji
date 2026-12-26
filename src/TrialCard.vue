@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import PanelPages from './PanelPages.vue'
 import {computed} from 'vue'
 import {spar,type State} from './engine'
 import {blocked,trials} from './ascent'
 import {names} from './world'
 const props=defineProps<{s:State,index:number,ally:number}>()
-const emit=defineEmits<{fight:[index:number,ally:number]}>()
+const emit=defineEmits<{change:[],fight:[index:number,ally:number]}>()
 const trial=computed(()=>trials[props.index])
 const reason=computed(()=>blocked(props.s,props.index))
 const run=computed(()=>{
@@ -13,7 +14,7 @@ const run=computed(()=>{
 })
 </script>
 <template>
-<div class="gate" :class="{storm:index===1}">
+<PanelPages class="gate" :class="{storm:index===1}">
  <h3>{{trial.title}} · {{trial.boss}} <span>{{s.ascent.wins[index]?'✓ '+trial.token:'◇ '+trial.token}}</span></h3>
  <p>{{s.ascent.wins[index]?trial.victory:trial.tale}}</p>
  <p>{{trial.danger}}</p>
@@ -24,14 +25,15 @@ const run=computed(()=>{
   <p v-else-if="!run.won" class="risk">可试配流光剑加快绝技，改用雷修或镇岳印，也可{{s.rank<9?'先提升境界':'继续淬炼法宝'}}。</p>
   <button class="on" @click="emit('fight',index,ally)">{{s.ascent.wins[index]?'再战':'挑战'}}{{trial.boss}} · {{names[ally]||'独行'}}</button>
  </template>
-</div>
+ <button @click="emit('change')">调整护法 · {{names[ally]||'独行'}}</button>
+</PanelPages>
 </template>
 <style scoped>
 @media(max-width:380px){.gate p{font-size:14px;line-height:1.45}}
 .gate{background:linear-gradient(118deg,#eef7ec 30%,#e5f5ebd9),var(--world-map) 35% 75%/cover;border:1px solid #b2caba;border-radius:10px;padding:14px}
 .gate button{margin:6px 0 0}
 .storm{background:linear-gradient(110deg,#f5f1fb 30%,#eae6f0d9),var(--world-map) 80% 0/cover;border-color:#c4b7d4;color:#382e57}
-button{scroll-margin-block:12px 96px}
+@media(max-height:400px){.gate{padding:6px}}
 .gate h3{font:700 18px/1.5 var(--serif);display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;margin:0}
 .gate p{margin:6px 0;font-size:15px;line-height:1.65}
 .risk{color:#87381e}

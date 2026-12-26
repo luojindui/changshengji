@@ -165,7 +165,7 @@
 }
 .innate b {color: #984729; font-size: 16px}
 .innate span, .innate small {white-space: nowrap}
-.opening button.on.embark {
+.opening button.on:is(.embark,.advance) {
   width: 100%;
   margin: 0;
   min-height: 55px;
@@ -178,8 +178,8 @@
   letter-spacing: .12em;
   box-shadow: 0 4px 10px #1d584725;
 }
-.opening button.on.embark:enabled:hover {filter: brightness(1.12)}
-.opening button.on.embark:focus-visible {outline: 3px solid #963922; outline-offset: 2px}
+.opening button.on:is(.embark,.advance):enabled:hover {filter: brightness(1.12)}
+.opening button.on:is(.embark,.advance):focus-visible {outline: 3px solid #963922; outline-offset: 2px}
 .volume-import {display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; font-size: 14px}
 @media (min-width: 761px) and (max-width: 1000px) {
   .paper.opening {grid-template-columns: 39% minmax(0, 1fr)}
@@ -210,7 +210,7 @@
   .talent svg {width: 28px; height: 28px}
   .affinity {gap: 6px; margin-top: 0}
   .innate {margin: 10px 0; gap: 0 10px; min-height: 41px; align-content: center}
-  .opening button.on.embark {min-height: 49px; font-size: 17px}
+  .opening button.on:is(.embark,.advance) {min-height: 49px; font-size: 17px}
   .volume-import {margin: 0}
 }
 @media (max-width: 366px) {
@@ -226,4 +226,72 @@
   .frontispiece {aspect-ratio: 4.5; background-size: auto, auto, 105% auto; background-position: center, center, center 4%}
   .frontispiece strong {font-size: 28px}
   .frontispiece span {margin-top: 1%}
+}
+
+/* The portrait can shrink. The form changes to two steps before it no longer fits. */
+.paper.opening{height:min(100%,820px);grid-template-rows:minmax(0,1fr)}
+.opening > header h1{width:1px;height:1px;overflow:hidden;position:absolute}
+.opening > header button.dismiss{background:#faf8edec;color:var(--ink);border-color:#c4af80}
+.paper.opening>article{height:100%;padding-block:16px;container-type:size}
+.origin-form{margin-block:auto}
+.opening .frontispiece{min-height:0}
+.opening .line-buttons .previous,.opening .advance,.back-volumes{display:none}
+.opening .manager{margin-top:18px}
+.opening .manager p{margin:12px 0}
+.opening .manager button{font-size:15px}
+.opening .volumes b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opening .volume-title{min-height:44px;margin-block:0 6px}
+.opening .volume-import{flex-wrap:wrap;gap:0 5px}
+.opening .back-volumes{display:block;margin:4px auto;background:none;border-color:transparent}
+@media(max-width:760px){
+ .paper.opening{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:min(20vh,180px) minmax(0,1fr);height:min(100%,890px)}
+ .opening .frontispiece{aspect-ratio:auto}
+ .paper.opening>article{padding-block:0 12px}
+}
+@container (max-height:710px) {
+ .opening article h2{margin-block:9px 5px}
+ .opening h2.volume-title{margin-top:0}
+ .opening :is(.volumes,.talents) button{padding-block:5px}
+ .opening .innate{margin:9px 0}
+ .opening .talent-note{margin-top:6px}
+ .opening .volume-import{margin:0}
+ .opening button.on:is(.embark,.advance){min-height:48px}
+}
+@container (max-height:615px) or ((max-width:365px) and (max-height:644px)) {
+ .origin-form:not(.choosing) .finish,.origin-form.choosing .begin{display:none}
+ .opening .line-buttons .previous,.opening .advance{display:block}
+ .opening .advance{margin-top:12px}
+ .opening .line-buttons .previous{flex:0 0 25%}
+ .opening .talent-note{margin:12px 0}
+ .opening .innate{margin:16px 0}
+}
+@media(max-height:480px){
+ .paper.opening{max-width:870px;grid-template-columns:minmax(0,1fr) min(72%,510px);grid-template-rows:minmax(0,1fr)}
+ .paper.opening>article{padding:7px 18px 7px 7px}
+ .opening .frontispiece{background:linear-gradient(to left,var(--leaf),transparent 24%),radial-gradient(ellipse at 30% 32%,#fbf6e8e8 7%,transparent 40%),var(--jade) 49% top / auto 201%}
+ .opening .frontispiece strong{left:20%;font-size:32px}
+ .opening > header{top:8px;right:10px}
+}
+@media(max-height:480px) and (max-width:520px){
+ .paper.opening{grid-template-columns:minmax(0,1fr)}
+ .opening .frontispiece{display:none}
+ .paper.opening>article{padding-inline:12px}
+}
+@container (max-height:400px){
+ .opening .volume-title{min-height:28px;padding-right:64px}
+ .opening article h2{font-size:17px;margin:0 0 4px}
+ .opening .manager,.opening .manager p{margin:7px 0}
+ .opening .dao-name,.affinity{margin-top:2px}
+ .opening form .begin h2,.opening .volume-import small{display:none}
+ .opening .volumes{gap:6px}
+ .opening .volumes button{padding:2px}
+ .opening .volumes b{font-size:15px}
+ .opening .volumes small{line-height:1.1}
+ .opening .innate,.opening .talent-note{margin:5px 0}
+ .opening .back-volumes,.opening button.on:is(.embark,.advance){margin:1px 0;min-height:44px}
+ .opening .back-volumes{margin-inline:auto;padding:2px 9px}
+}
+@container (max-height:310px){
+ .opening .talent-note{display:none}
+ .opening .volume-title{margin-bottom:0}
 }
