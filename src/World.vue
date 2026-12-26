@@ -307,7 +307,9 @@ i{display:block;flex-shrink:0;border:1px solid #d6ac69;background-color:#fcf3da;
 .annals small,.errand small,.tie small{display:block;font-size:14px;line-height:1.6}
 .annals .timeline{font-weight:600;color:#17574b}
 .chapter,.afterword,.tie{padding:6px 0;border-top:1px solid #b99e634d}
+.annals .chapter small{display:inline-block;margin-left:10px}
 .annals .chapter p{margin:3px 0}
+.annals .afterword b{color:#755335}
 .directory .page-tabs button{font-size:14px;letter-spacing:0}
 .directory .page-tabs button:first-child{flex:.72}
 .directory .page-tabs button:last-child{flex:.88}
@@ -368,6 +370,8 @@ select{font:inherit;color:inherit;min-height:44px;background:#fffef9;border:1px 
  .event{padding:6px;gap:6px}
  .tie,.tie p,.chapter,.chapter p,.afterword{padding:0;margin:0}
  .tie small,.afterword small{font-size:13px;line-height:1.45}
+ .annals .chapter p{margin:0}
+ .annals .afterword{line-height:1.35}
 }
 @container world (min-width:590px) and (max-height:404px){
  .network i{display:inline-block;vertical-align:middle;margin:0 5px 0 0;width:30px}
