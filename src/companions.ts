@@ -43,7 +43,7 @@ export function depart(s:State,ally:number){
 }
 export function tripTick(s:State){
  const t=s.companions.active
- if(t&&t.end===s.t)log(s,t,outcome(t)+'报酬待领。')
+ if(t&&t.end===s.t)log(s,t,outcome(t)+'归来时尚未领取报酬。')
 }
 export function claim(s:State,serial:number){
  const c=s.companions,t=c.active

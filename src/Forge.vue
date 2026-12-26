@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
+import {wards} from './ascent'
+import {names} from './world'
 import {schools,finishers,counters,enemyRoots,gear,effects,enemies,ranks,spar} from './engine'
 import {variants,describe,type Relics} from './relics'
 import type {State} from './engine'
@@ -40,9 +42,10 @@ if(props.drop>=0)inspectItem(props.drop,props.dropCode)
 const missing=computed(()=>draft.value.filter(i=>i>=0&&!props.bag[i]).map(i=>gear[i]))
 const changed=computed(()=>props.rank>=7&&form.value!==props.artifact.form||school.value!==props.relics.school||draft.value.some((id,i)=>id!==props.equip[i])||codes.value.some((c,i)=>c!==props.relics.saved[i])||guard.value!==props.guard)
 const pending=computed(()=>props.rank>=7&&(props.artifact.active!==props.artifact.form||props.artifact.power!==props.artifact.level)||props.relics.fighting!==props.relics.school||props.wear.some((id,i)=>id!==props.equip[i])||props.relics.active.some((c,i)=>c!==props.relics.saved[i])||props.opening!==props.guard)
+const helper=ref(-1)
 const trialRank=computed(()=>practice.value||props.rank)
-const trial=computed(()=>spar(draft.value,guard.value,target.value,trialRank.value,props.risk,props.arts,props.profile,codes.value,school.value,form.value,props.artifact.level))
-const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.value,props.risk,props.arts,props.profile,props.relics.saved,props.relics.school,props.artifact.form,props.artifact.level))
+const trial=computed(()=>spar(draft.value,guard.value,target.value,trialRank.value,props.risk,props.arts,props.profile,codes.value,school.value,form.value,props.artifact.level,helper.value))
+const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.value,props.risk,props.arts,props.profile,props.relics.saved,props.relics.school,props.artifact.form,props.artifact.level,helper.value))
 function reset(){form.value=props.artifact.form;school.value=props.relics.school;codes.value=[...props.relics.saved];inspect.value=-1;draft.value=[...props.equip];guard.value=props.guard}
 </script>
 <template>
@@ -105,6 +108,10 @@ function reset(){form.value=props.artifact.form;school.value=props.relics.school
    <p>{{['照夜剑提高每击伤害，搭配流光剑可更快积蓄剑势。','镇岳印抵消开场伤害，适合保留气血连续历练。','引星铃先蓄剑势，满 6 势后下次进攻施展绝技。四重可在首次进攻施展绝技。'][form]}}</p>
    <button v-if="draft[0]!==6" @click="inspectItem(6)">试配赤纹剑 · {{bag[6]?'已有':'仅试用'}}</button>
   </template>
+  <label v-if="target>=6">预演护法
+   <select v-model="helper" aria-label="预演护法"><option :value="-1">独行</option><option v-for="(name,i) in names" :value="i">{{name}}</option></select>
+   {{wards[helper]||'无支援'}} · 仅供试剑，实际邀约需交情 16。
+  </label>
   <p>双方满血，按 {{risk}}% 撤退线推演。试剑不耗时，也不发放奖励。</p>
   <p v-if="missing.length" class="hint">{{missing.join('、')}}尚未持有，仅供试剑。</p>
   <SparTable :base="base" :trial="trial" :target="target" :rank="trialRank" :preview="!!practice"
@@ -122,7 +129,7 @@ svg,.slots small{display:block;margin:auto;width:44px}
 select{font:inherit;color:inherit;background:#faf4e5;border:1px solid #b99e69;border-radius:4px;min-height:44px;flex:1;min-width:0}
 select+select{flex:1.55}
 @media(max-width:420px){.item{font-size:14px}}
-.likeness{aspect-ratio:2.5;background:linear-gradient(90deg,#142d2c88,transparent 43%),var(--jade) center 1%/100% auto;display:flex;flex-direction:column;justify-content:end;color:white;padding:12px;text-shadow:0 1px 4px #193333}
+.likeness{aspect-ratio:2.5;background:linear-gradient(90deg,#102c2bd9,#102c2b80 34%,transparent 70%),var(--jade) center 1%/100% auto;display:flex;flex-direction:column;justify-content:end;color:white;padding:12px;text-shadow:0 1px 4px #193333}
 .likeness b{font-size:22px}
 .pouch{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;margin-top:10px}
 .pouch button{font-size:13px;background:#173739;color:#ffecc9;margin:0;padding:6px 1px;line-height:1.35}

@@ -48,7 +48,7 @@ function upgrade(){
 .forms button{padding:6px 1px;margin:0;font-size:15px;color:#21514c;background:#fffaf0}
 .forms button[aria-pressed=true]{background:#17594f;color:#fff8db;box-shadow:inset 0 -3px #c99346}
 .forms svg{display:block;margin:auto;width:38px}
-.forms small{display:block;font-size:13px;color:inherit}
+.forms small{display:block;font-size:14px;color:inherit}
 .soul p{margin:6px 0}
 .soul .manual{font-size:16px;font-weight:bold;color:#81391e;background:#f6e5c5;border-left:3px solid #a84b29;padding:4px 7px}
 .soul button:disabled{color:#605746;background:#ece5d5;opacity:1;border-style:dashed}

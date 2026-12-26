@@ -1,3 +1,4 @@
+import {ascent,validAscent} from './ascent'
 import {companions,validCompanions} from './companions'
 import {artifact,validArtifact} from './artifact'
 import {annals,validAnnals} from './annals'
@@ -27,6 +28,10 @@ export function check(raw:unknown):State{
  if(!validateArts(s.arts)||!validSpring(s))fail()
  if(!('sect' in source))s.sect=sectState()
  if(!validSect(s.sect))fail()
+ if(!('ascent' in source)){
+  if(s.rank>7||s.foe>=6)fail()
+  s.ascent=ascent()
+ }
  if(!('companions' in source))s.companions=companions()
  if(!('artifact' in source))s.artifact=artifact()
  if(!validArtifact(s))fail()
@@ -42,7 +47,7 @@ export function check(raw:unknown):State{
  if(!places.includes(s.loc)||(s.dest!==''&&!places.includes(s.dest))||(s.action==='赶路'&&!s.dest)||
  !['准备筑基','潜心修炼','持续历练'].includes(s.plan)||
  !['打坐','交战','寻敌','撤退','赶路','疗伤','采药'].includes(s.action)||
- !s.anchor||s.rank>7||s.stage>4||s.foe>5||s.seq>2||![15,30].includes(s.risk)||s.bag.length!==7||
+ !s.anchor||s.rank>10||s.stage>4||s.foe>7||s.seq>2||![15,30].includes(s.risk)||s.bag.length!==7||
  s.bag.some(n=>!Number.isSafeInteger(n)||n<0)||
  [s.wear,s.equip].some(a=>a.length!==3||a.some((n,i)=>![-1,i,i+3,i===0?6:-1].includes(n)))||
  !s.events.length||s.events.some(e=>!Number.isSafeInteger(e.t)||typeof e.msg!=='string')||
@@ -68,9 +73,9 @@ export function check(raw:unknown):State{
  !valid(p.xp,0,threshold(p))||!valid(p.favor,0,100)||!Array.isArray(p.bonds)||p.bonds.length!==4||
  p.bonds.some(n=>!valid(n,0,100)))||!Array.isArray(w.history)||!w.history.length||w.history.length>400||
  w.history.some((e,i)=>!e||!valid(e.id,i?w.history[i-1].id+1:1,w.serial)||!valid(e.t,0,s.t)||
- !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,7)||!valid(e.place,-1,5)||
+ !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,8)||!valid(e.place,-1,5)||
  !valid(e.from,0,e.id-1)||typeof e.msg!=='string'))fail()
- if(!validAnnals(s)||!validCompanions(s)||!validKarma(s))fail()
+ if(!validAnnals(s)||!validCompanions(s)||!validKarma(s)||!validAscent(s))fail()
  if(s.gift&&w.people[0].favor===40)w.people[0].favor=55
  return s
 }

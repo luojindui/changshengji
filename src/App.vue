@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {nextTick,watch,ref,computed} from 'vue'
 import {outlook,retreat,date,ranks,caps,stats,gear,ready,rise,gift,enemies,applyKit,planLabel} from './engine'
+import Ascent from './Ascent.vue'
+import {battleLine,challenge,trials} from './ascent'
 import World from './World.vue'
 import Court from './Court.vue'
 import Sect from './Sect.vue'
@@ -33,10 +35,25 @@ import {guide,affinities,talents,rootsInfo,talentsInfo,duration} from './journey
 import './journey.css'
 const {game,strike,summary,slots,active,revision,owner,busy,panel,message,status,config,save,edit,select,download,upload}=useJourney()
 const tab=ref('历练'),mini=ref(false),file=ref<HTMLInputElement>()
+const flying=ref(false)
+let impactTimer=0
+watch(strike,hit=>{
+ clearTimeout(impactTimer)
+ flying.value=!!hit?.hit&&config.value.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ if(flying.value)impactTimer=window.setTimeout(()=>flying.value=false,380)
+})
 const attr=computed(()=>stats(game.value))
 const quest=computed(()=>guide(game.value))
 watch(revision,()=>{tab.value='历练';mini.value=false;start.value=-1})
 watch(tab,()=>window.scrollTo(0,0))
+async function showChapter(){
+ close();mini.value=false;tab.value='历练'
+ await nextTick()
+ document.querySelector('.ascent')?.scrollIntoView({block:'start'})
+}
+function fight(i:number,ally:number){
+ edit(s=>{if(challenge(s,i,ally))window.scrollTo(0,0)})
+}
 function openCompanions(){close();mini.value=false;visit(-3)}
 async function openArtifact(){
  close();mini.value=false;tab.value='人物'
@@ -108,7 +125,18 @@ const milestones=computed(()=>{
 })
 const objective=computed(()=>{
  const s=game.value
- if(s.rank===7)return s.artifact.level===4?'金丹初成 · 法宝圆满':s.artifact.seconds===soulCost(s.artifact.level).seconds?'温养已满，前往人物页淬炼本命法宝':'金丹初成 · 本命法宝温养中'
+ if(s.ascent.queued>=0)return '满血后挑战'+trials[s.ascent.queued].boss
+ if(s.foe>=6)return '正闯'+trials[s.foe-6].title+' · '+(names[s.ascent.ally]||'独行')+' · '+trials[s.foe-6].danger
+ if(s.rank===10)return '元婴初成 · 可重闯天关、收集宝物，或再邀故人同行'
+ if(s.rank>=7){
+  if(!s.companions.done)return '完成一程故人同行并领取报酬，独行也可'
+  if(s.artifact.level<2)return s.artifact.seconds===soulCost(s.artifact.level).seconds?'温养已满，前往人物页手动淬炼至二重':'温养本命法宝满 10 分钟后手动淬炼至二重'
+  if(!s.ascent.wins[0])return '邀故人护法，挑战归潮关'
+  if(s.rank===7)return '修至金丹中期，开启问雷关'
+  if(!s.ascent.wins[1])return '问雷关已开，若遇强敌可先修至金丹圆满'
+  if(s.rank<9||s.xp<caps[9])return '信物已齐，修至金丹圆满并积满修为'
+  return ready(s)?'择一立愿，亲手结婴':'结束当前交锋后立愿结婴'
+ }
  if(s.sect.expedition>=0)return '已安排前往'+zones[s.sect.expedition]
  if(s.rank>=4){
   if(!s.sect.title)return '前往宗门拜入青云宗，开启悬赏和秘境'
@@ -130,18 +158,18 @@ const objective=computed(()=>{
 </script>
 <template>
 <main v-if="active>=0" :class="{mini}" :inert="!!panel">
-<header><strong :data-chapter="game.rank>=4?'仙途':'初章'">长生纪</strong><span>{{date(game.t)}} · {{light}}<b v-if="!mini&&tab!=='历练'"> · {{game.foe>=0?'迎战'+enemies[game.foe]:game.action}}</b></span><button v-if="!mini" @click="panel='存档'">存档</button><button v-if="!mini" @click="panel='设置'">设置</button><button @click="mini=!mini">{{mini?'展开':'迷你'}}</button></header>
+<header><strong :data-chapter="game.rank>=7?'结婴':game.rank>=4?'仙途':'初章'">长生纪</strong><span>{{date(game.t)}} · {{light}}<b v-if="!mini&&tab!=='历练'"> · {{game.foe>=0?'迎战'+enemies[game.foe]:game.action}}</b></span><button v-if="!mini" @click="panel='存档'">存档</button><button v-if="!mini" @click="panel='设置'">设置</button><button @click="mini=!mini">{{mini?'展开':'迷你'}}</button></header>
 <div class="land" :data-light="light" :class="{calm:!config.motion}" v-if="mini||tab==='历练'">
  <Landscape :key="[revision,config.motion,config.fps].join()" :motion="config.motion" :fps="config.fps" :state="game" :strike="strike" :remote="zones.includes(game.loc)"/>
  <div v-if="ascent" class="ascend" role="status" :key="ascent">破境 · {{ascent}}</div>
  <div class="caption"><i class="portrait"/><b>{{game.profile.name}} · {{ranks[game.rank]}}</b>
  <span>{{game.action==='赶路'?'前往'+game.dest:game.loc}} · {{game.action}} {{game.left?game.left+'s':''}}</span>
- <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life}} · 蓄势 {{game.swords}}/6</span></div>
+ <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life+(flying&&strike?.foe===game.foe?strike.hit:0)}} · 蓄势 {{game.swords}}/6</span></div>
 </div>
-<div class="meters"><label>修为 {{game.rank===7?'圆满':game.xp+' / '+caps[game.rank]}}<progress :value="game.rank===7?1:game.xp" :max="caps[game.rank]"/></label>
+<div class="meters"><label>修为 {{game.rank===10?'圆满':game.xp+' / '+caps[game.rank]}}<progress :value="game.rank===10?1:game.xp" :max="caps[game.rank]"/></label>
 <label>气血 {{game.hp}} / {{attr.max}}<progress :value="game.hp" :max="attr.max"/></label><span>灵石 {{game.gold}}</span></div>
 <div v-if="mini||tab==='历练'" class="direction">
- <span><b>行意</b>　{{direction}}</span>
+ <span><b>行意</b>　{{flying&&strike?.foe===game.foe?'第 '+game.round+' 回合 · '+strike.move:direction}}</span>
  <button v-if="game.foe>=0" :disabled="busy||!owner" @click="edit(retreat)" title="放弃本场收益，回府疗伤后恢复计划">撤退回府</button>
  <button v-else-if="mini&&visitor>=0" @click="mini=false;tab='历练'">{{names[visitor]}}来帖</button>
 </div>
@@ -165,7 +193,8 @@ const objective=computed(()=>{
 </ol>
 <p class="hint">{{objective}}</p>
 <button v-if="game.rank>=7" @click="openArtifact">本命法宝 · {{forms[game.artifact.form]}} {{game.artifact.level}} 重 →</button>
-<button ref="riseButton" v-if="ready(game)" class="on" @click="edit(rise)">{{game.rank===3?'消耗 3 灵砂 · 筑基':'服用结金丹 · 突破'}}</button>
+<button ref="riseButton" v-if="game.rank<7&&ready(game)" class="on" @click="edit(rise)">{{game.rank===3?'消耗 3 灵砂 · 筑基':'服用结金丹 · 突破'}}</button>
+<Ascent v-if="game.rank>=7" :key="revision" :s="{...game}" @fight="fight" @ascend="i=>edit(s=>rise(s,i))" @companions="openCompanions" @forge="openArtifact"/>
 <button v-if="game.sect.enabled||game.sect.letters.includes(1)" @click="tab='宗门'">{{game.sect.enabled?'自动行程开启中':'有同门来信'}} · 查看宗门</button>
 <button v-if="game.fails>=2" @click="edit(s=>{s.fails=0;s.plan='准备筑基'})">重试</button>
 <p>当前行动完成后执行新计划。气血低于 {{game.risk}}% 自动回府。</p>
@@ -234,10 +263,14 @@ const objective=computed(()=>{
  <h2>{{game.profile.name}} · 离开 {{duration(summary.seconds)}}</h2>
  <p>{{ranks[summary.from]}} → {{ranks[summary.to]}}　归来时修为 {{summary.experience}}</p>
  <div v-if="ready(game)" class="invitation">
-  <b>{{game.rank===3?'已可筑基 · 需 3 灵砂':'已可结丹 · 需结金丹'}}</b>
-  <button class="on" :disabled="busy" @click="locateRise">前往确认突破</button>
+  <b>{{game.rank===9?'信物俱全 · 可立愿结婴':game.rank===3?'已可筑基 · 需 3 灵砂':'已可结丹 · 需结金丹'}}</b>
+  <button class="on" :disabled="busy" @click="game.rank===9?showChapter():locateRise()">前往确认突破</button>
  </div>
  <p v-else>当前目标 · {{objective}}</p>
+ <div v-if="game.rank>=7">
+  <p v-if="summary.battle">{{battleLine(summary.battle)}}</p>
+  <button @click="showChapter">第三章 · {{game.rank===10?'回看此生行卷':'查看天关'}} →</button>
+ </div>
  <button v-if="summary.warmth" @click="openArtifact">法宝温养 +{{duration(summary.warmth)}} · 查看 →</button>
  <div class="letter" v-if="summary.trip">
   <h2>{{missions[summary.trip.mission].title}} · {{names[summary.trip.ally]||'独行'}}</h2>

@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import {computed} from 'vue'
+import {spar,type State} from './engine'
+import {blocked,trials} from './ascent'
+import {names} from './world'
+const props=defineProps<{s:State,index:number,ally:number}>()
+const emit=defineEmits<{fight:[index:number,ally:number]}>()
+const trial=computed(()=>trials[props.index])
+const reason=computed(()=>blocked(props.s,props.index))
+const run=computed(()=>{
+ const {s,ally,index}=props
+ return spar(s.equip,s.guard,index+6,s.rank,s.risk,s.arts,s.profile,s.relics.saved,s.relics.school,s.artifact.form,s.artifact.level,ally)
+})
+</script>
+<template>
+<div class="gate" :class="{storm:index===1}">
+ <h3>{{trial.title}} · {{trial.boss}} <span>{{s.ascent.wins[index]?'✓ '+trial.token:'◇ '+trial.token}}</span></h3>
+ <p>{{s.ascent.wins[index]?trial.victory:trial.tale}}</p>
+ <p>{{trial.danger}}</p>
+ <p v-if="reason">{{reason}}</p>
+ <template v-else>
+  <p :class="{risk:!run.won}">满血试算 · {{run.moves.length}} 回合{{run.won?'取胜':'撤回'}} · 剩余气血 {{run.hp}}</p>
+  <p v-if="!run.won" class="risk">可试配流光剑加快绝技，改用雷修或镇岳印，也可{{s.rank<9?'先提升境界':'继续淬炼法宝'}}。</p>
+  <button class="on" @click="emit('fight',index,ally)">{{s.ascent.wins[index]?'再战':'挑战'}}{{trial.boss}} · {{names[ally]||'独行'}}</button>
+ </template>
+</div>
+</template>
+<style scoped>
+.gate{background:#e6efdf;border-left:3px solid #237668;padding:10px 13px;margin:12px 0}
+.storm{background:#eae6f0;border-color:#61517b;color:#382e57}
+.gate h3{font-size:17px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;margin:0}
+.gate p{margin:6px 0;font-size:15px;line-height:1.65}
+.risk{color:#87381e}
+</style>

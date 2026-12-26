@@ -57,12 +57,12 @@ function buy(i:number){
   <h2>{{buildings[page]}} · {{s.arts.buildings[page]}} 级</h2>
   <template v-if="page===0">
    <p>{{!s.arts.field?'药圃空闲，青露草可免费播种。':s.arts.field>s.t?'青露草生长中 · '+(s.arts.field-s.t)+' 秒后成熟':'青露草成熟，可收获。'}}</p>
-   <div v-if="s.arts.field&&!s.arts.crops">首茬种子来自林晚舟。<button @click="emit('friend')">看看她的近况 →</button></div>
    <progress max="60" :value="s.arts.field?60-Math.max(0,s.arts.field-s.t):0"/>
    <button class="on" :disabled="!possible(1)" @click="action(1)">播种</button>
    <button :disabled="s.arts.field<=s.t||s.arts.watered" @click="emit('edit',water)">浇灌 −15 秒</button>
    <small v-if="s.arts.field>s.t&&!s.arts.watered">{{s.arts.field-s.t<=15?'浇灌后立即成熟':'浇灌后还需 '+(s.arts.field-s.t-15)+' 秒'}}</small>
    <button :disabled="!possible(0)" @click="action(0)">收获 × {{2+s.arts.buildings[0]}}</button>
+   <div v-if="s.arts.field&&!s.arts.crops">首茬种子来自林晚舟。<button @click="emit('friend')">看看她的近况 →</button></div>
    <button v-if="s.spring.stage" @click="emit('spring')">{{s.spring.stage===1?'沈青禾来信 · 断泉':s.spring.due?'断泉 · 等待回信':'断泉 · 查看回礼'}} →</button>
    <p>每茬 60 秒，成熟后留田。灵草用于炼丹，与百草谷的灵芝分开存放。</p>
    <button @click="page=1">前往丹炉 →</button>

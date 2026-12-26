@@ -5,7 +5,7 @@ const ink: Record<string,string> = {
 }
 export type Pose='sit'|'idle'|'run'|'cast'|'pick'|'brace'|'recoil'
 
-export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'herb'|'shadow'|'stag'|'lava',i=0,robe=-1){
+export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'herb'|'shadow'|'stag'|'lava'|'turtle'|'roc',i=0,robe=-1){
  const tile=document.createElement('canvas')
  tile.width=64;tile.height=64
  const c=tile.getContext('2d')!
@@ -35,6 +35,27 @@ export function pixels(name:Pose|'fox'|'wolf'|'boss'|'mouse'|'rock'|'sword'|'her
   if(name==='boss')for(let a=0;a<4;a++)stamp(-13+a*5,-17+(a%2?wave:-wave),['...r','..rr','..or.r','.roorr','royyo','oyyo','yoo'])
  }else if(name==='mouse'){
   stamp(-16,-13,['...........kkkk','..........kppppk','......kkkkkpgppk','....kkgbbbbbbbkk','...kgbbbbbbbbggk','...kbbbbbbbbkwbgk','..kbbbbbbbbbkbbggk','p.kbbbbbbbbbggggggp','ppkbbbgkbbbbggkkkk','..kkbbbkggggkk','....kkppkkkpp'])
+ }else if(name==='turtle'){
+  for(const x of [-11,-6,4,10])stamp(x,-7,['ktttk','ktjtk','kjjtk','kmmjk','kwggk','kkkkk'])
+  stamp(-15,-20+wave,[
+   '...........k.....kk','.......kk.kyk...kyk','......kjkkjmk..kjkk..kk','.....ktmkmjmjkkymtk.kjk',
+   '...kkjmjtjyjmyjmtmjktmk','..ktmtjymjjtjjyjjttjmtjk','..kjymjtjttkttjymjtjtjjjk',
+   '.kjtjttkkktmtkkttjmjykttjk','kttkkkyttkjmjktykktttjtttk','kkkykttttktmtkttjjkykkktttk',
+   'kyttkykkkkyyykkkkkttttkyyyk','kyykttttttktkttttttkkytjjjk','kttkyyyykyttkyyyyyyktttmmjk',
+   '.kkkkttttkkkkttttttkkkkkkk','.ktggmmmmmmmmmmmmmmmmmmmgk','..kkgggggggggggggggggggkk','....kkkkkkkkkkkkkkkkkkkk'])
+  stamp(6,-16+wave,['....k....kk','...kykkkkymk','..kjmmjjymk','..kmmjtjjjkk','..ktjkykjmmmk','..kttjjjttkkk','..kjjgggmmmk','.kmmjkkkkkk','.kmmgk','ktmgk','kkkk'])
+ }else if(name==='roc'){
+  const plumage={...ink,t:'#423983',j:'#7964bf',m:'#c6b5ff',g:'#78d4ff'}
+  for(const side of [-1,1]){
+   const wing=['k','kk','kmk','kjmk','ktjmk','kktjmk','kmktjmk','kjtktjmk','.kjtktjmk',
+    'kkkjtktjmk','kmkkjtkjmkk','.kjtktkmgjmk','..kjtktkjgjmk','...kkjtkjgmmk','..kmmktkjmjjk',
+    '...kjmmkjjjtk','....kkjtjjtk','......ktttk','.......kkk']
+   stamp(side>0?1:-14,-31+wave*3,side>0?wing.map(row=>[...row.padEnd(14,'.')].reverse().join('')):wing,plumage)
+   stamp(side*3-2,-10+wave,['ktjtk','kyyyk','kykyk','kk.kk'])
+  }
+  stamp(-6,-26+wave,['....g....g','....mg..gm','..k..mkkm','..kkkjmmkkk','...kmgwmggk',
+   '...ktmwmkyykk','...ktjjmyyyyk','..kkjjgmkkkyk','..kjmmwgjmk.k','..ktjgwgmjk','..ktjmgmjjk',
+   '...kjmgmjtk','...ktjgjtk','....ktmtk','.....ktk','.....kk'],plumage)
  }else if(name==='stag'){
   stamp(-13,-32,[
    '...............m......w','..............wm...m..m..m','...........m..mw..m..mw.m',

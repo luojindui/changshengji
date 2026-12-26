@@ -101,17 +101,26 @@ onMounted(async()=>{
   }
   if(index===2&&!s.regen)sprite(4,'herb',x+31,y,1.15)
   if(id>=0){
-   const size=[1.3,1.48,1.65,2.1,1.8,2.2][id]
+   const size=[1.3,1.48,1.65,2.1,1.8,2.2,2.05,1.95][id]
    sprite(5,'shadow',target,y+6,size)
    const lunge=effect&&!effect.loot&&!(reduced.matches||!props.motion)&&age>.55&&age<.95?sin((age-.55)*Math.PI/.4):0
-   const foe=sprite(6,(['mouse','wolf','rock','boss','stag','lava'] as const)[id],target+(impact&&age>.36?4:0)-lunge*14,y-lunge*3,size*(1+sin(t*4)*.016),f,id!==2&&id!==5)
+   const foe=sprite(6,(['mouse','wolf','rock','boss','stag','lava','turtle','roc'] as const)[id],target+(impact&&age>.36?4:0)-lunge*14,y-lunge*3,size*(1+sin(t*4)*.016),f,id!==2&&id!==5)
+   if(id>=6){
+    const charge=s.round%(id===6?4:3)
+    const color=id===6?0x7bffde:0xc7acff
+    rear.circle(target,y-30,32+sin(t*2)).stroke({width:1,color,alpha:.56})
+    for(let j=0;j<=charge;j++){
+     const angle=t*1.2+j*Math.PI/2
+     rear.circle(target+Math.cos(angle)*33,y-30+sin(angle)*30,2).fill(color)
+    }
+   }
    if(lunge>.45){
     for(let i=0;i<3;i++)front.moveTo(x+22+i*5,y-42).lineTo(x-8+i*5,y-14).stroke({color:0xffaa74,width:1.3,alpha:lunge})
    }
    if(impact&&age>.4&&effect.loot)foe.alpha=Math.max(0,(.6-age)*5)
    else foe.alpha=1
-   const barY=y-[23,33,46,48,65,68][id]
-   rear.rect(target-21,barY,42,4).fill(0x291831).rect(target-20,barY+1,40*s.life/vitality[id],2).fill(0xf56544)
+   const barY=y-[23,33,46,48,65,68,52,75][id]
+   rear.rect(target-21,barY,42,4).fill(0x291831).rect(target-20,barY+1,40*Math.min(vitality[id],s.life+(impact&&age<.38?effect.hit:0))/vitality[id],2).fill(0xf56544)
   }
   if(meditate||s.foe>=0&&s.shield){
    for(let i=0;i<3;i++)rear.ellipse(x,y-2,24+3*i+sin(t*2),4+i).stroke({color:0x8dfff4,width:.8,alpha:.85-i*.2})
@@ -158,6 +167,7 @@ onMounted(async()=>{
 .landscape :deep(canvas){display:block}
 .fx{color:white;text-shadow:0 1px 4px #13213b;font:bold clamp(14px,2vw,20px) serif}
 .fx b,.fx span{position:absolute;left:29%;top:41%;transform:translateX(-50%);white-space:nowrap;animation:drift 1.2s .32s both}
+.fx b{background:#10273ae0;border-radius:4px;padding:2px 6px}
 .fx b+b{left:76%;color:#ffe698;font-size:1.3em}
 .fx span{top:24%;left:67%;max-width:94%;font-size:clamp(12px,1.6vw,18px);color:#ffe599;padding:4px 10px;background:#362419eb;border-radius:4px;animation-delay:.55s}
 @keyframes drift{from{opacity:0}25%,78%{opacity:1}to{opacity:0;translate:0 -24px}}

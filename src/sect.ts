@@ -104,7 +104,7 @@ export function unlocked(s:State,i:number){
  return i===0?s.rank>=4:i===1&&s.rank>=5&&s.sect.wins[0]>0
 }
 export function raid(s:State,i:number){
- if(!unlocked(s,i)||s.sect.expedition!==-1||s.foe>=4)return false
+ if(s.ascent.queued>=0||!unlocked(s,i)||s.sect.expedition!==-1||s.foe>=4)return false
  s.sect.expedition=i
  return true
 }
@@ -128,7 +128,7 @@ export function route(s:State,max:number,cap:number){
  for(const r of s.sect.routes){
   const n=r.limit
   if(!r.on||(r.act===0&&s.regen))continue
-  if([!s.regen,s.arts.ore<n,s.sand<n,s.hp*100<max*n,s.rank<7&&s.xp*100<cap*n,true][r.when])return r.act
+  if([!s.regen,s.arts.ore<n,s.sand<n,s.hp*100<max*n,s.rank<10&&s.xp*100<cap*n,true][r.when])return r.act
  }
  return -1
 }
