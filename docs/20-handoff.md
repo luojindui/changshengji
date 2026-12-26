@@ -1,6 +1,14 @@
-# 《长生纪》开发交接 · V2.0.1
+# 《长生纪》开发交接 · V2.0.2
 
 [交付目标](21-milestones.md) · [版本路线](19-road-to-2.md) · [V1.9 评测](reviews/v1.9.md) · [V2.0 评测](reviews/v2.0.md)
+
+## V2.0.2 满屏历练
+
+- 本地候选 `088c601`，首轮修订 `d27d3fd`，补足横屏安全区 `25fac67`，调整悬停样式、增加归山近况 `ec7f101`，校准 WebKit 翻页、白狐步态与横屏快捷按钮后冻结 `d87f498`。[四轮评测](reviews/v2.0.2.md)（`32278ad`）依次为 84、84、83、86 分，[最终指纹](reviews/v2.0.2/decision.json) 对应单文件 `dist/play.html`。未推送、未部署，沿用 V2.0 引擎与存档。
+- `src/App.vue` 管理面板切换、关闭、焦点恢复与浏览器全屏。`Expedition.vue` 组合历练场景、目标和快捷按钮，`JourneyDock.vue` 管理五个常驻入口。低矮横屏将导航移到右侧。切换和关闭面板时继续模拟。存档、设置和归来结算单独打开。
+- `PageTabs.vue` 切换同一面板的分区，`PanelPages.vue` 按可用高度给整行内容分页，隐藏页使用 `inert`。从四页起可选页。翻页位移按实际小数宽度计算，避免 WebKit 连续翻页后向左偏移。新增内容时把可独立换页的操作行分开放，避免整段表单高于短屏。固定页脚和安全区均要留出空间。
+- `scripts/game_ui.py` 通过真实按钮翻页，`scripts/viewport-review.py` 检查可见控件范围、中心命中、滚动及跨面板跳转。除了默认尺寸，可追加 `568x320 667x375 375x620 844x390 1024x600 1366x768`。单独运行 `--safe` 需 Chrome 支持 CDP 安全区模拟。`--webkit` 使用 Playwright 配套内核，不能同时启用 `--safe`。本次 macOS 14 的 WebKit 复测用单独的 Playwright 1.58.0 和 WebKit 26.0。
+- 最终构建通过 141 个单测。Chrome 共检查 26 组窗口及安全区组合、3165 个页面状态，WebKit 共 8 组、1036 个状态。已用四个历史版本的临时金丹档续玩至结婴。迷你模式一次等待接敌超时，此后同构建重跑和逐个灵根复核均通过，原因未定。实机刘海、手势区、软键盘与浏览器工具栏收放仍需上机观察。
 
 ## V2.0.1 界面优化
 
@@ -34,14 +42,21 @@ for name in jade storage karma return spring encounters relic annals companions 
   python "scripts/$name-review.py" || exit 1
 done
 python scripts/ascent-review.py --road
+python scripts/spring-review.py --donate
+python scripts/viewport-review.py
+python scripts/viewport-review.py --safe
+# 在已安装配套 WebKit 的独立测试环境执行
+python scripts/viewport-review.py --webkit
 node scripts/ascent-sample.mjs
-python scripts/review.py check docs/reviews/v2.0.1
+python scripts/test_review.py
+python scripts/review.py check docs/reviews/v2.0.2
 ```
 
 `ascent-review.py` 可选传入前版 HTML 文件，用旧版正常玩到金丹后再打开当前构建。模拟时间不能代替真实休眠或留存。未覆盖真机锁屏、Safari 与生产环境。按当次授权安排远程操作，发布前后核对同一份构建，线上另跑 `python scripts/pages-check.py`。
 
 ## 跟进项
 
+- V2.0.2 的非阻断项见[问题与复测](reviews/v2.0.2.md#问题与复测)，包括窄屏答复断泉时要翻页比较两种选择、问雷关中期武器选择与修满后长期挂机的重复掉落。
 - 采芝排队时间和问雷眩晕统计见 V2.0 评测。未关闭项按优先级保留，不影响已测的完整通关。
 - V1.9 留下的命中时序、浇灌按钮位移和同行历史措辞已调整，战斗数值与实际表现以本轮评测范围为准。
 
