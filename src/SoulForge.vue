@@ -36,6 +36,7 @@ function upgrade(){
    <p>{{a.seconds===cost.seconds?'温养已满，计时暂停':'还需温养 '+duration(cost.seconds-a.seconds)+' · 离线继续'}}</p>
    <p class="manual">{{a.seconds===cost.seconds?'请手动淬炼':'满后手动淬炼'}}，确认后才扣材料</p>
    <p>灵石 {{gold}} / {{cost.gold}}　玄铁 {{ore}} / {{cost.ore}}</p>
+   <small v-if="form===2||a.form===2||a.level===3" class="timing">引星铃升重后，绝技可能提前。雷修若提前眩晕，可能错过问雷关的第三回合落雷。可在试剑场对比起手或换形。</small>
    <button :class="{on:ready}" :disabled="!ready" @click="upgrade">淬炼至第 {{a.level+1}} 重 · {{effect(form,a.level+1)}}{{form===2?'，绝技 +'+chimeDamage(a.level+1):''}}</button>
   </template>
   <p v-else>四重圆满 · 三形皆成</p>
@@ -52,6 +53,7 @@ function upgrade(){
 .soul p{margin:6px 0}
 .soul .manual{font-size:14px;font-weight:600;color:#8d452b;background:#fbefd7;border-left:3px solid #b65c3e;padding:6px 10px}
 .soul button:disabled{color:#605746;background:#ece5d5;opacity:1;border-style:dashed}
+.timing{display:block;margin:8px 0}
 .soul progress{margin:10px 0 4px;display:block;height:7px;width:100%;accent-color:var(--jade-deep)}
 .soul small:not(.forms small){color:#6c4825;font-size:14px}
 </style>

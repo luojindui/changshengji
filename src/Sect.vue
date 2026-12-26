@@ -46,7 +46,7 @@ function add(s:State){
    <h2>弟子名册</h2>
    <template v-if="!s.sect.title">
     <p>修至炼气即可入门。完成悬赏积累贡献，晋升内门后可兑换结金丹。</p>
-    <button class="on" :disabled="!s.rank" @click="emit('edit',join)">{{s.rank?'拜入外门 · 领 20 灵石':'炼气后开放'}}</button>
+    <button data-guide-action class="on" :disabled="!s.rank" @click="emit('edit',join)">{{s.rank?'拜入外门 · 领 20 灵石':'炼气后开放'}}</button>
    </template>
    <template v-else>
     <p>{{s.profile.name}} · {{titles[s.sect.title]}}　已完成 {{s.sect.completed}} 份悬赏</p>

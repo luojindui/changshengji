@@ -10,7 +10,7 @@ import {zones} from './sect'
 import {depart,claim,missions,reward,outcome} from './companions'
 import {forms,soulCost} from './artifact'
 import {choose,redeem as claimRenown} from './annals'
-import {reconcile} from './karma'
+import {pairs,reconcile} from './karma'
 import {support,purpose} from './encounters'
 import {offer,names} from './world'
 import InkIcon from './InkIcon.vue'
@@ -33,6 +33,14 @@ const tab=ref('历练'),mini=ref(false),file=ref<HTMLInputElement>()
 const quest=computed(()=>guide(game.value))
 watch(revision,()=>{tab.value='历练';mini.value=false;start.value=-1})
 watch(tab,()=>window.scrollTo(0,0))
+async function followGuide(destination:string){
+ tab.value=destination
+ await nextTick()
+ const target=document.querySelector<HTMLElement>('[data-guide-action]')
+ if(!target)return
+ target.scrollIntoView({block:'nearest'})
+ target.focus({preventScroll:true})
+}
 async function showChapter(){
  close();mini.value=false;tab.value='历练'
  await nextTick()
@@ -88,6 +96,7 @@ async function fullscreen(){
   else await document.documentElement.requestFullscreen()
  }catch{message.value='此浏览器暂不支持全屏'}
 }
+const disputes=computed(()=>pairs.flatMap(([a,b],i)=>game.value.karma.ties[i].until?[names[a]+'与'+names[b]]:[]))
 const visitor=computed(()=>game.value.visits.indexOf(1))
 const ascent=ref('')
 let fade=0
@@ -155,7 +164,7 @@ const objective=computed(()=>{
  <div class="book"><InkIcon name="问道"/></div>
  <div class="step"><b>问道 · {{quest.done}} / {{quest.total}}</b><strong>{{quest.current[1]}}</strong><div>{{quest.current[2]}}</div></div>
  <div class="guide-actions">
-  <button class="on" v-if="tab!==quest.current[3]&&quest.current[1]!=='引气入体'" @click="tab=quest.current[3]">去{{quest.current[3]}}</button>
+  <button class="on" v-if="tab!==quest.current[3]&&quest.current[1]!=='引气入体'" @click="followGuide(quest.current[3])">去{{quest.current[3]}}</button>
   <button @click="edit(s=>s.profile.guide=false)">收起</button>
  </div>
 </aside>
@@ -221,7 +230,7 @@ const objective=computed(()=>{
  <button @click="openAnnals"><i class="peaks"/><span>山河纪事<small>乡望 {{game.annals.points}}</small></span></button>
  <button @click="visit(0)"><i class="friend"/><span>林晚舟<small>{{['前往百草谷','灵芝被采，改期','备丹中','闭关中','金丹已成'][game.stage]}}</small></span></button>
 </div>
-<button v-if="game.karma.ties.some(r=>r.until)" @click="openDispute">百草谷争药 · 前往调停 →</button>
+<button v-if="disputes.length" @click="openDispute">百草谷争药 · 前往调停 →</button>
 <button v-if="game.encounters.actor" @click="visit(-1)">{{purpose(game)}} 查看同行 →</button>
 <div class="rumor">
  <span>{{game.realm.history.at(-1)?.msg}}</span>
@@ -266,7 +275,7 @@ const objective=computed(()=>{
  <button v-if="summary" @click="panel='归来'">回看归来结算</button>
  </template>
  <template v-if="panel==='归来'&&summary">
- <h2>{{game.profile.name}} · 离开 {{duration(summary.seconds)}}</h2>
+ <h2 class="away">{{game.profile.name}}<small>离开 {{duration(summary.seconds)}}</small></h2>
  <p>{{ranks[summary.from]}} → {{ranks[summary.to]}}　归来时修为 {{summary.experience}}</p>
  <p class="return-gains">本次 {{summary.victories}} 胜 · 灵石 +{{summary.income}} · 新装备 {{summary.acquired}} 件</p>
  <div v-if="ready(game)" class="invitation">
@@ -289,6 +298,10 @@ const objective=computed(()=>{
   <p>{{springTitle}} · {{replies[summary.spring-1]}}</p>
   <button @click="openSpring">{{game.spring.stage===1?'答复沈青禾':'查看断泉后续'}} →</button>
  </div>
+ <div v-if="disputes.length" class="disputes">
+  <b>眼下失和 · {{disputes.join('、')}}</b>
+  <button @click="openDispute">查看待调停争端 →</button>
+ </div>
  <div v-if="summary.chapters">
   <h2>山河纪事 · {{summary.chapters}} 篇</h2>
   <b v-if="summary.legacy">新解锁 {{summary.legacy}} 段后记 · 已收入结局图鉴</b>
@@ -299,7 +312,7 @@ const objective=computed(()=>{
   <h2>恩怨簿</h2>
   <small>失和 {{summary.karma[0]}} · 和解 {{summary.karma[1]}} · 欠情 {{summary.karma[2]}} · 还情 {{summary.karma[3]}}</small>
   <p>{{summary.consequence}}</p>
-  <button v-if="game.karma.ties.some(r=>r.until)" class="on" @click="openDispute">查看待调停争端 →</button>
+
   <button @click="close();mini=false;visit(-2)">查看恩怨记录 →</button>
  </div>
  <div v-if="summary.meetings">

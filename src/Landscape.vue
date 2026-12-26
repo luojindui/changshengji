@@ -37,7 +37,13 @@ onMounted(async()=>{
  const actors=Array.from({length:19},()=>app.stage.addChild(new Sprite()))
  actors.forEach(a=>a.anchor.set(.5,1))
  const front=app.stage.addChild(new Graphics())
- const resize=new ResizeObserver(()=>app.resize())
+ // Match the new viewport before the next tick, even in reduced motion (4 FPS).
+ const resize=new ResizeObserver(()=>{
+  app.resize()
+  el.style.backgroundSize=el.clientWidth>el.clientHeight*3.02?'100% 302%':'auto 302%'
+  draw()
+  app.render()
+ })
  resize.observe(el)
  const sin=Math.sin
  function draw(){
@@ -120,7 +126,10 @@ onMounted(async()=>{
    if(impact&&age>.4&&effect.loot)foe.alpha=Math.max(0,(.6-age)*5)
    else foe.alpha=1
    const barY=y-[23,33,46,48,65,68,52,75][id]
-   rear.rect(target-21,barY,42,4).fill(0x291831).rect(target-20,barY+1,40*Math.min(vitality[id],s.life+(impact&&age<.38?effect.hit:0))/vitality[id],2).fill(0xf56544)
+   const life=Math.min(vitality[id],s.life+(impact&&age<.38?effect.hit:0))
+   rear.rect(target-22,barY-1,44,6).fill(0xffeabc)
+    .rect(target-21,barY,42,4).fill(0x241b37)
+    .rect(target-20,barY+1,40*life/vitality[id],2).fill(index===2?0xffdc57:0xff7464)
   }
   if(meditate||s.foe>=0&&s.shield){
    for(let i=0;i<3;i++)rear.ellipse(x,y-2,24+3*i+sin(t*2),4+i).stroke({color:0x8dfff4,width:.8,alpha:.85-i*.2})
@@ -163,7 +172,7 @@ onMounted(async()=>{
 </template>
 <style scoped>
 .landscape,.fx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.landscape{background-size:auto 302%;background-position:50% 0;background-color:#213b54}
+.landscape{background-repeat:no-repeat;background-size:auto 302%;background-position:50% 0;background-color:#213b54}
 .landscape :deep(canvas){display:block}
 .fx{color:white;text-shadow:0 1px 4px #13213b;font:bold clamp(14px,2vw,20px) serif}
 .fx b,.fx span{position:absolute;left:29%;top:41%;transform:translateX(-50%);white-space:nowrap;animation:drift 1.2s .32s both}

@@ -103,3 +103,12 @@ progress{display:block;width:100%;margin:5px 0;appearance:none;border:none;overf
 progress::-webkit-progress-bar{background:var(--track,#dce4da)}
 progress::-webkit-progress-value{background:var(--bar,linear-gradient(90deg,#1d665b,#4a9e7f));border-radius:6px}
 progress::-moz-progress-bar{background:var(--bar,#28735e)}
+.paper .away{flex-wrap:wrap;gap:4px 12px;overflow-wrap:anywhere}
+.away small{white-space:nowrap;color:#82522e;letter-spacing:.03em;font:500 14px/1.6 "PingFang SC",sans-serif}
+.away::after{display:none}
+.paper:not(.opening) header{position:sticky;top:0;z-index:1;background-color:#fffaf1;box-shadow:0 2px 8px #2540330a}
+.paper:not(.opening) button{scroll-margin-top:86px}
+.paper:not(.opening) article>h2:not(:first-child){margin-top:22px}
+.disputes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;color:#914125}
+.disputes button{margin:0;font-size:14px}
+.return-gains{padding:10px 12px;border-radius:6px;background:#f6efdd;color:#804521;font-size:14px;font-weight:600}

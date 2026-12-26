@@ -36,6 +36,7 @@ with sync_playwright() as pw:
     tab(1)
     tap('收获 × 3')
     resume(200)
+    assert '眼下失和' in page.locator('.disputes').inner_text()
     tap('查看待调停争端 →')
     card=page.locator('.vendetta')
     assert card.evaluate('e=>e.getBoundingClientRect().top<innerHeight')

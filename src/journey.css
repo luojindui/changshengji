@@ -11,13 +11,13 @@ main fieldset{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
 .land[data-light="夜"]:after{background:linear-gradient(#0923514d,#10183c1a)}
 .place{
  display:flex;align-items:center;gap:12px;position:absolute;top:0;left:0;z-index:1;
- padding:14px 70px 24px 20px;color:#fffdf6;
- background:radial-gradient(ellipse at top left,#071e34eb,#0a243db8 51%,transparent 73%);
+ width:100%;justify-content:space-between;padding:14px 20px 24px;color:#fffdf6;
+ background:linear-gradient(#091e33c2,transparent);
  text-shadow:0 1px 4px #10233b;font-size:13px;
 }
 .place b{font:700 21px var(--serif);letter-spacing:.08em;display:flex;gap:4px;align-items:center}
 .place .ink-icon{width:18px;color:#ffdfa3}
-.place span{border-left:1px solid #f8e2b577;padding-left:10px}
+.place span{color:#fff5de;font-weight:500}
 .ascend{position:absolute;z-index:2;top:36%;width:100%;text-align:center;color:#fff1bb;background:linear-gradient(90deg,transparent,#103534e8,transparent);font:700 clamp(20px,3vw,36px) var(--serif);letter-spacing:.16em;padding-block:.4em;animation:ascend 3.2s both}
 @keyframes ascend{0%{opacity:0;transform:translateY(14px)}15%,82%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
 .calm .ascend{animation:none}
@@ -60,7 +60,7 @@ main fieldset{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
 .step div{margin-top:4px}
 .guide-actions button{padding-inline:18px;margin-left:6px}
 
-.plan{display:flex;flex-direction:column;background:linear-gradient(170deg,#fffdf8 45%,#f5f5eb)}
+.plan{display:flex;flex-direction:column;background:linear-gradient(174deg,#fffdf8 44%,#f9f9efeb 70%,#f8f7eff7 88%),var(--world-map) 75% 15%/cover}
 .plans,.stories{display:grid;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .plans button{
  position:relative;display:grid;justify-items:center;align-content:center;gap:6px;
@@ -89,7 +89,7 @@ main fieldset{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
 .plan>button:focus{outline:3px solid #b55e32;outline-offset:2px}
 
 .stories button{
- display:flex;align-items:center;gap:8px;min-height:70px;margin:0;padding:8px;
+ scroll-margin-block:12px;display:flex;align-items:center;gap:8px;min-height:70px;margin:0;padding:8px;
  border:1px solid #dad7bf;background:#f6f7ed;text-align:left;font:600 15px/1.55 var(--serif);
 }
 .stories small{display:block;margin-top:3px;font:13px/1.45 "PingFang SC",sans-serif}
@@ -146,7 +146,7 @@ main fieldset{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
  .stories i{width:38px}
  .safety{margin-top:0}
  .plan-goal{padding-block:9px}
- .place{gap:6px;font-size:12px;padding:9px 50px 18px 10px}
+ .place{gap:6px;font-size:12px;padding:9px 10px 20px}
  .place b{font-size:17px}
  .place span{padding-left:6px}
  .place .ink-icon{width:14px}

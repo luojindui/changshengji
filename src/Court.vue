@@ -61,7 +61,7 @@ function buy(i:number){
    <p>{{!s.arts.field?'药圃空闲，青露草可免费播种。':s.arts.field>s.t?'青露草生长中 · '+(s.arts.field-s.t)+' 秒后成熟':'青露草成熟，可收获。'}}</p>
    <progress max="60" :value="s.arts.field?60-Math.max(0,s.arts.field-s.t):0"/>
    <div class="tools">
-   <button :class="{on:possible(1)}" :disabled="!possible(1)" @click="action(1)">播种</button>
+   <button data-guide-action :class="{on:possible(1)}" :disabled="!possible(1)" @click="action(1)">播种</button>
    <button :disabled="s.arts.field<=s.t||s.arts.watered" @click="emit('edit',water)">浇灌 −15 秒</button>
    <button :class="{on:possible(0)}" :disabled="!possible(0)" @click="action(0)">收获 × {{2+s.arts.buildings[0]}}</button>
    </div>

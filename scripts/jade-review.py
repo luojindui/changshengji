@@ -27,6 +27,15 @@ with sync_playwright() as pw:
         check('origin')
     tap('.embark')
     check('guide')
+    for w,h in [(320,680),(390,844),(640,320),(1280,840)]:
+        p.set_viewport_size({'width':w,'height':h})
+        p.get_by_text('去洞府',exact=True).tap()
+        assert p.get_by_text('播种',exact=True).evaluate('''e=>{
+          const r=e.getBoundingClientRect()
+          return e===document.activeElement && e.contains(document.elementFromPoint(r.x+r.width/2,r.bottom-3))
+        }'''),(w,h)
+        tab(0)
+    p.set_viewport_size({'width':1200,'height':940})
     p.get_by_text('收起',exact=True).tap()
     for w,h in [(1200,940),(390,844),(320,680),(640,320),(768,1024)]:
         p.set_viewport_size({'width':w,'height':h})
@@ -38,6 +47,13 @@ with sync_playwright() as pw:
           return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
         }""")
         assert p.locator('.plans button[aria-pressed=true]').count()==1
+        for story in p.locator('.stories button').all():
+            assert story.evaluate("""e=>{
+              e.scrollIntoView({block:'nearest'})
+              const r=e.getBoundingClientRect()
+              return e.contains(document.elementFromPoint(r.x+r.width/2,r.bottom-3))
+            }"""), (w,h)
+        p.evaluate('scrollTo(0,0)')
         tab(1)
         check('court')
         if w==390:
