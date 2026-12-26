@@ -1,0 +1,147 @@
+{
+  "commit": "57eeae14a71cab043f36b6638bbce09439a2e8f8",
+  "sha256": "f75637279fef454fd8a121a5bf00034a2a02914a959ceb17116477f08d6d8c67",
+  "reviews": {
+    "novice": {
+      "evidence": "../v2.0.1.md#第2轮 · 新手",
+      "scores": {
+        "操作体验": 8
+      }
+    },
+    "casual": {
+      "evidence": "../v2.0.1.md#第2轮 · 休闲",
+      "scores": {
+        "挂机期待感": 13
+      }
+    },
+    "balance": {
+      "evidence": "../v2.0.1.md#第2轮 · 数值",
+      "scores": {
+        "策略深度": 14,
+        "数值平衡": 4
+      }
+    },
+    "design": {
+      "evidence": "../v2.0.1.md#第2轮 · 策划",
+      "scores": {
+        "趣味性": 17,
+        "世界沉浸感": 8
+      }
+    },
+    "art": {
+      "evidence": "../v2.0.1.md#第2轮 · 美术",
+      "scores": {
+        "美术表现": 12
+      }
+    },
+    "qa": {
+      "evidence": "../v2.0.1.md#第2轮 · QA",
+      "scores": {
+        "移动端体验": 4,
+        "稳定性": 5
+      }
+    }
+  },
+  "checks": {
+    "类型检查": true,
+    "自动化测试": true,
+    "构建": true,
+    "浏览器通关": true,
+    "存档恢复": true,
+    "触摸布局": true,
+    "独立复测": true
+  },
+  "issues": [
+    {
+      "id": "I1",
+      "title": "问道跳转后需再找播种按钮",
+      "priority": "P3",
+      "passed": true,
+      "retest": "../v2.0.1.md#问题与复测 · I1"
+    },
+    {
+      "id": "I2",
+      "title": "横屏迷你背景重复，弱动态缩放后短暂使用旧位置",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.1.md#问题与复测 · I2"
+    },
+    {
+      "id": "I3",
+      "title": "未手动突破时修为封顶，重复装备偏多",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I4",
+      "title": "归山收益容易掩盖当前失和",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.1.md#问题与复测 · I4"
+    },
+    {
+      "id": "I5",
+      "title": "引星铃升重可能使雷修错过打断时机",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.1.md#问题与复测 · I5"
+    },
+    {
+      "id": "I6",
+      "title": "赤龙渊血条与熔岩同色",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v2.0.1.md#问题与复测 · I6"
+    },
+    {
+      "id": "I7",
+      "title": "小屏见闻卡首屏不全",
+      "priority": "P3",
+      "passed": true,
+      "retest": "../v2.0.1.md#问题与复测 · I7"
+    },
+    {
+      "id": "I8",
+      "title": "桌面跳转引导后顶栏滚出视口",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I9",
+      "title": "已收获后炼丹引导仍建议收获",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I10",
+      "title": "雷鹏部分翼缘和熔岩、光环重叠",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I11",
+      "title": "迷你模式山鼠贴近石路",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I12",
+      "title": "首茬收获后洞府不再显示林晚舟近况入口",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I13",
+      "title": "问雷关中期缺防具时可行配置偏少",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    }
+  ]
+}
