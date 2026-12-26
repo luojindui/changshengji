@@ -2,6 +2,7 @@ import {expect,it} from 'vitest'
 import {advance,applyKit,caps,fresh,ready,retreat,rise,spar,stats,step,type State,type Strike} from './engine'
 import {ascent,challenge} from './ascent'
 import {depart,claim} from './companions'
+import {mark,summarize} from './journey'
 import {refine} from './artifact'
 import {raid} from './sect'
 import {check} from './save'
@@ -144,13 +145,17 @@ it.each([0,1])('手动立愿 %i 仅结算一次，结婴后挂机和再战不改
  expect([s.rank,s.xp,s.hp]).toEqual([10,0,stats(s).max])
  expect(s.arts.grass-before.arts.grass).toBe(choice===0?12:0)
  expect(s.arts.ore-before.arts.ore).toBe(choice===1?8:0)
- const after=reload(s)
+ const after=reload(s),beforeTrip=mark(s)
  rise(s,1-choice)
  expect(s).toEqual(after)
  expect(s.ascent.ending).toMatchObject({choice,name:s.profile.name,at:s.t,trips:1,chapters:s.annals.done})
  s.plan='持续历练'
  wait(s,28800)
  expect(s.kills).toBeGreaterThan(after.kills)
+ expect(s.ascent.echoes).toBeGreaterThan(0)
+ expect(summarize(s,beforeTrip,28800).echoes).toBe(s.ascent.echoes)
+ if(choice===0)expect(s.arts.grass-after.arts.grass).toBe(s.ascent.echoes*2)
+ else expect(s.arts.ore-after.arts.ore).toBe(s.sand-after.sand+s.ascent.echoes)
  complete(s,1,-1)
  const copy=reload(s)
  expect(copy.ascent.first).toEqual(first)
@@ -167,4 +172,22 @@ it('拒绝伪造首胜、错序、非法助阵与缺失的结婴记录',()=>{
  const {ascent:_,...legacy}=s
  expect(()=>check({...legacy,rank:9})).toThrow()
  expect(()=>check({...legacy,foe:6})).toThrow()
+})
+
+it('默认计划在筑基满修为后外出，未满时回府',()=>{
+ const s=fresh(1)
+ s.rank=6;s.hp=stats(s).max
+ step(s)
+ expect(s.action).toBe('打坐')
+ s.xp=caps[6]
+ step(s)
+ expect(s.dest).toBe('青云山')
+})
+
+it('问雷关的流光剑直接起手可对准第三回合落雷，护体起手会错拍',()=>{
+ const s=fresh(1)
+ const fight=(guard:boolean)=>spar([3,-1,-1],guard,7,8,30,s.arts,s.profile,[0,0,0],1,0,2,-1)
+ expect(fight(false)).toMatchObject({won:true,firstBurst:3})
+ expect(fight(false).moves[2].effect).toContain('眩晕')
+ expect(fight(true)).toMatchObject({won:false,firstBurst:4})
 })

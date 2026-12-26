@@ -58,7 +58,11 @@ function rand(s:State){
  s.seed=(Math.imul(1664525,s.seed)+1013904223)>>>0
  return s.seed/4294967296
 }
-function prepare(s:State){s.stage=2;s.due=s.t+5400}
+const herbCycle=1800,brewTime=5400
+function prepare(s:State){s.stage=2;s.due=s.t+brewTime}
+export function linHarvested(s:State){
+ return s.regen>0&&!s.gift&&s.stage===2&&s.due-brewTime===s.regen-herbCycle
+}
 export function gift(s:State){
  if(!s.herb||s.stage>=2)return
  s.herb--;s.gift=true;s.realm.people[0].favor=Math.min(100,s.realm.people[0].favor+15);prepare(s);note(s,'赠药林晚舟，交情 +15。她开始准备炼丹。',0,3,3)
@@ -71,7 +75,7 @@ function world(s:State){
  if(s.t!==s.due)return
  if(s.stage===0){
   if(s.regen){s.stage=1;note(s,'林晚舟到谷时灵芝已被采走，只得改期。',0,3)}
-  else {s.regen=s.t+1800;prepare(s);note(s,'林晚舟采得灵芝，回宗备丹。',0,3,1)}
+  else {s.regen=s.t+herbCycle;prepare(s);note(s,'林晚舟采得灵芝，回宗备丹。',0,3,1)}
  }else if(s.stage===2){
   s.stage=3;s.due+=5400;note(s,'林晚舟炼成结金丹，开始闭关。',0,0,1)
  }else if(s.stage===3){
@@ -286,7 +290,7 @@ export function step(s:State,emit?:(event:Strike)=>void){
   else if(s.action==='疗伤')s.hp=stats(s).max
   else if(s.action==='采药'){
    s.pick=false
-   if(!s.regen){s.herb++;s.regen=s.t+1800;note(s,'你采得百年灵芝，可在世界页赠药。')}
+   if(!s.regen){s.herb++;s.regen=s.t+herbCycle;note(s,'你采得百年灵芝，可在世界页赠药。')}
    else note(s,'灵芝已被采走，本次空手而归。')
   }
  }

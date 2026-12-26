@@ -1,8 +1,12 @@
 """Three chapters via real touch input. Optional argument: prior build for a migration run."""
-import sys
+import argparse
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
+parser=argparse.ArgumentParser()
+parser.add_argument('prior',nargs='?')
+parser.add_argument('--road',action='store_true')
+args=parser.parse_args()
 target=Path('dist/play.html').resolve().as_uri()
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel='chrome',headless=True)
@@ -12,7 +16,7 @@ with sync_playwright() as pw:
     p.on('dialog',lambda d:d.accept())
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
-    p.goto(Path(sys.argv[1]).resolve().as_uri() if len(sys.argv)>1 else target)
+    p.goto(Path(args.prior).resolve().as_uri() if args.prior else target)
     def tap(s):
         p.get_by_text(s,exact=True).first.tap()
     def button(s):
@@ -36,6 +40,13 @@ with sync_playwright() as pw:
     tap('收起')
     skip(1800)
     tap('消耗 3 灵砂 · 筑基')
+    if not args.prior:
+        expect(p.locator('main')).to_contain_text('修为已满，或接到巡山')
+        tab(3)
+        tap('查看百草谷')
+        expect(p.locator('.place-detail')).to_contain_text('林晚舟已先一步')
+        tap('追看林晚舟的行迹 →')
+        expect(p.locator('.bio')).to_contain_text('林晚舟')
     tab(4)
     tap('拜入外门 · 领 20 灵石')
     for _ in range(2):
@@ -52,7 +63,7 @@ with sync_playwright() as pw:
     skip(6000)
     tap('服用结金丹 · 突破')
     expect(p.locator('.caption')).to_contain_text('金丹初期')
-    if len(sys.argv)>1:
+    if args.prior:
         expect(p.locator('footer')).to_contain_text('已存档')
         p.goto(target)
         expect(p.locator('.caption')).to_contain_text('金丹初期')
@@ -79,24 +90,28 @@ with sync_playwright() as pw:
             skip(5)
         expect(p.locator('.caption')).to_contain_text(name)
         p.wait_for_timeout(180)
+        expect(p.locator('.ascend')).to_have_count(0)
         shot('battle-'+str(i))
         reload()
         skip(180)
         expect(ch.locator('.memory')).to_have_count(i+1)
     expect(ch.locator('.vows')).to_be_visible()
     reload()
-    ch.locator('button').filter(has_text='立愿守渡').tap()
+    choice='开道' if args.road else '守渡'
+    ch.locator('button').filter(has_text='立愿'+choice).tap()
     expect(p.locator('.caption')).to_contain_text('元婴初期')
     ch.evaluate("e=>e.scrollIntoView({block:'start'})")
-    expect(ch.locator('.seal')).to_contain_text('元婴初成 · 守渡')
+    expect(ch.locator('.seal')).to_contain_text('元婴初成 · '+choice)
     shot('ascent-390')
     saved=ch.locator('.memory').all_inner_texts()
     reload()
     skip(28800)
     reload()
-    expect(ch).to_contain_text('守渡')
+    expect(ch).to_contain_text(choice)
+    expect(ch).to_contain_text('已收到')
+    assert '已收到 0 次' not in ch.inner_text()
     assert ch.locator('.memory').all_inner_texts()==saved
     expect(ch.locator('.vows')).to_have_count(0)
     assert not errors,errors
-    print('PASS:', 'migration' if len(sys.argv)>1 else 'new', 'three chapters, trials/reload, vow, another 8h, preserved ending')
+    print('PASS:', 'migration' if args.prior else 'new', choice, 'three chapters, trials/reload, vow, another 8h, preserved ending')
     browser.close()

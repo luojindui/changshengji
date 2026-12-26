@@ -108,7 +108,8 @@ const ascent=ref('')
 let fade=0
 watch(()=>[game.value.rank,revision.value,game.value.t] as const,([rank,id,t],[prev,lastId,lastTime])=>{
  if(id!==lastId){ascent.value='';return}
- if(rank<=prev||t-lastTime>2)return
+ if(t-lastTime>2){ascent.value='';return}
+ if(rank<=prev)return
  ascent.value=ranks[rank]
  clearTimeout(fade)
  fade=window.setTimeout(()=>ascent.value='',3200)
@@ -161,7 +162,7 @@ const objective=computed(()=>{
 <header><strong :data-chapter="game.rank>=7?'结婴':game.rank>=4?'仙途':'初章'">长生纪</strong><span>{{date(game.t)}} · {{light}}<b v-if="!mini&&tab!=='历练'"> · {{game.foe>=0?'迎战'+enemies[game.foe]:game.action}}</b></span><button v-if="!mini" @click="panel='存档'">存档</button><button v-if="!mini" @click="panel='设置'">设置</button><button @click="mini=!mini">{{mini?'展开':'迷你'}}</button></header>
 <div class="land" :data-light="light" :class="{calm:!config.motion}" v-if="mini||tab==='历练'">
  <Landscape :key="[revision,config.motion,config.fps].join()" :motion="config.motion" :fps="config.fps" :state="game" :strike="strike" :remote="zones.includes(game.loc)"/>
- <div v-if="ascent" class="ascend" role="status" :key="ascent">破境 · {{ascent}}</div>
+ <div v-if="ascent&&game.foe<0" class="ascend" role="status" :key="ascent">破境 · {{ascent}}</div>
  <div class="caption"><i class="portrait"/><b>{{game.profile.name}} · {{ranks[game.rank]}}</b>
  <span>{{game.action==='赶路'?'前往'+game.dest:game.loc}} · {{game.action}} {{game.left?game.left+'s':''}}</span>
  <span v-if="game.foe>=0">{{enemies[game.foe]}}　气血 {{game.life+(flying&&strike?.foe===game.foe?strike.hit:0)}} · 蓄势 {{game.swords}}/6</span></div>
@@ -187,7 +188,8 @@ const objective=computed(()=>{
 <section v-if="tab==='历练'"><article><h2>修行计划</h2>
 <button v-for="p in ['准备筑基','潜心修炼','持续历练']" :class="{on:game.plan===p}" @click="edit(s=>s.plan=p)">{{planLabel(game,p)}}</button>
 <small v-if="game.rank<4" style="display:block">准备筑基会自动修炼、收砂和挑战赤焰狼。潜心修炼只打坐，持续历练专注打怪寻宝。</small>
-<small v-if="game.rank>=4&&game.rank<7&&game.plan==='准备筑基'" style="display:block">默认回府修炼，接到巡山或锻台悬赏时外出历练。</small>
+<small v-if="game.rank>=4&&game.rank<7&&game.plan==='准备筑基'" style="display:block">默认回府打坐。修为已满，或接到巡山、锻台悬赏时，会外出历练。</small>
+<small v-if="game.rank>=7&&game.rank<10&&game.plan==='准备筑基'" style="display:block">默认打坐，接巡山或锻台悬赏时外出。满修为后会外出历练，集齐信物后回府等待立愿。</small>
 <ol v-if="game.rank>0&&game.rank<7" class="pathway" :aria-label="game.rank<4?'筑基条件':'结丹条件'">
  <li v-for="[label,done] in milestones" :class="{met:done}"><i>{{done?'✓':'◇'}}</i>{{label}}</li>
 </ol>
@@ -262,12 +264,14 @@ const objective=computed(()=>{
  <template v-if="panel==='归来'&&summary">
  <h2>{{game.profile.name}} · 离开 {{duration(summary.seconds)}}</h2>
  <p>{{ranks[summary.from]}} → {{ranks[summary.to]}}　归来时修为 {{summary.experience}}</p>
+ <p class="return-gains">本次 {{summary.victories}} 胜 · 灵石 +{{summary.income}} · 新装备 {{summary.acquired}} 件</p>
  <div v-if="ready(game)" class="invitation">
   <b>{{game.rank===9?'信物俱全 · 可立愿结婴':game.rank===3?'已可筑基 · 需 3 灵砂':'已可结丹 · 需结金丹'}}</b>
   <button class="on" :disabled="busy" @click="game.rank===9?showChapter():locateRise()">前往确认突破</button>
  </div>
  <p v-else>当前目标 · {{objective}}</p>
  <div v-if="game.rank>=7">
+  <p v-if="summary.echoes&&game.ascent.ending">立愿回响 · {{game.ascent.ending.choice===0?'渡口送来灵草 ×'+summary.echoes*2:'行商捎来玄铁 ×'+summary.echoes}}</p>
   <p v-if="summary.battle">{{battleLine(summary.battle)}}</p>
   <button @click="showChapter">第三章 · {{game.rank===10?'回看此生行卷':'查看天关'}} →</button>
  </div>

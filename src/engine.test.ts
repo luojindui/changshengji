@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest'
-import {fresh,step,advance,ready,rise,gift,encounter} from './engine'
+import {fresh,step,advance,ready,rise,gift,encounter,linHarvested} from './engine'
 it('结算首胜仅发送一次实伤和战利品，补算不重播',()=>{
  const s=fresh(0)
  s.rank=3;s.hp=220;s.loc='青云山'
@@ -38,4 +38,17 @@ it('8 小时恢复与逐秒一致',()=>{
  advance(b,28800000)
  for(let i=1;i<=8;i++){advance(c,i*3600000);c=JSON.parse(JSON.stringify(c))}
  expect(advance(c,28800000)).toBe(0);expect(a).toEqual(b);expect(b).toEqual(c)
+})
+
+it('地图只在林晚舟本轮抢先采走时提示她，成熟后清除',()=>{
+ const s=fresh(1)
+ advance(s,100001)
+ expect(linHarvested(s)).toBe(true)
+ advance(s,1900001)
+ expect(linHarvested(s)).toBe(false)
+ const early=fresh(1)
+ early.pick=true
+ advance(early,100001)
+ expect(early.herb).toBe(1)
+ expect(linHarvested(early)).toBe(false)
 })

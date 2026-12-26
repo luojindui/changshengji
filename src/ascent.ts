@@ -16,7 +16,7 @@ export const wards=['丹心 · 每四回合回复 54 气血','破军 · 每击�
 export type Battle={index:number,ally:number,level:number,form:number,at:number,rounds:number,hp:number,won:boolean}
 export type Memory={at:number,name:string,form:number,level:number,trips:number,chapters:number,gift:boolean,choice:number}
 export function ascent(){
- return {queued:-1,ally:-1,wins:[0,0],first:[] as Battle[],last:null as Battle|null,ending:null as Memory|null}
+ return {echoes:0,queued:-1,ally:-1,wins:[0,0],first:[] as Battle[],last:null as Battle|null,ending:null as Memory|null}
 }
 export function canInvite(s:State,id:number){
  return Number.isInteger(id)&&(id===-1||id>=0&&id<names.length&&s.realm.people[id].favor>=16)
@@ -54,6 +54,18 @@ export const vows=[
  ['守渡','你留下一缕元神为渡船掌灯。从此大雾之夜，迟归的人也找得到岸。','济世 · 灵草 +12'],
  ['开道','你把雷羽炼成一枚路引。往来药商沿着新开的山路，将谷中药材送到更远的地方。','兴业 · 玄铁 +8']
 ]
+export const legacies=['此后《夜渡灯火》每次收尾，渡口药童送来灵草 ×2。','此后《赤渊炉火》每次收尾，行商捎来玄铁 ×1。']
+export function echo(s:State){
+ const a=s.ascent,m=a.ending
+ if(!m||s.annals.story!==(m.choice===0?0:3))return ''
+ a.echoes++
+ if(m.choice===0){
+  s.arts.grass+=2
+  return ' · 渡灯犹明，药童平安归来，送来灵草 ×2'
+ }
+ s.arts.ore++
+ return ' · 雷羽引路，行商经新路捎来玄铁 ×1'
+}
 export function conclude(s:State,choice:number){
  if(!prepared(s)||choice!==0&&choice!==1||s.ascent.ending)return
  const ending={choice,at:s.t,name:s.profile.name,form:s.artifact.form,level:s.artifact.level,trips:s.companions.done,chapters:s.annals.done,gift:s.gift}
@@ -65,7 +77,7 @@ export function conclude(s:State,choice:number){
 export function validAscent(s:State){
  const a=s.ascent
  const int=(n:number,lo:number,hi=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi
- if(!a||!int(a.queued,-1,1)||!int(a.ally,-1,3)||!Array.isArray(a.wins)||a.wins.length!==2||
+ if(!a||!int(a.echoes,0)||!int(a.queued,-1,1)||!int(a.ally,-1,3)||!Array.isArray(a.wins)||a.wins.length!==2||
   !a.wins.every(n=>int(n,0,s.t))||!Array.isArray(a.first)||a.first.length!==a.wins.filter(Boolean).length)return false
  const validBattle=(b:Battle)=>b&&int(b.index,0,1)&&int(b.ally,-1,3)&&int(b.form,0,2)&&int(b.level,2,s.artifact.level)&&
   int(b.at,0,s.t)&&int(b.rounds,0)&&int(b.hp,0)&&typeof b.won==='boolean'&&(!b.won||b.rounds>0&&a.wins[b.index]>0)
@@ -77,8 +89,8 @@ export function validAscent(s:State){
  if(underway?(!canInvite(s,a.ally)||s.sect.expedition>=0||a.queued>=0&&s.foe>=4):a.ally!==-1)return false
  if(s.foe>=6&&(s.action!=='交战'||s.artifact.power<2||!s.left||!s.life))return false
  const m=a.ending
- if(s.rank!==10)return m===null
+ if(s.rank!==10)return m===null&&!a.echoes
  return !!m&&a.first.length===2&&int(m.choice,0,1)&&int(m.at,a.first[1].at,s.t)&&
   m.name===s.profile.name&&int(m.level,2,s.artifact.level)&&int(m.form,0,2)&&int(m.trips,1,s.companions.done)&&
-  int(m.chapters,0,s.annals.done)&&typeof m.gift==='boolean'
+  int(m.chapters,0,s.annals.done)&&a.echoes<=Math.ceil((s.annals.done-m.chapters)/6)&&typeof m.gift==='boolean'
 }

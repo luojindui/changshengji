@@ -1,3 +1,4 @@
+import {echo} from './ascent'
 import {benefits,legacies,stages,progress} from './legacy'
 import type {State} from './engine'
 import {names,record} from './world'
@@ -53,6 +54,7 @@ export function annalTick(s:State){
   line='【'+policies[a.path+1]+'】'+story[3+a.path]+' 乡望 +'+points
   const stage=stages.indexOf(progress(a.ends,a.story))
   if(stage>=0)line+=' · 后记：'+legacies[a.story][stage]
+  line+=echo(s)
   a.last=names[a.actor]+' · '+story[0]+' · '+line
  }
  record(s,'「'+story[0]+'」'+names[a.actor]+' · '+line,a.actor,sites[a.story],6)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {legacies as vows} from './ascent'
 import {missions} from './companions'
 import Companion from './Companion.vue'
 import {benefits,legacies,stages,progress,discovered} from './legacy'
@@ -6,7 +7,7 @@ import {stories,policies} from './annals'
 import {pairs,feuding} from './karma'
 import {purpose as errand} from './encounters'
 import {computed,ref,onUnmounted,nextTick} from 'vue'
-import {date,npc,type State} from './engine'
+import {linHarvested,date,npc,type State} from './engine'
 import {names,places,traits,roots,kinds,jobs,goals,realms,threshold,needed,location,type RecordEntry} from './world'
 const props=defineProps<{s:State,start:number}>()
 const emit=defineEmits<{depart:[ally:number],claim:[serial:number],policy:[i:number],reward:[herbs:boolean],peace:[index:number,deadline:number],help:[serial:number],give:[id:number],pick:[],plan:[goal:string]}>()
@@ -93,6 +94,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
    <button @click="locate(3)">查看百草谷</button>
    <div class="annals">
     <h2>山河纪事 · {{s.annals.done}} 篇</h2>
+    <p v-if="s.ascent.ending" class="hint">结婴余韵 · {{vows[s.ascent.ending.choice]}}已收到 {{s.ascent.echoes}} 次。</p>
     <template v-if="s.annals.phase">
      <b>{{stories[s.annals.story][0]}} · {{names[s.annals.actor]}}</b>
      <p>{{stories[s.annals.story][s.annals.phase]}}</p>
@@ -161,6 +163,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
    <p>{{['青云宗弟子在此闭关，静候破境。','石傀携有灵砂，山巅常有赤焰狼出没。','竹林深处，静修时每秒积累两点修为。','赤芝与月露草各有生长周期。'][place]}}</p>
    <template v-if="place===3">
     <p>月露草由山中修士自行采借。你采的是百年灵芝，可赠给缺药的修士。</p>
+    <div class="hint" v-if="linHarvested(s)">林晚舟已先一步采走灵芝，回宗备丹。<br><button @click="show(0)">追看林晚舟的行迹 →</button></div>
     <p v-if="s.stage<2">林晚舟正等灵芝。若你先采走，她可能扑空改期。</p>
     <button v-if="s.herb&&s.stage<2" @click="show(0)">查看林晚舟 · 可赠灵芝 →</button>
     <p>灵芝 · {{s.regen?remaining(s.regen)+' 后成熟':'可采'}}　持有 {{s.herb}} 株<br>月露草 · {{s.realm.harvest?remaining(s.realm.harvest)+' 后成熟':'可采'}}（修士共用）</p>

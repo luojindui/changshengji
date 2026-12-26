@@ -100,6 +100,8 @@ with sync_playwright() as pw:
     click('追溯')
     p.locator('.history').get_by_text('赠药林晚舟',exact=False).wait_for()
     tab(0)
+    # 金丹默认继续打坐，显式切换到战斗计划后才有可撤退的对手。
+    click('持续历练')
     click('迷你')
     for _ in range(40):
         if p.locator('.direction button').filter(has_text='撤退回府').count():
