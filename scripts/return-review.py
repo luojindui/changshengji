@@ -43,6 +43,13 @@ with sync_playwright() as pw:
     resume(3600)
     assert '已可筑基' in page.locator('.invitation').inner_text()
     page.screenshot(path='dist/return-390.png')
+    friend=page.locator('.friend-update')
+    assert friend.is_visible() and '林晚舟采得灵芝' in friend.inner_text()
+    friend.tap()
+    page.locator('.bio').wait_for()
+    assert '林晚舟' in page.locator('.bio').inner_text()
+    ui.utility('设置')
+    tap('回看归来结算')
     ui.section('战利品','.homecoming')
     assert 0 < page.locator('.drop-choice').count() <= 3
     page.locator('.drop-choice').first.tap()

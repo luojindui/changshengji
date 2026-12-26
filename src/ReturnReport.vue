@@ -14,6 +14,7 @@ const props=defineProps<{s:State,summary:ReturnType<typeof summarize>,busy:boole
 const emit=defineEmits<{open:[name:string],visit:[id:number],locate:[],tryDrop:[id:number,code:number],close:[]}>()
 const disputes=computed(()=>pairs.flatMap(([a,b],i)=>props.s.karma.ties[i].until?[names[a]+'与'+names[b]]:[]))
 const tab=ref(0)
+const update=computed(()=>props.summary.friendUpdate)
 const ledger=computed(()=>{
  const changes=props.summary.changes
  return Array.from({length:Math.ceil(changes.length/2)},(_,i)=>changes.slice(i*2,i*2+2))
@@ -41,6 +42,10 @@ const ledger=computed(()=>{
     <button class="on" :disabled="busy" @click="emit('locate')">前往确认突破</button>
    </div>
    <div v-else class="note">当前目标 · {{objective}}</div>
+   <button v-if="update" class="friend-update" :disabled="busy" @click="emit('visit',update.person)">
+    <i aria-hidden="true" :style="{backgroundPosition:(update.person%2)*100+'% '+Math.floor(update.person/2)*100+'%'}"/>
+    <span><small>故人近况</small>{{update.msg}}</span><b>人物志 ›</b>
+   </button>
    <button v-if="summary.trip" @click="emit('open','同行')">故人同行 · {{s.companions.done>=summary.trip.serial?'查看手记':'前往领取'}} →</button>
    <button v-if="summary.spring" @click="emit('open','断泉')">{{s.spring.stage===1?'答复沈青禾':'查看断泉后续'}} →</button>
    <div v-if="disputes.length" class="disputes">

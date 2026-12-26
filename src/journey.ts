@@ -42,6 +42,10 @@ export function summarize(s:State,b:ReturnType<typeof mark>,seconds:number){
  const events=s.realm.history.filter(e=>e.id>b.serial)
  const items=s.bag.map((n,i)=>n-b.gear[i])
  const top=events.filter(e=>e.kind===2||e.kind===3)
+ // Prefer the latest chapter of Lin's story, then a fellow cultivator's breakthrough.
+ // Both must come from this absence, even if the report is opened again later.
+ const friendUpdate=events.filter(e=>e.person===0&&e.kind<=2).at(-1)
+  ??top.filter(e=>e.person>0&&e.kind===2).at(-1)
  const karma=[s.karma.conflicts-b.karma.conflicts,s.karma.settled-b.karma.settled,s.karma.loans-b.karma.loans,s.karma.repaid-b.karma.repaid]
  const trip=s.companions.active
  return {victories:s.kills-b.kills,income:s.gold-b.gold,acquired:items.reduce((n,item)=>n+item,0),echoes:s.ascent.echoes-b.echoes,battle:s.ascent.last&&s.ascent.last.at>b.at?s.ascent.last:null,trip:trip&&trip.end<=s.t?trip:null,warmth:Math.max(0,s.artifact.seconds-b.warmth),legacy:discovered(s.annals.ends)-b.legacy,chapters:s.annals.done-b.chapters,points:s.annals.points-b.points,ending:s.annals.last,karma,consequence:s.karma.last,counts:s.encounters.totals.map((n,i)=>n-b.counts[i]),meetings:s.encounters.done-b.done,latest:s.encounters.last,who:s.encounters.lastActor,spring:s.spring.stage!==b.spring?s.spring.stage:0,seconds,from:b.rank,to:s.rank,experience:s.xp,changes:[
@@ -49,7 +53,7 @@ export function summarize(s:State,b:ReturnType<typeof mark>,seconds:number){
   ['玄铁',s.arts.ore-b.ore],['百年灵芝',s.herb-b.herbs],['收获茬数',s.arts.crops-b.crops],
   ['开炉完成',s.arts.cycles-b.cycles],['新增见闻',s.realm.serial-b.serial]
  ] as [string,number][],items,loot:reviewLoot(s,items,b.gear,b.relics),
- news:(top.length?top:events).slice(-3).reverse()}
+ friendUpdate,news:(top.length?top:events).slice(-3).reverse()}
 }
 export function duration(n:number){
  return [Math.floor(n/3600)+' 时',Math.floor(n%3600/60)+' 分',n%60+' 秒'].filter(x=>!x.startsWith('0 ')).join(' ')

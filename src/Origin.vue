@@ -67,7 +67,7 @@ function create(){
   <span>气血 <b>{{preview.max}}</b></span>
   <span>攻击 <b>{{preview.atk}}</b></span>
   <span>防御 <b>{{preview.def}}</b></span>
-  <small v-if="root===2||talent===2">打坐每 5 秒修为 +{{Number(root===2)+(talent===2?2:0)}}</small>
+  <small v-if="root===2||talent===2">打坐每 5 秒额外 +{{Number(root===2)+(talent===2?2:0)}} 修为</small>
  </div>
  <div class="line-buttons">
  <button type="button" class="previous" @click="choosing=false">上一步</button>

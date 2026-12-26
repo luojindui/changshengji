@@ -46,6 +46,7 @@ with sync_playwright() as pw:
     assert ('护住了苗根' if donate else '寻找泉眼') in story.inner_text()
     tap('查看沈青禾行迹 →')
     task=page.locator('.spring-task')
+    assert '断泉委托' in task.inner_text()
     assert ('护苗' if donate else '寻水') in task.inner_text()
     assert ('3 分' if donate else '5 分') in task.inner_text()
     if not donate:

@@ -212,7 +212,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
   <PanelPages :key="person" class="person">
    <div class="bio"><i :style="portrait(person)"/><div><h2>{{names[person]}}</h2>{{stage(person)}} · {{person?roots[selected.root]:'水木'}}灵根<br>{{person?traits[selected.trait]:'谨慎重情'}} · 交情 {{selected.favor}}</div></div>
    <div v-if="springTask" class="note action-line spring-task">
-    <div><b>断泉 · {{springTask}}</b><div v-if="s.spring.due">回信还需 {{remaining(s.spring.due)}}</div></div>
+    <div><b>断泉委托 · {{springTask}}</b><div v-if="s.spring.due">回信还需 {{remaining(s.spring.due)}}</div></div>
     <button @click="emit('spring')">查看信件</button>
    </div>
    <p class="hint" v-if="s.companions.active?.ally===person">同行分工 · {{missions[s.companions.active.mission].title}} · {{s.t>=s.companions.active.end?'已归来，报酬待领':'分头行事，还需 '+remaining(s.companions.active.end)}}<br><button @click="switchView(4)">回到故人同行 →</button></p>
@@ -289,7 +289,10 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 .map svg,.network svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .map button,.network button,.self{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;margin:0}
 .map button{background:#163e3af5;color:#fff8df;border:1px solid #edca8e;box-shadow:0 3px 10px #142c3960;display:flex;align-items:center;gap:8px;border-radius:24px;padding:5px 9px 5px 15px;font:600 16px var(--serif)}
-.map button[aria-pressed=true],.map button:enabled:hover{background:#fff4d5;color:var(--ink);border-color:#9c652f}
+@media(hover:hover){
+ .map button[aria-pressed=false]:hover{background:#185450;border-color:#ffebbc;box-shadow:inset 0 0 0 1px #ffebbc,0 3px 10px #142c3960}
+}
+.map button[aria-pressed=true]{background:#fff4d5;color:var(--ink);border-color:#9c652f}
 .map b{color:#133934;background:#ffe5b3;border-radius:50%;min-width:1.6em;font:600 13px/1.6 system-ui,sans-serif}
 .map small{position:absolute;bottom:0;right:0;background:#fffcf0de;padding:2px 8px;border-radius:7px 0 12px 0}
 i{display:block;flex-shrink:0;border:1px solid #d6ac69;background-color:#fcf3da;border-radius:50%;width:38px;aspect-ratio:1}

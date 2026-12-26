@@ -173,7 +173,10 @@ function buy(i:number){
 .court-title strong{font:700 27px var(--brush);letter-spacing:.12em}
 .court-title span{border-left:1px solid #eac995;padding-left:14px}
 .panorama button{width:82%;max-width:140px;margin:0;padding:4px 0;background:#123a3aed;color:#fff6d8;border:1px solid #e8c781;font:700 18px/1.4 var(--serif);box-shadow:0 4px 16px #0d211c77}
-.panorama button.on,.panorama button:enabled:hover{background:linear-gradient(135deg,#fff8dd,#ecd09c);color:#243f3a;box-shadow:0 3px 14px #10282466,inset 0 0 0 3px #f6e3ba,inset 0 0 0 4px #b39159}
+@media(hover:hover){
+ .panorama button:not(.on):hover{background:#185450;border-color:#ffebbc;box-shadow:inset 0 0 0 1px #ffebbc,0 4px 16px #0d211c77}
+}
+.panorama button.on{background:linear-gradient(135deg,#fff8dd,#ecd09c);color:#243f3a;box-shadow:0 3px 14px #10282466,inset 0 0 0 3px #f6e3ba,inset 0 0 0 4px #b39159}
 .panorama small{display:block;color:inherit;font:500 13px/1.4 system-ui,sans-serif}
 /* 按下期间也以全景为定位容器，避免按钮滤镜把建筑热区缩进文字标签。 */
 .panorama button:enabled:active{filter:none}

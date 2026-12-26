@@ -83,6 +83,13 @@ with sync_playwright() as pw:
             (landmark if landmark.is_visible() else button).tap()
             expect(button).to_have_attribute('aria-pressed','true')
             check('court-'+str(i))
+        facilities=p.locator('.panorama button')
+        facilities.nth(1).tap()
+        facilities.nth(2).hover()
+        assert facilities.evaluate_all("""buttons=>{
+          const [selected,hovered]=[buttons[1],buttons[2]].map(b=>getComputedStyle(b).backgroundImage)
+          return selected!=='none' && hovered!==selected && buttons[1].getAttribute('aria-pressed')==='true'
+        }""")
         ui.tab(2)
         ui.section('行囊')
         check('bag')

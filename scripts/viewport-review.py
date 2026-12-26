@@ -50,6 +50,7 @@ def sweep(browser, w, h, safe=None):
         p.locator('.advance').tap()
         check('天赋')
     p.locator('.talent').last.tap()
+    assert '额外' in p.locator('.innate').inner_text()
     check('道体')
     p.locator('.finish .embark').tap()
     ui.ready()

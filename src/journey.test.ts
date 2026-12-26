@@ -1,6 +1,7 @@
 import {test,expect} from 'vitest'
 import {fresh,stats,advance,spar} from './engine'
 import {check} from './save'
+import {record} from './world'
 import {guide,mark,summarize,legacyProfile} from './journey'
 
 const profile={name:'云川',root:1,talent:0,guide:true}
@@ -50,4 +51,28 @@ test('归来只统计离开后的装备和资源变化',()=>{
  expect(report.items[0]).toBe(1)
  expect(report.changes).toContainEqual(['灵石',-5])
  expect(report.news).toEqual([])
+ expect(report.friendUpdate).toBeUndefined()
+})
+
+test('归山显示离开期间的故人进展，拜帖与普通切磋不挤走林晚舟的故事',()=>{
+ const s=fresh(1,profile)
+ const start=mark(s)
+ advance(s,5600_001)
+ const away=summarize(s,start,5600)
+ expect(away.friendUpdate).toMatchObject({person:0,msg:'林晚舟炼成结金丹，开始闭关。'})
+ const next=mark(s)
+ advance(s,28800_001)
+ expect(summarize(s,next,23200).friendUpdate).toMatchObject({person:0,msg:'林晚舟突破金丹！'})
+ expect(away.friendUpdate?.msg).toContain('开始闭关')
+ expect(summarize(s,mark(s),30).friendUpdate).toBeUndefined()
+})
+
+test('没有林晚舟的进展时，归山选取最近一位突破的故人',()=>{
+ const s=fresh(1,profile)
+ const start=mark(s)
+ record(s,'赵无极突破。',1,0,2)
+ const recent=record(s,'沈青禾突破。',3,0,2)
+ record(s,'沈青禾与赵无极切磋。',3,0,3,1)
+ record(s,'筑基成功。',-1,0,2)
+ expect(summarize(s,start,60).friendUpdate).toEqual(recent)
 })
