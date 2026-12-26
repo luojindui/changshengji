@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {ref} from 'vue'
+import {ref,nextTick,useTemplateRef} from 'vue'
 import {aura} from './arts'
 import {gear,caps,stats,planLabel,type State} from './engine'
 import {books,pills,conditions,commands,buildings,chance,water,upgrade,toggleBook,allowed,execute,condition,forgeCost,total,type Rule} from './arts'
@@ -8,6 +8,12 @@ import {bonuses} from './journey'
 const props=defineProps<{s:State}>()
 const emit=defineEmits<{spring:[],friend:[],edit:[action:(s:State)=>void]}>()
 const page=ref(0)
+const controls=useTemplateRef<HTMLElement>('controls')
+async function openBuilding(i:number){
+ page.value=i
+ await nextTick()
+ controls.value?.scrollIntoView({block:'start'})
+}
 const next=ref(1)
 const notes=['收获量 +1','成丹率 +5%','开放更高强化','开放更高功法']
 const passives=['攻击 +2','防御 +1','打坐每秒修为 +1']
@@ -38,7 +44,7 @@ function buy(i:number){
 <div class="court">
  <div class="panorama">
   <div class="court-title">栖云居 · {{s.arts.crops}} 茬收成　{{s.arts.cycles}} 炉丹</div>
-  <button v-for="(b,i) in buildings" :class="{on:page===i}" @click="page=i" :aria-pressed="page===i">
+  <button v-for="(b,i) in buildings" :class="{on:page===i}" @click="openBuilding(i)" :aria-pressed="page===i">
    <span class="landmark" aria-hidden="true" :style="{left:i*25+'%'}"></span>{{b}}<small>{{i===0&&s.arts.field?(s.arts.field<=s.t?'可收获':(s.arts.field-s.t)+' 秒'):i===1&&s.arts.furnace?(s.arts.furnace-s.t)+' 秒':s.arts.buildings[i]+' 级'}}</small>
   </button>
  </div>
@@ -46,7 +52,7 @@ function buy(i:number){
   <b>栖云居</b><span>灵草 {{s.arts.grass}}</span><span>玄铁 {{s.arts.ore}}</span><span>灵气 {{100+aura(s.arts)}}%</span>
   <button :class="{on:page===4}" @click="page=4">自动生产 · {{s.arts.automatic?'已开启':'已关闭'}}</button>
  </div>
- <section v-if="page!==4">
+ <section ref="controls" v-if="page!==4">
  <article>
   <h2>{{buildings[page]}} · {{s.arts.buildings[page]}} 级</h2>
   <template v-if="page===0">

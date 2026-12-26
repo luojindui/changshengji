@@ -40,8 +40,9 @@ const party=[...names.map((name,id)=>({name,id})),{name:'独行',id:-1}]
    </div>
   </template>
   <div class="brief">
-   <b v-if="trip.ally>=0">{{names[trip.ally]}} · {{active?'启程时':''}}交情 {{trip.favor}} · {{skills[trip.ally]}}</b>
+   <b v-if="trip.ally>=0">{{names[trip.ally]}} · {{active?'启程时':''}}交情 {{trip.favor}}<br>{{skills[trip.ally]}}</b>
    <b v-else>独行 · 一人也能走完全程</b>
+   <small v-if="!active||trip.ally===mission.expert">{{trip.ally===mission.expert?'已计入专长加成':'邀请'+names[mission.expert]+'可额外获得'}} · {{mission.extra}}</small>
    <p v-if="!active">预计用时 {{duration(length)}}{{length<300?' · 交情省下 '+duration(300-length):''}}</p>
    <template v-else-if="remaining">
     <p>途中 · 还需 {{duration(remaining)}}</p>

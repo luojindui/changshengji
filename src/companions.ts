@@ -2,11 +2,11 @@ import type {State} from './engine'
 import {names,record} from './world'
 
 export const missions=[
- {title:'重系渡舟',intro:'山洪退去，渡口的最后一盏灯还在水面打旋。岸边缺一根系船的长缆。',place:2,story:0,
+ {title:'重系渡舟',intro:'山洪退去，渡口的最后一盏灯还在水面打旋。岸边缺一根系船的长缆。',place:2,story:0,expert:1,extra:'破礁 · 玄铁 +1',
   endings:['你打下木桩，渡船终于靠岸。','林晚舟以药藤编缆，舟上还多了只急救药箱。','赵无极一剑破开暗礁，大船也能夜航了。','苏长老刻下镇水符，渡口自此不惧涨潮。','沈青禾沿堤种柳，明春就能在树荫下候船。']},
- {title:'寒潭寻羽',intro:'最后一只雏鹤没有跟上鹤群。雪上散着几枚湿透的羽毛。',place:4,story:2,
+ {title:'寒潭寻羽',intro:'最后一只雏鹤没有跟上鹤群。雪上散着几枚湿透的羽毛。',place:4,story:2,expert:2,extra:'引鹤 · 器尘 +2',
   endings:['你循着爪印寻到幼鹤，送它越过雪线。','林晚舟为幼鹤接好断翅，鹤群在峰顶盘旋相候。','赵无极凿穿薄冰，潭底藏着一窝鹤卵。','苏长老以笛声为引，母鹤飞回寒潭接走幼鹤。','沈青禾铺开干草，温泉旁多了一处越冬的巢。']},
- {title:'药谷传方',intro:'一场春雨浸花了药方。药童还记得火候，唯独忘了最后一味。',place:3,story:4,
+ {title:'药谷传方',intro:'一场春雨浸花了药方。药童还记得火候，唯独忘了最后一味。',place:3,story:4,expert:3,extra:'识种 · 灵草 +1',
   endings:['你走遍三户人家，终于补齐药方。','林晚舟尝出一味陈皮，病家当天就喝上了药。','赵无极翻过断崖，带回老药师刻方的石板。','苏长老誊下三份新方，托驿使分送邻村。','沈青禾认出草籽，药圃又添一畦新苗。']}
 ]
 export const skills=['辨药 · 灵草 +2','开山 · 玄铁 +2','铭文 · 器尘 +5','育种 · 灵草 +1、玄铁 +1']
@@ -23,8 +23,8 @@ export function preview(s:State,ally:number):Trip{
   aid:s.annals.ends[key]>0,trade:s.annals.ends[key+1]>0}
 }
 export function goods(t:Trip){
- return {gold:(t.ally<0?35:20)+(t.trade?10:0),grass:[0,2,0,0,1][t.ally+1]+Number(t.aid),
-  ore:t.ally===1?2:t.ally===3?1:0,dust:t.ally===2?5:0}
+ return {gold:(t.ally<0?45:20)+(t.trade?10:0),grass:[0,2,0,0,1][t.ally+1]+Number(t.aid)+Number(t.mission===2&&t.ally===3),
+  ore:t.ally===1?(t.mission===0?3:2):t.ally===3?1:0,dust:t.ally===2?(t.mission===1?7:5):0}
 }
 export function reward(t:Trip){
  const {gold,grass,ore,dust}=goods(t)
@@ -64,7 +64,7 @@ export function validCompanions(s:State){
  const int=(n:number,max:number)=>Number.isSafeInteger(n)&&n>=0&&n<=max
  if(!c||!int(c.done,Math.floor(s.t/180))||!Array.isArray(c.history)||c.history.length!==Math.min(c.done,12))return false
  function valid(t:Trip,serial:number,latest:number,paid:boolean){
-  if(!t||t.serial!==serial||t.mission!==(serial-1)%missions.length||!int(t.ally+1,4)||
+  if(!t||t.serial!==serial||t.mission!==(serial-1)%missions.length||!Number.isInteger(t.ally)||!int(t.ally+1,4)||
    !int(t.favor,100)||(t.ally<0&&t.favor)||!int(t.start,s.t)||t.end!==t.start+seconds(t.favor))return false
   const key=missions[t.mission].story*2
   return typeof t.aid==='boolean'&&typeof t.trade==='boolean'&&(!t.aid||s.annals.ends[key]>0)&&(!t.trade||s.annals.ends[key+1]>0)&&

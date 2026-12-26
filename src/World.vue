@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {missions} from './companions'
 import Companion from './Companion.vue'
 import {benefits,legacies,stages,progress,discovered} from './legacy'
 import {stories,policies} from './annals'
@@ -180,6 +181,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
     <button v-for="(name,i) in names" :aria-pressed="person===i" @click="show(i)"><i :style="portrait(i)"/>{{name}}</button>
    </div>
    <div class="bio"><i :style="portrait(person)"/><div><h2>{{names[person]}}</h2>{{stage(person)}} · {{person?roots[selected.root]:'水木'}}灵根<br>{{person?traits[selected.trait]:'谨慎重情'}} · 交情 {{selected.favor}}</div></div>
+   <p class="hint" v-if="s.companions.active?.ally===person">同行分工 · {{missions[s.companions.active.mission].title}} · {{s.t>=s.companions.active.end?'已归来，报酬待领':'分头行事，还需 '+remaining(s.companions.active.end)}}<br><button @click="switchView(4)">回到故人同行 →</button></p>
    <p>志向　{{person?goals[selected.goal]:s.stage===4?'巩固金丹':'结丹问道'}}</p>
    <p>{{places[here(person)]}} · {{purpose(person)}}　{{until?remaining(until):''}}</p>
    <template v-if="person">

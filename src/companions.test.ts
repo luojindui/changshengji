@@ -59,7 +59,7 @@ it('未到、重领和上一轮过期指令无效，交情有上限',()=>{
 it('损坏的时限、人选、序号或虚构的纪事奖励不能导入',()=>{
  const s=fresh(1)
  depart(s,1)
- for(const patch of [{end:9},{ally:99},{serial:0},{aid:true},{favor:-1},{mission:2}]){
+ for(const patch of [{ally:null},{end:9},{ally:99},{serial:0},{aid:true},{favor:-1},{mission:2}]){
   const copy=structuredClone(s)
   Object.assign(copy.companions.active!,patch)
   expect(()=>check(copy)).toThrow()
@@ -76,4 +76,14 @@ it('完成多轮后保留近十二次，切换方针不抹掉两路回报',()=>{
  expect(s.companions.history.map(t=>t.serial)).toEqual(Array.from({length:12},(_,i)=>14-i))
  s.annals.ends[8]=s.annals.ends[9]=1
  expect(goods(preview(s,1))).toMatchObject({gold:30,grass:1,ore:2})
+})
+it('独行保留灵石专长，按任务选人另有回报',()=>{
+ const s=fresh(1)
+ s.annals.ends.fill(1)
+ expect(goods(preview(s,-1)).gold*12).toBeGreaterThan(goods(preview(s,0)).gold*20)
+ expect(goods(preview(s,1)).ore).toBe(3)
+ s.companions.done++
+ expect(goods(preview(s,2)).dust).toBe(7)
+ s.companions.done++
+ expect(goods(preview(s,3)).grass).toBe(3)
 })

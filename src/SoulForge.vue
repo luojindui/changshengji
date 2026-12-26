@@ -51,7 +51,7 @@ function upgrade(){
 .forms small{display:block;font-size:13px;color:inherit}
 .soul p{margin:6px 0}
 .soul .manual{font-size:16px;font-weight:bold;color:#81391e;background:#f6e5c5;border-left:3px solid #a84b29;padding:4px 7px}
+.soul button:disabled{color:#605746;background:#ece5d5;opacity:1;border-style:dashed}
 .soul progress{margin:10px 0 4px;width:100%}
 .soul small:not(.forms small){color:#6c4825;font-size:14px}
-.soul button:disabled{opacity:1;color:#6f604d;background:#ede7d7}
 </style>
