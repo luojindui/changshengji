@@ -83,5 +83,7 @@ export async function openSave(){
   if(s&&activate)store.put(key,'current')
   tx.oncomplete=()=>ok(s?undefined:req.result)
   tx.onabort=()=>no(tx.error)
+  // Start committing writes now, even when a navigation immediately follows the tap.
+  if(s)tx.commit?.()
  })
 }

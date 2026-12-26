@@ -8,6 +8,7 @@ import Relic from './Relic.vue'
 import type {Arts} from './arts'
 import type {Profile} from './journey'
 const props=defineProps<{
+ saveStatus:string
  relics:Relics,dropCode:number,drop:number,opponent:number,profile:Profile,gold:number,herb:number,equip:number[],wear:number[],bag:number[],guard:boolean,opening:boolean,
  risk:number,rank:number,sand:number,arts:Arts
 }>()
@@ -75,7 +76,7 @@ function reset(){school.value=props.relics.school;codes.value=[...props.relics.s
   <p>{{guard?'首回合增加 40 护盾，下一回合进攻。':'省去护体回合，尽早积攒飞剑。'}}</p>
   <button class="on" :disabled="!!missing.length||!changed" @click="emit('apply',draft,guard,codes,school)">应用到下场战斗</button>
   <button @click="reset">还原</button>
-  <p role="status">{{missing.length?'尚缺 '+missing.join('、')+'，可继续试剑':changed?'方案尚未应用':pending?'方案已保存，下次交战生效':'方案已生效'}}</p>
+  <p role="status">{{missing.length?'尚缺 '+missing.join('、')+'，可继续试剑':changed?'方案尚未应用':saveStatus!=='已存档'?saveStatus:pending?'方案已保存，下次交战生效':'方案已生效'}}</p>
   <small>当前穿戴　{{wear.map((i,k)=>i<0?'空':gear[i]+' '+describe(relics.active[k])).join(' / ')}}</small>
  </article>
  <article>

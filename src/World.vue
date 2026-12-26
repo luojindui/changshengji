@@ -95,7 +95,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
      <p>{{stories[s.annals.story][s.annals.phase]}}</p>
     </template>
     <p v-else>{{s.annals.last||'山路初开，第一封急报即将抵达。'}}</p>
-    <small>{{remaining(s.annals.next)}}后{{s.annals.phase===2?'迎来结局 · 已定'+policies[s.annals.path+1]:s.annals.phase?'决定路线':'开启新篇'}}</small>
+    <small class="timeline">{{remaining(s.annals.next)}}后{{s.annals.phase===2?'迎来结局 · 已定'+policies[s.annals.path+1]:s.annals.phase?'决定路线':'开启新篇'}}</small>
     <button v-for="(label,i) in policies" :key="label" :aria-pressed="s.annals.policy===i" :class="{on:s.annals.policy===i}" @click="emit('policy',i)">{{label}}</button>
     <small>济世救急，兴业修建设施，随缘由修士决定。转折时锁定，之后改选影响下一篇。每半小时一篇，离线照常推进。</small>
     <small>新结局得 3 乡望，重逢得 2。每篇济世满 8 次，兑换灵草多 1 株；兴业满 8 次，兑换灵石多 10。</small>
@@ -246,6 +246,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 <style scoped>
 .annals{margin-top:16px;background:#f3ebd8;border-left:4px solid #257869;padding:10px 14px}
 .annals small{display:block;font-size:14px;color:#54432e;line-height:1.7}
+.annals .timeline{font-weight:700;color:#17574b;margin:10px 0 4px}
 .annals summary{padding:12px 0;color:#195249;cursor:pointer}
 .annals button{margin:6px 4px 6px 0}
 .vendetta{background:#f0ead8;padding:10px 14px;border-left:3px solid #98543c}

@@ -19,15 +19,17 @@ export function useJourney(){
  },{deep:true})
  let io:Awaited<ReturnType<typeof openSave>>
  function describe(s:State){return {name:s.profile.name,rank:s.rank,anchor:s.anchor}}
+ let latestWrite=0
  async function save(){
   if(!owner.value||active.value<0)return false
-  const index=active.value,s=game.value
+  const index=active.value,s=game.value,write=++latestWrite
+  status.value='正在存档…'
   try{
    await io(keys[index],s)
    slots.value[index]=describe(s)
-   status.value='已存档'
+   if(write===latestWrite)status.value='已存档'
    return true
-  }catch{status.value='保存失败，请导出';return false}
+  }catch{if(write===latestWrite)status.value='保存失败，请导出';return false}
  }
  function edit(fn:(s:State)=>void){
   if(!owner.value||busy.value||active.value<0)return
