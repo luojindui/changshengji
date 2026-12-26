@@ -1,0 +1,105 @@
+{
+  "commit": "242cba821f11e9298cc07de9e3ee2319ccea1fd6",
+  "sha256": "73d6d26b45dcb18fd77d9f0038b1e63944fd244b20d33c31e49c06df58584e92",
+  "reviews": {
+    "novice": {
+      "evidence": "../v1.9.md#第2轮 · 新手",
+      "scores": {
+        "操作体验": 8
+      }
+    },
+    "casual": {
+      "evidence": "../v1.9.md#第2轮 · 休闲",
+      "scores": {
+        "挂机期待感": 13
+      }
+    },
+    "balance": {
+      "evidence": "../v1.9.md#第2轮 · 数值",
+      "scores": {
+        "策略深度": 13,
+        "数值平衡": 4
+      }
+    },
+    "design": {
+      "evidence": "../v1.9.md#第2轮 · 策划",
+      "scores": {
+        "趣味性": 17,
+        "世界沉浸感": 8
+      }
+    },
+    "art": {
+      "evidence": "../v1.9.md#第2轮 · 美术",
+      "scores": {
+        "美术表现": 12
+      }
+    },
+    "qa": {
+      "evidence": "../v1.9.md#第2轮 · QA",
+      "scores": {
+        "移动端体验": 4,
+        "稳定性": 5
+      }
+    }
+  },
+  "checks": {
+    "类型检查": true,
+    "自动化测试": true,
+    "构建": true,
+    "浏览器通关": true,
+    "存档恢复": true,
+    "触摸布局": true,
+    "独立复测": true
+  },
+  "issues": [
+    {
+      "id": "I1",
+      "title": "点击灵田后看不到操作区",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v1.9.md#问题与复测 · I1"
+    },
+    {
+      "id": "I2",
+      "title": "独行后期灵石收益落后",
+      "priority": "P2",
+      "passed": true,
+      "retest": "../v1.9.md#问题与复测 · I2"
+    },
+    {
+      "id": "I3",
+      "title": "人物志看不到分工",
+      "priority": "P3",
+      "passed": true,
+      "retest": "../v1.9.md#问题与复测 · I3"
+    },
+    {
+      "id": "I4",
+      "title": "战斗计数早于命中、飘字对比弱",
+      "priority": "P2",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I5",
+      "title": "首播近况挤动浇灌、旧记录待领易误读",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I6",
+      "title": "药谷沈青禾专长偏强、长挂待突破时惊喜减少",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    },
+    {
+      "id": "I7",
+      "title": "法宝页白字和属性较难扫读",
+      "priority": "P3",
+      "passed": false,
+      "retest": ""
+    }
+  ]
+}
