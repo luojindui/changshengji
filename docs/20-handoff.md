@@ -1,8 +1,48 @@
-# 《长生纪》开发交接 · V1.8
+# 《长生纪》开发交接 · V2.0
 
-本轮止于 V1.8。V1.9 和 V2.0 尚未启动。不要自动创建或恢复长期目标。[后续设计草案](19-road-to-2.md) 供下一次明确委托时参考。
+[交付目标](21-milestones.md) · [版本路线](19-road-to-2.md) · [V1.9 评测](reviews/v1.9.md) · [V2.0 评测](reviews/v2.0.md)
 
-## 先核对版本
+## 本地和线上
+
+- V1.9「故人同行」功能 `b76252e`、修订 `242cba8`、报告 `b632213`，两轮 82 → 84 分。V2.0「结婴篇」功能 `89bf21a`、修订 `9035335`，两轮 83 → 84 分。两版均保留独立评测和游戏构建指纹。
+- 本轮目标止于 V2.0。未推送、未部署。已核对的线上版仍为 V1.8，源码 `44a44e4`，Pages `401020c`。后续路线等单独讨论。
+- 本地直接打开 `dist/play.html`，根目录的 `index.html` 是概念图。重新构建会清空 dist，评测时另用副本。切换站点或本地文件前先导出存档，浏览器可能隔离存储。
+
+## 代码与玩法
+
+- `src/companions.ts` 记录出发时同伴、交情、山河结局和预计结束时间。到时记录结果，领取时按流水号校验并记入最近十二程。人物志、编年史与归来页可追溯。同伴关系沿用 world，不替换修士之间的 encounters 与 karma。
+- `src/ascent.ts` 负责两道天关、护法、首胜、立愿和后续纪事回报。`src/engine.ts` 的 rank 7 到 10 分别为金丹初期、中期、圆满和元婴初期。天关与试剑共用战斗回合，敌人 6、7 使用独立像素帧。第三章可独行，需先领过一次同行报酬并至少淬炼至二重。
+- `src/Ascent.vue`、`src/TrialCard.vue` 负责护法选择、试算、结婴和行卷。金丹圆满修满且集齐两件信物，交锋结束后由玩家选择一愿。首胜与行卷独立保存，普通见闻轮换不影响回看。结婴后继续游历，可重打天关。
+- `src/save.ts` 为前版补齐状态，不追发前版没有的奖励。`src/journey.ts` 计算离线增量。存档依旧为浏览器 IndexedDB 三槽，导入前由 check 校验。仅用合成档及匿名临时浏览器测试。
+
+## 验证与发布
+
+先读 [AI 评测团队手册](17-ai-review.md) 和 [发布流程](18-pages.md)。Node 22，按锁文件安装依赖，Python 3.12、Playwright 和 Chrome。以下命令在仓库根目录运行。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+pnpm build
+python scripts/playthrough.py
+for name in jade storage karma return spring encounters relic annals companions ascent; do
+  python "scripts/$name-review.py" || exit 1
+done
+python scripts/ascent-review.py --road
+node scripts/ascent-sample.mjs
+python scripts/review.py check docs/reviews/v2.0
+```
+
+`ascent-review.py` 可选传入前版 HTML 文件，用旧版正常玩到金丹后再打开当前构建。模拟时间不能代替真实休眠或留存。未覆盖真机锁屏、Safari 与生产环境。按当次授权安排远程操作，发布前后核对同一份构建，线上另跑 `python scripts/pages-check.py`。
+
+## 跟进项
+
+- 采芝时的排队时间、问雷眩晕统计、雷鹏血条位置和横屏迷你撤退入口见 V2.0 评测。未关闭项按优先级保留，不影响已测的完整通关。
+- V1.9 留下的命中时序、浇灌按钮位移和同行历史措辞已调整，战斗数值与实际表现以本轮评测范围为准。
+
+<details>
+<summary>V1.8 上线时的交接记录，以下命令适用于当时版本</summary>
+
+### 历史版本
 
 - [公开游戏](https://luojindui.github.io/changshengji/) · [源码](https://github.com/luojindui/changshengji) · [线上分支](https://github.com/luojindui/changshengji/commits/gh-pages/)
 - V1.7 已发布。游戏提交 `1a7ce2c`，报告提交 `28afddb`，Pages `f8e26ff`。[山河纪事评测](reviews/v1.7.md) 记录了三轮结果和刷新修复。
@@ -10,14 +50,14 @@
 - 双轮评测 82 → 84 分，121 项单测、9 个浏览器脚本通过。[评测记录](reviews/v1.8.md) 与 [最终评分及构建 SHA256](reviews/v1.8/decision.json) 一起保留。源码分支可能还有文档提交，用 `git log -5 --oneline` 查看。
 - 从仓库根目录运行 `git status -sb` 和 `git ls-remote origin refs/heads/main refs/heads/gh-pages` 核对远端。发布前后使用同一份 dist/play.html，运行 `python scripts/pages-check.py` 核验公开首页 SHA256 和匿名手机建角、播种、浇灌。
 
-## 玩法和代码入口
+### 玩法和代码入口
 
 - 当前主线到金丹初期。新档可在人物的试剑场预演三形。实际金丹角色可从历练或归来结算直达法宝。界面在 `src/App.vue`、`src/Forge.vue` 和 `src/SoulForge.vue`。
 - `src/artifact.ts` 管理三形、温养、费用和校验。升至二至四重分别需 600、3600、14400 秒，消耗 120/240/360 灵石与 4/8/12 玄铁。满后等待手动确认，超出的时间不结转。三形共享进度，重复操作检查原重数。
 - `src/engine.ts` 的 encounter 将选定的 form 和 level 快照为 active、power。当前战斗不随换形或升级改变。试剑与实战共用回合逻辑。`src/journey.ts` 计算归来增量，`src/save.ts` 为缺少 artifact 的旧档补一重照夜剑。读取旧档时勿给进行中的战斗追补效果。
 - 若以后接手故人同行，先读 `src/encounters.ts`、`src/karma.ts`、`src/annals.ts` 和 `src/world.ts`，避免重复实现已有的修士往来。建议先写同伴选择、分段离线、旧档、重复领取四类测试。后续内容尚未实现。
 
-## 已知问题
+### 当时的已知问题
 
 - 试剑表尚未并排比较两种方案的逐击伤害。手机上「满后手动淬炼」提示仍偏小。下一次调整界面时优先复核这两项。
 - 金丹对两个现有首领的 480 场样本全部获胜，只能说明回合数和剩余气血的差异。尚未验证高难敌人的平衡、真机锁屏或 Safari。详细证据见[评测交接事项](reviews/v1.8.md#交接事项)。
@@ -40,3 +80,5 @@ python scripts/review.py check docs/reviews/v1.8
 ```
 
 `src/artifact.test.ts` 对照三形四重的逐回合结果。`scripts/playthrough.py` 从新档走完两章并验证手机法宝操作。测试限临时档。不要提交 .reviews、dist、浏览器数据或凭据。各阶段单独提交，沿用仓库本地 Git 身份。新版本按手册独立评测、修复、换人复测，按用户当次授权发布。纯文档改动不重发游戏。
+
+</details>
