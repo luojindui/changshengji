@@ -4,7 +4,8 @@ import {schools,finishers,counters,enemyRoots,gear,effects,enemies,ranks,spar} f
 import {variants,describe,type Relics} from './relics'
 import type {State} from './engine'
 import SoulForge from './SoulForge.vue'
-import {refine,forms,type Artifact} from './artifact'
+import SparTable from './SparTable.vue'
+import {refine,type Artifact} from './artifact'
 import Tempering from './Tempering.vue'
 import Relic from './Relic.vue'
 import type {Arts} from './arts'
@@ -42,9 +43,6 @@ const pending=computed(()=>props.rank>=7&&(props.artifact.active!==props.artifac
 const trialRank=computed(()=>practice.value||props.rank)
 const trial=computed(()=>spar(draft.value,guard.value,target.value,trialRank.value,props.risk,props.arts,props.profile,codes.value,school.value,form.value,props.artifact.level))
 const base=computed(()=>spar(props.equip,props.guard,target.value,trialRank.value,props.risk,props.arts,props.profile,props.relics.saved,props.relics.school,props.artifact.form,props.artifact.level))
-function summary(r:ReturnType<typeof spar>){
- return [r.won?'胜':'撤退',r.moves.length+' 回合',r.firstBurst?'第 '+r.firstBurst+' 回合':'未施展',r.hp+' / '+r.stats.max]
-}
 function reset(){form.value=props.artifact.form;school.value=props.relics.school;codes.value=[...props.relics.saved];inspect.value=-1;draft.value=[...props.equip];guard.value=props.guard}
 </script>
 <template>
@@ -108,16 +106,9 @@ function reset(){form.value=props.artifact.form;school.value=props.relics.school
    <button v-if="draft[0]!==6" @click="inspectItem(6)">试配赤纹剑 · {{bag[6]?'已有':'仅试用'}}</button>
   </template>
   <p>双方满血，按 {{risk}}% 撤退线推演。试剑不耗时，也不发放奖励。</p>
-  <table><caption>{{practice?'假设境界':'当前境界'}} · {{ranks[trialRank]}} {{missing.length?' · 含未持有装备':''}}</caption><thead><tr><th>对阵{{enemies[target]}}</th><th>已保存</th><th>试配</th></tr></thead>
-   <tbody><tr v-if="trialRank>=7"><td>本命法宝</td><td>{{forms[artifact.form]}}</td><td>{{forms[form]}}</td></tr><tr v-for="(key,k) in ['结果','交战时长','首次绝技','剩余气血']">
-    <td>{{key}}</td><td>{{summary(base)[k]}}</td><td>{{summary(trial)[k]}}</td>
-   </tr></tbody>
-  </table>
-  <h2>出招推演</h2>
-  <small>攻击 {{trial.stats.atk}}　防御 {{trial.stats.def}}　·　{{schools[school]}} · {{finishers[school]}}</small>
-  <ol><li v-for="(m,i) in trial.moves" :key="i" :class="{burst:finishers.includes(m.move)}">
-   <span>{{m.move}}</span>　伤害 {{m.hit}}　承伤 {{m.hurt}}<small v-if="m.effect"> · {{m.effect}}</small>
-  </li></ol>
+  <p v-if="missing.length" class="hint">{{missing.join('、')}}尚未持有，仅供试剑。</p>
+  <SparTable :base="base" :trial="trial" :target="target" :rank="trialRank" :preview="!!practice"
+   :base-form="artifact.form" :trial-form="form" :base-school="relics.school" :trial-school="school"/>
  </article>
 </section>
 </template>
@@ -130,13 +121,7 @@ svg,.slots small{display:block;margin:auto;width:44px}
 .item:hover{color:#203d39!important;background:#e4e7cc!important}
 select{font:inherit;color:inherit;background:#faf4e5;border:1px solid #b99e69;border-radius:4px;min-height:44px;flex:1;min-width:0}
 select+select{flex:1.55}
-table{width:100%;border-collapse:collapse;text-align:center}
-td,th{border-bottom:1px solid #ccb994;padding:6px 0}
-th,td:last-child{color:#175749;background:#38776512}
-li{padding:4px 0;border-bottom:1px dashed #b8b59c}
-li span{display:inline-block;width:4em}
-.burst{color:#9f3a24;font-weight:bold}
-@media(max-width:420px){.item,table,li{font-size:14px}}
+@media(max-width:420px){.item{font-size:14px}}
 .likeness{aspect-ratio:2.5;background:linear-gradient(90deg,#142d2c88,transparent 43%),var(--jade) center 1%/100% auto;display:flex;flex-direction:column;justify-content:end;color:white;padding:12px;text-shadow:0 1px 4px #193333}
 .likeness b{font-size:22px}
 .pouch{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;margin-top:10px}
@@ -148,7 +133,6 @@ li span{display:inline-block;width:4em}
 .pouch .empty{opacity:.73;filter:grayscale(.42)}
 .pouch button:has(.empty):not([aria-pressed=true]):not(:hover){background:#ede6d3;color:#655b4a}
 .pouch button:has(.empty):not([aria-pressed=true]):not(:hover) small{color:#524028;font-size:14px}
-caption{background:#214b44;color:#fff1cc;padding:7px}
 .pouch button:has(.empty){background:#2d4844}
 .pouch button[aria-pressed=true]:has(.empty){background:#79462e}
 .quick,.back-kit{display:none}

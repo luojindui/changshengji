@@ -1,3 +1,4 @@
+import {companions,validCompanions} from './companions'
 import {artifact,validArtifact} from './artifact'
 import {annals,validAnnals} from './annals'
 import {karma,validKarma} from './karma'
@@ -26,6 +27,7 @@ export function check(raw:unknown):State{
  if(!validateArts(s.arts)||!validSpring(s))fail()
  if(!('sect' in source))s.sect=sectState()
  if(!validSect(s.sect))fail()
+ if(!('companions' in source))s.companions=companions()
  if(!('artifact' in source))s.artifact=artifact()
  if(!validArtifact(s))fail()
  if(!('annals' in source))s.annals=annals(s.t)
@@ -66,9 +68,9 @@ export function check(raw:unknown):State{
  !valid(p.xp,0,threshold(p))||!valid(p.favor,0,100)||!Array.isArray(p.bonds)||p.bonds.length!==4||
  p.bonds.some(n=>!valid(n,0,100)))||!Array.isArray(w.history)||!w.history.length||w.history.length>400||
  w.history.some((e,i)=>!e||!valid(e.id,i?w.history[i-1].id+1:1,w.serial)||!valid(e.t,0,s.t)||
- !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,6)||!valid(e.place,-1,5)||
+ !valid(e.person,-1,3)||!valid(e.other,-1,3)||!valid(e.kind,0,7)||!valid(e.place,-1,5)||
  !valid(e.from,0,e.id-1)||typeof e.msg!=='string'))fail()
- if(!validAnnals(s)||!validKarma(s))fail()
+ if(!validAnnals(s)||!validCompanions(s)||!validKarma(s))fail()
  if(s.gift&&w.people[0].favor===40)w.people[0].favor=55
  return s
 }

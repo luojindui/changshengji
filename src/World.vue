@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Companion from './Companion.vue'
 import {benefits,legacies,stages,progress,discovered} from './legacy'
 import {stories,policies} from './annals'
 import {pairs,feuding} from './karma'
@@ -7,8 +8,8 @@ import {computed,ref,onUnmounted,nextTick} from 'vue'
 import {date,npc,type State} from './engine'
 import {names,places,traits,roots,kinds,jobs,goals,realms,threshold,needed,location,type RecordEntry} from './world'
 const props=defineProps<{s:State,start:number}>()
-const emit=defineEmits<{policy:[i:number],reward:[herbs:boolean],peace:[index:number,deadline:number],help:[serial:number],give:[id:number],pick:[],plan:[goal:string]}>()
-const mode=ref(props.start===-2?2:props.start<0?0:1),person=ref(Math.max(0,props.start)),place=ref(3)
+const emit=defineEmits<{depart:[ally:number],claim:[serial:number],policy:[i:number],reward:[herbs:boolean],peace:[index:number,deadline:number],help:[serial:number],give:[id:number],pick:[],plan:[goal:string]}>()
+const mode=ref(props.start===-3?4:props.start===-2?2:props.start<0?0:1),person=ref(Math.max(0,props.start)),place=ref(3)
 const filter=ref(-2),type=ref(props.start===-2?5:-1),amount=ref(10),focus=ref(0)
 const ties=[[24,22],[76,22],[24,78],[76,78]]
 const positions=[[22,28],[78,26],[20,72],[74,74]]
@@ -73,9 +74,10 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 <template>
 <div class="world">
  <div class="top">
-  <button v-for="(m,i) in ['九州舆图','人物志','编年史','师友谱']" :class="{on:mode===i}" @click="switchView(i)">{{m}}</button>
+  <button v-for="(m,i) in ['九州舆图','人物志','编年史','师友谱','故人同行']" :class="{on:mode===i}" @click="switchView(i)">{{m}}</button>
  </div>
- <section v-if="mode===0" class="atlas">
+ <Companion v-if="mode===4" :s="s" @depart="emit('depart',$event)" @claim="emit('claim',$event)" @person="show" @log="log();type=7"/>
+ <section v-else-if="mode===0" class="atlas">
   <div class="map">
    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M22 28Q40 13 78 26L74 74Q50 87 20 72Z M20 72Q35 38 78 26" fill="none" stroke="#794b27" stroke-dasharray="1 1" stroke-width=".48"/></svg>
    <button v-for="(pos,i) in positions" :style="{left:pos[0]+'%',top:pos[1]+'%'}" :aria-pressed="expanded&&place===i" @click="locate(i)">
@@ -257,7 +259,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 .errand button{margin:6px 0}
 .top{text-align:center;padding:10px 0;border-bottom:1px solid #b69869}
 .top{display:flex;justify-content:center;gap:3px}
-.top button{width:22%;padding:4px 0;margin:0}
+.top button{flex:1;min-width:0;padding:4px 0;margin:0}
 .map svg,.network svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .faces{display:flex;position:absolute;bottom:92%;left:50%;transform:translateX(-50%)}
 .faces i{width:32px;margin:0 1px}
@@ -268,7 +270,7 @@ const portrait=(id:number)=>({backgroundPosition:(id%2)*100+'% '+Math.floor(id/2
 .network button{background-color:#fff6df;padding:5px 8px}
 .network i,.self .portrait{margin:0 auto 3px;width:clamp(38px,5vw,65px)}
 .self{left:50%;top:50%;padding:4px 10px;background:#163733;color:#fff0c9;border:1px solid #ba9b5b;border-radius:6px;max-width:45%;white-space:normal;overflow-wrap:anywhere}
-@media(max-width:520px){.network button{font-size:12px}.faces i{width:23px}.map .faces{bottom:89%}.network{aspect-ratio:1.24}.network+article{padding-block:4px}.network+article p{margin:4px 0}.top button{font-size:14px}.self{max-width:37%;font-size:12px}}
+@media(max-width:520px){.network button{font-size:12px}.faces i{width:23px}.map .faces{bottom:89%}.network{aspect-ratio:1.24}.network+article{padding-block:4px}.network+article p{margin:4px 0}.top button{font-size:clamp(12px,3.6vw,14px)}.self{max-width:37%;font-size:12px}}
 .atlas{grid-template-columns:1.65fr 1fr}
 .place-detail{scroll-margin-bottom:72px}
 .map{position:relative;background-size:100% 100%;aspect-ratio:1.5;align-self:start}
