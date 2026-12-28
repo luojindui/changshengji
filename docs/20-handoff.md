@@ -4,7 +4,9 @@
 
 ## V2.0.2 满屏历练
 
-- 本地候选 `088c601`，首轮修订 `d27d3fd`，补足横屏安全区 `25fac67`，调整悬停样式、增加归山近况 `ec7f101`，校准 WebKit 翻页、白狐步态与横屏快捷按钮后冻结 `d87f498`。[四轮评测](reviews/v2.0.2.md)（`32278ad`）依次为 84、84、83、86 分，[最终指纹](reviews/v2.0.2/decision.json) 对应单文件 `dist/play.html`。未推送、未部署，沿用 V2.0 引擎与存档。
+- **[V2.0.2 已上线](https://luojindui.github.io/changshengji/)**。发布时 `main` 为 [`9ca13ec`](https://github.com/luojindui/changshengji/commit/9ca13ec122a97b9935cd689581a0d96c08bc7ad1)，`gh-pages` 为 [`08ffb38`](https://github.com/luojindui/changshengji/commit/08ffb381ff25117cd6db25327164c96b162654dd)。[Pages 部署](https://github.com/luojindui/changshengji/actions/runs/52247095412) 于 2026-12-28 成功。公开首页返回 HTTP 200，标题含 V2.0.2，SHA256 与[最终指纹](reviews/v2.0.2/decision.json)一致。
+- 线上使用匿名 Chrome 模拟触控，在 390×844 建角、播种、浇灌，刷新后恢复存档。390×844、640×320、1200×940 三组窗口均能开关五个主面板，未见页面滚动或控件越界。
+- 首个候选 `088c601`，首轮修订 `d27d3fd`，补足横屏安全区 `25fac67`，调整悬停样式、增加归山近况 `ec7f101`，校准 WebKit 翻页、白狐步态与横屏快捷按钮后冻结 `d87f498`。[四轮评测](reviews/v2.0.2.md)（`32278ad`）依次为 84、84、83、86 分。线上使用评测通过的单文件 `dist/play.html`，沿用 V2.0 引擎与存档。
 - `src/App.vue` 管理面板切换、关闭、焦点恢复与浏览器全屏。`Expedition.vue` 组合历练场景、目标和快捷按钮，`JourneyDock.vue` 管理五个常驻入口。低矮横屏将导航移到右侧。切换和关闭面板时继续模拟。存档、设置和归来结算单独打开。
 - `PageTabs.vue` 切换同一面板的分区，`PanelPages.vue` 按可用高度给整行内容分页，隐藏页使用 `inert`。从四页起可选页。翻页位移按实际小数宽度计算，避免 WebKit 连续翻页后向左偏移。新增内容时把可独立换页的操作行分开放，避免整段表单高于短屏。固定页脚和安全区均要留出空间。
 - `scripts/game_ui.py` 通过真实按钮翻页，`scripts/viewport-review.py` 检查可见控件范围、中心命中、滚动及跨面板跳转。除了默认尺寸，可追加 `568x320 667x375 375x620 844x390 1024x600 1366x768`。单独运行 `--safe` 需 Chrome 支持 CDP 安全区模拟。`--webkit` 使用 Playwright 配套内核，不能同时启用 `--safe`。本次 macOS 14 的 WebKit 复测用单独的 Playwright 1.58.0 和 WebKit 26.0。
@@ -12,14 +14,14 @@
 
 ## V2.0.1 界面优化
 
-- 本地候选 `c12b0cc`，独立评测后修订 `57eeae1`。已完成[两轮评测](reviews/v2.0.1.md)，未推送、未部署。未改变 V2.0 引擎、平衡和存档格式。
+- 本地候选 `c12b0cc`，独立评测后修订 `57eeae1`。已完成[两轮评测](reviews/v2.0.1.md)，随 V2.0.2 一并推送。未改变 V2.0 引擎、平衡和存档格式。
 - 界面从 `src/App.vue` 进入。卷首与场景拆到 `JourneyHeader.vue`、`JourneyScene.vue`，共用图标在 `InkIcon.vue`，页内样式按共用控件、导航、历练和入世拆分。保留单文件构建与原有水墨、像素素材。
 - 关注短屏桌面跳转后的导航位置、收获后的指引和战斗轮廓。横屏迷你撤退、雷鹏血条、十字道号与弱动态缩放已在临时 Chrome 复核。
 
 ## 本地和线上
 
 - V1.9「故人同行」功能 `b76252e`、修订 `242cba8`、报告 `b632213`，两轮 82 → 84 分。V2.0「结婴篇」功能 `89bf21a`、修订 `9035335`，两轮 83 → 84 分。两版均保留独立评测和游戏构建指纹。
-- 原定三章目标已在 V2.0 完成。未推送、未部署。已核对的线上版仍为 V1.8，源码 `44a44e4`，Pages `401020c`。后续路线等单独讨论。
+- 原定三章目标已在 V2.0 完成。线上已从 V1.8 升至 V2.0.2，上一版源码 `44a44e4`，Pages `401020c`。后续路线等单独讨论。
 - 本地直接打开 `dist/play.html`，根目录的 `index.html` 是概念图。重新构建会清空 dist，评测时另用副本。切换站点或本地文件前先导出存档，浏览器可能隔离存储。
 
 ## 代码与玩法
@@ -52,7 +54,7 @@ python scripts/test_review.py
 python scripts/review.py check docs/reviews/v2.0.2
 ```
 
-`ascent-review.py` 可选传入前版 HTML 文件，用旧版正常玩到金丹后再打开当前构建。模拟时间不能代替真实休眠或留存。未覆盖真机锁屏、Safari 与生产环境。按当次授权安排远程操作，发布前后核对同一份构建，线上另跑 `python scripts/pages-check.py`。
+`ascent-review.py` 可选传入前版 HTML 文件，用旧版正常玩到金丹后再打开当前构建。模拟时间不能代替真实休眠或留存。未覆盖真机锁屏和 Safari。按当次授权安排远程操作，发布前后核对同一份构建，线上另跑 `python scripts/pages-check.py`。
 
 ## 跟进项
 
