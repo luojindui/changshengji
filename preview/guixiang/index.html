@@ -1,0 +1,2274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>长生纪 · 归乡</title>
+  <style>
+*{box-sizing:border-box}
+:root{
+  --ink:#101d2b;--night:#192d36;--edge:#ce9d58;--gold:#ffdc87;--mint:#a5e3bf;
+  --soft:#bfd2c7;--text:#fff3cb;--pad:20px;--unit:42px;--gap:10px;--sz:15px;
+  color-scheme:dark;
+  font:var(--sz)/1.6 "PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--text);background:var(--ink)
+}
+body,main{margin:0;position:fixed;inset:0;overflow:hidden;user-select:none}
+[hidden]{display:none!important}
+canvas{image-rendering:pixelated;pointer-events:none;display:block}
+button,input{font:inherit;color:inherit;margin:0;border:0;background:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;min-height:var(--unit);cursor:pointer;white-space:nowrap;font-weight:600;letter-spacing:.03em}
+button:disabled{opacity:.46;cursor:default}
+button:not(:disabled):hover{background-color:#39514d;color:white}
+button:not(:disabled):active{translate:0 2px}
+button:focus-visible,input:focus-visible{outline:3px solid #fff7b9;outline-offset:-2px;z-index:1}
+button img,button span{pointer-events:none}
+main{background:#162e39;touch-action:none;cursor:grab;overflow:clip}
+main.dragging,main.dragging *{cursor:grabbing}
+#plane,#land,#plane button{position:absolute}
+#land{width:100%;height:100%}
+#plane .person{width:var(--person);height:calc(var(--person)*1.18);padding:0;min-height:0;transform:translate(-50%,-100%);background:transparent}
+.person:hover:after,.person:focus-visible:after{content:"";position:absolute;inset:auto 10% -3px;height:3px;background:#ffe585;box-shadow:0 2px #4e2a26}
+#plane .site{
+  background:#172727ed;border:1px solid #e6c27b;box-shadow:0 0 0 2px #231e26,0 4px #16262987;
+  color:#fff3ca;min-height:28px;font-size:clamp(13px,1.1vw,18px);padding:2px 10px;transform:translate(-50%,0);letter-spacing:.13em
+}
+#plane .site:hover,#plane .site.selected{background:#ffe296;color:#182930;border-color:#fff6bf}
+.site em{color:var(--mint);font-style:normal;font-size:.88em;letter-spacing:0}
+.site em.warning{color:#ff9988}
+.site:is(:hover,.selected) em{color:#356849}
+.site:is(:hover,.selected) em.warning{color:#9a3229}
+.frame{
+  position:fixed;background:var(--night);border:2px solid var(--edge);
+  box-shadow:0 0 0 3px #19212a,0 5px 0 1px #16242ca6,inset 0 0 0 2px #493933,inset 0 0 0 3px #3e5651;
+  padding:5px
+}
+.ico{width:24px;height:24px;flex-shrink:0}
+.portrait{width:56px;height:56px;background:#426858;box-shadow:0 0 0 2px #17202d,inset 0 -5px #2a4640;flex-shrink:0}
+#nav,#stamp{position:fixed;top:var(--pad)}
+#nav,#time,#zoom{display:flex;align-items:center;gap:1px}
+#nav,#zoom{right:var(--pad)}
+#nav button+button,#time button+button,#zoom button+button{border-left:1px solid #435451}
+#stamp{left:var(--pad);display:flex;align-items:flex-start;flex-direction:column;gap:10px}
+#stamp .frame,#hero .frame{position:relative;display:flex;gap:12px;text-align:left;padding:8px 14px;line-height:1.4}
+#stamp .frame>.ico{width:38px;height:38px}
+#stamp .frame b,#hero b{display:block;font-size:1.14em;letter-spacing:.05em}
+small{display:block;font-size:.86em;font-weight:500;color:var(--soft);letter-spacing:.04em}
+#stamp .frame small{color:var(--gold);letter-spacing:.16em}
+#stamp .news{background:#11222ae8;color:#fff3cb;min-height:34px;padding:3px 10px;border-left:3px solid var(--gold);box-shadow:0 2px #0a16298c;font-size:.91em}
+#stamp .news:hover{background:#294246}
+#hero,#time,#zoom{position:fixed;bottom:var(--pad)}
+#hero{left:var(--pad)}
+#hero .frame{padding:7px 12px 7px 8px;gap:11px}
+#hero mark{margin-left:5px;font-size:.92em;background:none;color:var(--gold)}
+#time{left:50%;transform:translateX(-50%)}
+#time [data-do=play]{color:var(--gold)}
+#time [data-do=speed]{font-variant-numeric:tabular-nums;color:var(--mint)}
+#zoom button:not([data-do=fit]){font-size:1.4em;line-height:1}
+#notice{
+  position:fixed;bottom:calc(95px + var(--pad));left:var(--pad);max-width:calc(100% - 460px);
+  color:#fff1bf;background:#13232df2;border-left:4px solid var(--gold);padding:9px 14px;pointer-events:none;
+  line-height:1.6;box-shadow:0 3px #181f2b80
+}
+#panel{
+  top:calc(var(--pad) + var(--unit) + 27px);right:var(--pad);
+  width:368px;max-height:calc(100% - 2 * var(--pad) - var(--unit) - 27px);
+  padding:16px;background:#172b32;display:flex;flex-direction:column;gap:var(--gap);overflow:auto;
+  scrollbar-width:thin;overscroll-behavior:contain;scrollbar-color:#cbad6e var(--night);
+}
+body:has(#panel:not([hidden])) #zoom{display:none}
+#panel .heading{display:flex;align-items:center;gap:8px;padding-bottom:9px;border-bottom:2px solid #40544c}
+.heading button{background:#243d40;min-height:32px;width:34px;font-size:1.28em;padding:0}
+h2,h3,p{margin:0}
+h2{font-size:1.18em;letter-spacing:.09em;flex:1;color:var(--gold)}
+h3{font-size:1.08em;letter-spacing:.04em;color:#ffebbf}
+p{line-height:1.75;color:var(--soft);font-size:.95em}
+p b{color:var(--text)}
+.lead,.details{display:flex;align-items:center;gap:12px;padding:4px 2px}
+.lead .portrait{width:64px;height:64px}
+.lead b{font-size:1.12em}
+.lead div{line-height:1.6}
+.flair{color:var(--mint);font-weight:600}
+.note{padding:9px 11px;background:#0f2028;border-left:3px solid #78b89b;line-height:1.65}
+.grid{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stack{display:grid;gap:6px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid .wide{grid-column:1/-1}
+#panel button:not(.plain),dialog button{
+  min-width:0;background-color:#284248;box-shadow:inset 0 2px #48615a,inset 0 -2px #10202e;
+  padding:4px 8px;line-height:1.3
+}
+#panel button:not(.plain):not(:disabled):hover,dialog button:hover{background-color:#426055}
+#panel button.primary,dialog button.primary{background:#ffd681;color:#37272a;box-shadow:inset 0 2px #ffecae,inset 0 -3px #ae6437}
+#panel button.primary:not(:disabled):hover,dialog button.primary:hover{background-color:#ffebac}
+#panel button.danger{color:#ffb6a1}
+#panel button.row{justify-content:flex-start;gap:10px;text-align:left;padding:7px 12px;line-height:1.45}
+.row span{flex:1;min-width:0}
+.row small{font-size:.83em}
+.row .portrait{width:36px;height:36px}
+.row:after{content:"›";color:var(--gold);font-size:1.22em}
+.pages{display:flex;align-items:center;justify-content:space-between;color:var(--soft)}
+.pages button{min-height:34px;font-size:.92em}
+label{display:flex;gap:12px;align-items:center;white-space:nowrap}
+input[type=number]{width:100%;min-width:0;line-height:2.3;padding-left:10px;background:var(--ink);border:1px solid #425659}
+dialog{color:var(--text);width:340px}
+dialog.frame{padding:20px}
+dialog::backdrop{background:#0d162680}
+dialog p{margin:12px 0 20px}
+@media(max-height:680px),(max-width:1060px){
+  :root{--pad:12px;--unit:35px;--gap:7px;--sz:14px}
+  #nav button,#zoom button,#time button{padding:0 9px}
+  #hero .portrait,.lead .portrait{width:44px;height:44px}
+  #stamp .frame,#hero .frame{padding:6px 10px;gap:8px}
+  #stamp .frame>.ico{height:30px;width:30px}
+  #stamp .news{min-height:27px}
+  #panel{width:318px;padding:12px}
+  #panel .heading{padding-bottom:6px}
+  .grid,.stack{gap:5px}
+  .ico{width:20px;height:20px}
+  #panel button.row{padding:4px 10px}
+  .note{padding:6px 9px}
+  p{line-height:1.55}
+  #notice{bottom:86px;max-width:calc(100% - 360px)}
+}
+@media(max-width:940px){
+  #time{left:237px;transform:none}
+  #time button{padding:0 8px;letter-spacing:0}
+  #nav button{padding:0 8px}
+  #hero mark{margin-left:0}
+  #stamp .news{max-width:222px;white-space:normal;text-align:left}
+}
+@media(max-height:600px){
+  :root{--unit:32px;--gap:6px}
+  #panel{padding:10px}
+  .row .portrait{width:32px;height:32px}
+  #panel button.row{padding:4px 9px}
+  .lead{padding:2px}
+}
+@media(max-width:1120px){
+  body:has(#panel:not([hidden])) #time{left:calc((100% - 340px)/2);transform:translateX(-50%)}
+  body:has(#panel:not([hidden])) #hero{bottom:74px}
+  body:has(#panel:not([hidden])) #notice{bottom:151px}
+}
+</style>
+</head>
+<body>
+  <main id="map" aria-label="山河舆图，滚轮缩放，拖动查看各地">
+    <div id="plane">
+      <canvas id="land" width="640" height="360" aria-hidden="true"></canvas>
+      <div id="spots"></div><div id="walkers"></div>
+    </div>
+  </main>
+  <header id="stamp"></header>
+  <nav id="nav" class="frame" aria-label="观世"></nav>
+  <div id="notice" role="status" hidden></div>
+  <aside id="panel" class="frame" aria-label="详情" hidden></aside>
+  <div id="hero"></div>
+  <nav id="time" class="frame" aria-label="时间"></nav>
+  <nav id="zoom" class="frame" aria-label="视野">
+    <button data-do="minus" aria-label="缩小">−</button>
+    <button data-do="fit" title="回到全图 (C)">全图</button>
+    <button data-do="plus" aria-label="放大">+</button>
+  </nav>
+  <dialog id="confirm" class="frame" aria-labelledby="question"></dialog>
+  <input type="file" id="importFile" accept=".json" hidden>
+  <noscript>请在启用 JavaScript 的桌面浏览器中打开这份样卷。</noscript>
+  <script>
+// 供 PC 样卷的横向近景共用。每支笔独立取样，画面的细节变化不消耗样卷里的随机数。
+;(function(){
+  'use strict'
+  const round=Math.round
+  function pen(g,seed){
+    function random(n){
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0
+      return Math.floor(seed/4294967296*n)
+    }
+    const color=c=>{if(g.fillStyle!==c)g.fillStyle=c}
+    function box(x,y,w,h,c){
+      color(c)
+      g.fillRect(round(x),round(y),round(w),round(h))
+    }
+    const dot=(x,y,c)=>box(x,y,1,1,c)
+    function line(x,y,a,b,c,width=1){
+      const n=Math.ceil(Math.max(1,Math.abs(a-x),Math.abs(b-y)))
+      color(c)
+      for(let i=0;i<=n;i++)g.fillRect(round(x+(a-x)*i/n),round(y+(b-y)*i/n),width,width)
+    }
+    function path(c,...p){
+      for(let i=2;i<p.length;i+=2)line(p[i-2],p[i-1],p[i],p[i+1],c)
+    }
+    function oval(x,y,w,h,c){
+      color(c)
+      h=Math.max(1,round(h))
+      for(let i=-h;i<=h;i++){
+        const r=round(w*Math.sqrt(1-i*i/(h+.28)**2))
+        g.fillRect(round(x)-r,round(y)+i,2*r+1,1)
+      }
+    }
+    function poly(c,...xy){
+      let min=Infinity,max=-Infinity
+      for(let i=1;i<xy.length;i+=2){min=Math.min(min,xy[i]);max=Math.max(max,xy[i])}
+      color(c)
+      for(let y=Math.ceil(min);y<max;y++){
+        const edge=[]
+        for(let i=0;i<xy.length;i+=2){
+          const j=(i+2)%xy.length
+          if((xy[i+1]>y)===(xy[j+1]>y))continue
+          edge.push(xy[i]+(y-xy[i+1])*(xy[j]-xy[i])/(xy[j+1]-xy[i+1]))
+        }
+        edge.sort((a,b)=>a-b)
+        for(let i=0;i<edge.length;i+=2)g.fillRect(round(edge[i]),y,round(edge[i+1])-round(edge[i])+1,1)
+      }
+    }
+    return {box,line,oval,path,poly,dot,random}
+  }
+
+  globalThis.PCBrush=Object.freeze({pen})
+})()
+
+</script>
+  <script>
+// 归乡 · 五地六魂，只按季结算。看地图、翻史书和开关窗口都不进入这份记录。
+;(function(){
+  'use strict'
+  const locations=['烟溪村','百草谷','东渡桥','清河镇','青云宗']
+  const levels=['凡人','引气','炼气','筑基']
+  const cast=[
+    ['沈青禾','女','药农',18,0],['林晚舟','女','药师',24,1],['赵无极','男','石匠',31,2],
+    ['苏长老','男','丹师',63,4],['杜小满','女','学徒',12,0],['陆行简','男','商人',28,3]
+  ]
+  const jobs=['药农','药师','石匠','商人','丹师']
+  const maxTime=300*4, maxInputs=6000
+  function date(t){return '天元 '+(124+Math.floor(t/4))+' 年 · '+'春夏秋冬'[t%4]}
+  function random(w,kind,t,id,n){
+    let x=Math.imul(w.seed+167,374761393)^Math.imul(kind+73,668265263)^Math.imul(t+1,1274126177)^Math.imul(id+5,217645177)
+    x=Math.imul(x^(x>>>15),2246822519)
+    return ((x^(x>>>13))>>>0)%n
+  }
+  function event(w,title,body,site,people=[],cause=null,kind='book',source='世事'){
+    const id=w.events.length
+    w.events.push({id,t:w.t,title,body,site,people,cause,kind,source})
+    return id
+  }
+  function list(w){return w.people.filter(p=>p.death===null)}
+  function at(w,site){return list(w).filter(p=>p.site===site)}
+  function current(w){return w.actor===null?null:w.people[w.actor]}
+  function across(a,b){return (a>2)!==(b>2)}
+  function allowed(w,a,b){return w.damage===0||!across(a,b)}
+  function born(w,soul,site,prev=null){
+    const id=w.people.length
+    const first=prev===null
+    const pick=(stream,str)=>str[random(w,stream,w.t,id,str.length)]
+    const origin=first?cast[soul]:null
+    const name=first?origin[0]:pick(10,'许谢顾江秦白温裴宁宋')+pick(11,'清小明知景惜怀栖云以')+pick(12,'川舟远竹禾山棠秋雪初')
+    const p={id,soul,prev:prev?.id??null,life:first?1:prev.life+1,name,site,home:site,
+      sex:first?origin[1]:pick(13,'男女'),role:first?origin[2]:jobs[site],
+      age:first?origin[3]:0,span:68+random(w,14,w.t,id,12),level:0,qi:0,herb:first?1:0,
+      death:null,bornAt:null,echo:null,birth:first?-origin[3]*4:w.t}
+    w.people.push(p)
+    if(!first)p.bornAt=event(w,name+'降生',prev.name+'的神魂转生于'+locations[site]+'。新身从零开始，前世物品仍各归其主。',site,[id,prev.id],prev.death,'soul',w.waiting===prev.id?'入世':'世事')
+    return p
+  }
+  function create(seed=23){
+    if(!Number.isInteger(seed)||seed<1||seed>9999)throw Error('种子应在 1 至 9999 之间')
+    const w={seed,t:0,actor:null,waiting:null,damage:0,bridgeEvent:null,power:3,
+      people:[],queue:[],events:[],commands:[],tree:null,bag:{owner:0,site:null,last:null},
+      places:locations.map((name,i)=>({name,herb:[3,8,2,3,4][i],health:5,short:0,aid:null,last:null}))}
+    cast.forEach((c,i)=>born(w,i,c[4]))
+    w.bag.last=event(w,'竹篓传给了沈青禾','烟溪村只剩一颗灵桃核。沈青禾背上旧药篓，想在故乡栽一株桃树。',0,[0],null,'bag')
+    return w
+  }
+  function holder(w){return w.bag.owner===null?locations[w.bag.site]+'公仓':w.people[w.bag.owner].name}
+  function by(w,p){return p.id===w.actor?'入世':'自主'}
+  function transfer(w,p,to,death){
+    const b=w.bag
+    b.owner=to?.id??null
+    b.site=to?null:p.site
+    const next=to?'交给'+to.name:'存入'+locations[p.site]+'公仓'
+    const title=death?'遗物有了去处':'竹篓易主'
+    b.last=event(w,title,p.name+'的旧药篓'+next+'。持篓采药时一次最多可采两份。',p.site,to?[p.id,to.id]:[p.id],b.last,'bag',death?'世事':by(w,p))
+  }
+  function loss(w,p){
+    const place=w.places[p.site]
+    const items=p.herb
+    place.herb+=items
+    p.herb=0
+    p.death=event(w,p.name+'寿终','享年 '+p.age+' 岁，'+levels[p.level]+'。随身 '+items+' 份药入了'+place.name+'的公仓。'+(w.bag.owner===p.id?'药篓另有交接记录。':''),p.site,[p.id],p.bornAt,'soul')
+    if(w.bag.owner===p.id){
+      const heir=at(w,p.site).filter(q=>q.age>=16&&q.age<q.span).sort((a,b)=>a.age-b.age||a.id-b.id)[0]
+      transfer(w,p,heir,true)
+    }
+    if(p.id===w.actor){w.actor=null;w.waiting=p.id}
+    else w.queue.push({id:p.id,due:w.t+4})
+  }
+  function sow(w,p){
+    const planting=event(w,p.name+'种下灵桃','烟溪村最后一颗灵桃核入土。四年后成荫，往后每年春秋各多收两份药。',0,[p.id],null,'tree',by(w,p))
+    w.tree={who:p.id,start:w.t,planting,ripe:null,yield:0}
+  }
+  function grove(w){
+    if(!w.tree)return 0
+    return w.tree.ripe!==null?3:w.t-w.tree.start>=4?2:1
+  }
+  function cultivate(w,p){
+    p.herb--
+    p.qi++
+    if(p.qi===2){
+      p.qi=0
+      p.level++
+      p.span+=4
+      event(w,p.name+'踏入'+levels[p.level],'两次吐纳，各用一份药。破境延寿四年，寿限已至 '+p.span+' 岁。',p.site,[p.id],p.bornAt,'lotus',by(w,p))
+    }else event(w,p.name+'引药入息','服下一份药，向'+levels[p.level+1]+'迈进了一步。再修一季便能破境。',p.site,[p.id],p.bornAt,'lotus',by(w,p))
+  }
+  function repair(w,amount,who){
+    if(!w.damage)return
+    w.damage=Math.max(0,w.damage-amount)
+    if(!w.damage){
+      w.bridgeEvent=event(w,'东渡桥复通','石墩补齐，东西两岸恢复往来。',2,who?[who.id]:[],w.bridgeEvent,'bridge',who?by(w,who):'世事')
+    }
+  }
+  function flood(w,controlled){
+    w.damage=4
+    const a=w.places[2],lost=Math.min(3,a.herb)
+    a.herb-=lost
+    w.bridgeEvent=event(w,controlled?'天道引来山洪':'夏汛冲断东渡桥','渡口损失 '+lost+' 份药。东西两岸暂时断行，桥工还差四段。',2,[],null,'bridge',controlled?'天道':'世事')
+    a.aid=w.bridgeEvent
+  }
+  function move(w,p,site,reason,cause=null){
+    const old=p.site
+    p.site=site
+    return event(w,p.name+'来到'+locations[site],reason+' 从'+locations[old]+'来到'+locations[site]+'。',site,[p.id],cause,'boot',by(w,p))
+  }
+  function grow(w){
+    if(w.tree&&w.tree.ripe===null&&w.t-w.tree.start>=16){
+      w.tree.ripe=event(w,'烟溪灵桃成荫',w.people[w.tree.who].name+'种的桃树长成了。春秋收成的药材归全村。',0,[w.tree.who],w.tree.planting,'tree')
+    }
+    // 药田产出 → 商队送药 → 各地日用。账目保留本季明细，公仓与随身药分开。
+    const m=w.t%4
+    const rows=w.places.map((a,i)=>{
+      const harvest=[1,3,1,2,1][i]+(m===3?-1:random(w,1,w.t,i,3)===0?1:0)
+      const bonus=i===0&&grove(w)===3&&m%2===0?2:0
+      if(bonus)w.tree.yield+=bonus
+      const before=a.herb
+      a.herb+=harvest+bonus
+      return {before,harvest,bonus,trade:0}
+    })
+    // 有余药的百草谷先送最缺药的地方，过河前查桥。
+    const valley=w.places[1]
+    const needy=[0,2,3,4].filter(i=>w.places[i].herb<=2&&allowed(w,1,i)).sort((a,b)=>w.places[a].herb-w.places[b].herb)
+    if(needy.length&&valley.herb>=6){
+      const i=needy[0]
+      valley.herb-=2
+      w.places[i].herb+=2
+      rows[1].trade-=2;rows[i].trade+=2
+    }
+    w.places.forEach((a,i)=>{
+      const demand=1+(m===3||random(w,2,w.t,i,4)===0?1:0)
+      const used=Math.min(a.herb,demand)
+      a.herb-=used
+      const expired=Math.max(0,a.herb-14)
+      a.herb-=expired
+      a.last={...rows[i],used,demand,expired,end:a.herb}
+      const old=a.short
+      a.short=demand-used
+      a.health=Math.min(10,Math.max(0,a.health+(a.short?-3:a.herb>=4?1:0)))
+      if(!old&&a.short){
+        a.aid=event(w,a.name+'缺药','本季日用要 '+demand+' 份药，实用 '+used+' 份。'+(w.damage&&i>2?'桥断，百草谷的药送不过来。':''),i,at(w,i).map(p=>p.id),w.damage&&i>2?w.bridgeEvent:a.aid,'herb')
+      }else if(old&&!a.short){
+        a.aid=event(w,a.name+'药荒缓解','本季收支已能满足日用。',i,[],a.aid,'herb')
+      }
+    })
+  }
+  function autonomous(w,p){
+    if(p.age<16||p.id===w.actor)return
+    const place=w.places[p.site]
+    if(!w.tree&&p.site===0&&w.t>=2&&p.role==='药农'){sow(w,p);return}
+    if(p.role==='石匠'&&p.site===2&&w.damage){repair(w,1,p);return}
+    if(place.short&&p.herb){
+      give(w,p);return
+    }
+    if(p.role==='商人'&&w.t%4===1){
+      const target=p.site===3?1:3
+      if(allowed(w,p.site,target)){move(w,p,target,'循旧道行商。');return}
+      event(w,p.name+'行商受阻','东渡桥不通，没能前往'+locations[target]+'，留在'+place.name+'。',p.site,[p.id],w.bridgeEvent,'boot','自主')
+      return
+    }
+    if(place.short&&w.t%4===3&&random(w,3,w.t,p.id,2)===0){
+      const target=[0,1,2,3,4].filter(i=>allowed(w,p.site,i)&&w.places[i].herb>=4)
+        .sort((a,b)=>w.places[b].herb-w.places[a].herb)[0]
+      if(target!==undefined){move(w,p,target,'故地缺药，迁去药材充足处。',place.aid);return}
+    }
+    if(place.herb>6&&p.herb<2&&w.t%4===2)pick(w,p)
+    if(p.level<3&&p.herb&&w.t%4===0&&random(w,6,w.t,p.id,4)===0) cultivate(w,p)
+  }
+  function pick(w,p){
+    const a=w.places[p.site]
+    const n=Math.min(a.herb,8-p.herb,w.bag.owner===p.id?2:1)
+    a.herb-=n;p.herb+=n
+    event(w,p.name+'采药','从'+a.name+'的余药中取走 '+n+' 份，随身共 '+p.herb+' 份。',p.site,[p.id],a.aid,'herb',by(w,p))
+  }
+  function give(w,p){
+    const a=w.places[p.site]
+    p.herb--;a.herb++
+    a.aid=event(w,p.name+'捐药','把随身一份药放到'+a.name+'公仓，供下一季日用。',p.site,[p.id],a.aid,'herb',by(w,p))
+  }
+  function tick(w){
+    w.t++
+    if(w.t%4===0)w.power=Math.min(3,w.power+1)
+    if(w.damage)repair(w,1,null)
+    else if(w.t===1||w.t%4===1&&random(w,7,w.t,0,8)===0)flood(w,false)
+    for(const p of list(w)){
+      if((w.t-p.birth)%4===0)p.age++
+      if(p.age>=p.span)loss(w,p)
+    }
+    const ready=w.queue.filter(q=>q.due<=w.t)
+    w.queue=w.queue.filter(q=>q.due>w.t)
+    for(const q of ready){
+      const old=w.people[q.id]
+      born(w,old.soul,random(w,5,w.t,old.id,5),old)
+    }
+    grow(w)
+    for(const p of list(w))autonomous(w,p)
+  }
+  function homecoming(w,p){
+    const past=w.people[p.prev],site=past.home
+    const a=w.places[site],tree=site===0?w.tree:null
+    const story=tree?(w.people[tree.who].name+'种的桃树已过 '+Math.floor((w.t-tree.start)/4)+' 年，累计收药 '+tree.yield+' 份。'):'故乡公仓现有 '+a.herb+' 份药。'
+    const ago=Math.floor((w.t-w.events[past.death].t)/4)
+    p.site=site
+    p.echo=event(w,'旧梦归来 · '+p.name,'别后 '+ago+' 年，想起前世是'+past.name+'。'+story+'旧药篓如今由'+holder(w)+'照管。',site,[p.id,past.id],past.death,'soul','入世')
+  }
+  function reason(w,kind,id=null){
+    const p=current(w)
+    if(w.t>=maxTime||w.commands.length>=maxInputs)return '本卷已到尽头，请导出记录或另开一卷'
+    if(kind==='rebirth'||kind==='release'){
+      if(w.waiting===null)return '没有待渡的神魂'
+      return kind==='rebirth'&&!w.places[id]?'请选择来世出生地':''
+    }
+    if(w.waiting!==null)return '请先决定是否再入轮回'
+    if(kind==='enter'){
+      if(p)return '请先交还当前人物'
+      if(!w.people[id]||w.people[id].death!==null)return '只能接手在世的人'
+      return ''
+    }
+    if(kind==='next')return ''
+    if(kind==='rain'||kind==='flood'){
+      if(!w.power)return '天意已用尽，每年春天恢复一点'
+      if(kind==='flood')return w.damage?'东渡桥已断':''
+      return w.places[id]?'':'请选定降雨地点'
+    }
+    if(!p)return '先选一个人入世'
+    if(kind==='exit')return ''
+    if(p.age<16)return '年满十六岁才能独自行动'
+    const a=w.places[p.site]
+    if(kind==='sow')return w.tree?'全村唯一的桃核已经入土':p.site!==0?'桃核留在烟溪村':''
+    if(kind==='practice')return p.level>=3?'本卷修行止于筑基':!p.herb?'需一份随身药，先在有药的地方采药':''
+    if(kind==='pick')return !a.herb?'此处已无余药，请换个地方或降甘霖':p.herb>=8?'随身药已满':''
+    if(kind==='give')return p.herb?'':'身上没有药材'
+    if(kind==='return'){
+      if(p.prev===null||p.echo!==null)return '没有未了的前世记忆'
+      return allowed(w,p.site,w.people[p.prev].home)?'':'归途要过东渡桥，请先修桥或等桥通行'
+    }
+    if(kind==='walk')return !w.places[id]?'请选一处去向':id===p.site?'已在此地':!allowed(w,p.site,id)?'东渡桥断行，暂时无法过河':''
+    if(kind==='fix')return !w.damage?'桥已经通了':p.site!==2?'先到东渡桥':''
+    if(kind==='pass'){
+      if(w.bag.owner!==p.id)return '药篓不在你手中'
+      return at(w,p.site).some(q=>q.id===id&&q!==p)?'':'请选一位同在此地的人'
+    }
+    if(kind==='take')return w.bag.site===p.site?'':'此地没有寄存的药篓'
+    return '没有这种行动'
+  }
+  function act(w,kind,id=null){
+    if(id!==null&&(!Number.isInteger(id)||id<0))throw Error('无效的编号')
+    const needs=['enter','rain','walk','pass','rebirth'].includes(kind)
+    if(needs!==(id!==null))throw Error('行动参数不符')
+    const why=reason(w,kind,id)
+    if(why)throw Error(why)
+    const p=current(w)
+    w.commands.push([kind,id])
+    if(kind==='enter'){w.actor=id;return}
+    if(kind==='exit'){w.actor=null;return}
+    if(kind==='rebirth'||kind==='release'){
+      const q=w.people[w.waiting]
+      if(kind==='rebirth')w.actor=born(w,q.soul,id,q).id
+      else w.queue.push({id:q.id,due:w.t+4})
+      w.waiting=null
+      return
+    }
+    if(kind==='rain'||kind==='flood'){
+      w.power--
+      if(kind==='flood')flood(w,true)
+      else{
+        const a=w.places[id]
+        a.herb+=6
+        a.aid=event(w,'甘霖落在'+a.name,'天意减一，公仓添药六份。当前存药 '+a.herb+' 份。',id,[],a.aid,'rain','天道')
+      }
+      return
+    }
+    if(kind==='sow')sow(w,p)
+    if(kind==='walk')move(w,p,id,'动身远行。')
+    if(kind==='practice')cultivate(w,p)
+    if(kind==='pick')pick(w,p)
+    if(kind==='give')give(w,p)
+    if(kind==='fix'){
+      event(w,p.name+'补桥','修补了 '+Math.min(2,w.damage)+' 段桥身。',2,[p.id],w.bridgeEvent,'bridge','入世')
+      repair(w,2,p)
+    }
+    if(kind==='pass')transfer(w,p,w.people[id],false)
+    if(kind==='take'){
+      w.bag.owner=p.id;w.bag.site=null
+      w.bag.last=event(w,p.name+'取出旧药篓','这是'+locations[p.site]+'寄存的那一只。',p.site,[p.id],w.bag.last,'bag','入世')
+    }
+    if(kind==='return')homecoming(w,p)
+    tick(w)
+  }
+  function dump(w){return JSON.stringify({format:'gui-life-1',seed:w.seed,commands:w.commands})}
+  function restore(text){
+    if(typeof text!=='string'||text.length>180000)throw Error('样卷过大或内容异常')
+    const s=JSON.parse(text)
+    if(s?.format!=='gui-life-1'||!Number.isInteger(s.seed)||!Array.isArray(s.commands)||s.commands.length>maxInputs)throw Error('请选择归乡样卷')
+    const w=create(s.seed)
+    for(const cmd of s.commands){
+      if(!Array.isArray(cmd)||cmd.length!==2||typeof cmd[0]!=='string')throw Error('无法还原行动')
+      act(w,...cmd)
+    }
+    return w
+  }
+  globalThis.GuiWorld=Object.freeze({create,act,reason,dump,restore,grove,holder,locations,levels,date,list,at,current,maxTime,maxInputs})
+})()
+
+</script>
+  <script>
+// 归乡 · 五地像素舆图。各地的入口固定，画面的种子只决定岸线、草木与山石细节。
+;(function(){
+  'use strict'
+  const W=640,H=360
+  const {abs,round,sin,cos,floor,sqrt,min,max}=Math
+  const clamp=(v,a,b)=>max(a,min(v,b))
+  const sites=[{x:214,y:208},{x:135,y:115},{x:324,y:164},{x:429,y:240},{x:460,y:99}]
+  function road(from,to,...points){
+    const pt=i=>[sites[i].x,sites[i].y]
+    return {from,to,points:[pt(from),...points,pt(to)]}
+  }
+  const roads=[
+    road(0,1,[196,208],[177,201],[166,179],[165,157],[157,140],[135,126]),
+    road(0,2,[240,206],[258,196],[266,177],[284,164],[295,164]),
+    road(1,2,[157,116],[170,113],[201,112],[220,118],[236,134],[251,139],[266,154],[284,164],[295,164]),
+    road(2,3,[359,164],[373,175],[371,199],[378,219],[391,235],[410,240]),
+    road(2,4,[359,164],[378,159],[400,144],[427,138],[447,125],[460,109]),
+    road(3,4,[453,243],[465,239],[493,220],[504,201],[507,176],[495,152],[484,125],[460,114])
+  ]
+  const ramp=s=>s.split(' ').map(v=>'#'+v)
+  // 暖黄的田地与冷色山川。每一层同一索引在四季中的亮度接近。
+  const meadow=[
+    '326755 488754 679f52 86b253 a5c55b bbd26c d2db78 e0df8a',
+    '235952 327852 44914e 63a64b 85ba4b 9ac756 b7d45a d2d972',
+    '5a6844 788549 97964e b2aa4f c4b753 d6bd60 e5cb6c f3da85',
+    '4c756a 699286 91b49c adc5b2 c0d4c1 d1e3cd e8ecda f4f5e1'
+  ].map(ramp)
+  const sea=ramp('124b68 145f78 187887 1a8e95 24a7a3 3cbab1 6ad5be a0e4c6 f4f3c3')
+  const birch=[
+    '204e43 287252 54954a 79b33f b7cd4b d4e371',
+    '163d41 145d4b 297c45 479e3f 8fc644 bedf69',
+    '763d31 b6582b d67c23 ee9d31 f2c13c ffdf74',
+    '254e5a 407073 629a93 9abeb0 d2e0cc fcf6e0'
+  ].map(ramp)
+  const peach=[
+    '772f45 b24952 e46a69 f79683 ffb59d ffe7bf',
+    '2b5733 428043 70a433 95c03b c3d748 f0e067',
+    '653337 9d3f33 d94d28 eb702a ff9236 ffd455',
+    '51475c 726374 8799a0 b0c7c6 e3e8e7 fcf5e7'
+  ].map(ramp)
+  const fir=ramp('163b43 125548 20725a 48935b 76b658 a6c75f')
+  const snowFir=ramp('183b47 275869 337776 68a19a afd2c2 f5f7df')
+  const slate=ramp('1a3241 264354 355c61 467d75 72a491 bad0a2')
+  const brick=ramp('512732 833632 b94f2a d77634 f19e43 ffd979')
+  const straw=ramp('5c4535 8b5432 ab6c31 d99536 efb945 ffe18a')
+  const cliff=ramp('194459 265e63 36766a 55936f 8db57c bed577')
+  const gold='#ffcf56',cream='#ffe7a3',brown='#743e2a',ink='#1d353e'
+  function canvas(){
+    const c=document.createElement('canvas');c.width=W;c.height=H
+    return c
+  }
+  function pack(hex){
+    const c=parseInt(hex.slice(1),16)
+    return (255<<24)+((c&255)<<16)+(c&65280)+(c>>16)
+  }
+  function interpolate(knots,n){
+    let i=0
+    return Array.from({length:n},(_,x)=>{
+      while(i<knots.length-2&&knots[i+1][0]<x)i++
+      const a=knots[i],b=knots[i+1]
+      let t=clamp((x-a[0])/(b[0]-a[0]),0,1)
+      t=t*t*(3-2*t)
+      return a[1]+(b[1]-a[1])*t
+    })
+  }
+
+  function relief(seed){
+    const samples=new Float32Array(8192)
+    let rng=seed
+    for(let i=0;i<samples.length;i++){
+      rng=(Math.imul(rng,1664525)+1013904223)>>>0
+      samples[i]=rng/4294967296-.5
+    }
+    function noise(x,y,c=0){
+      let i=floor(x),j=floor(y),a=x-i,b=y-j
+      a=a*a*(3-2*a);b=b*b*(3-2*b)
+      const n=i+j*163+c*967
+      return (samples[n&8191]*(1-a)+samples[n+1&8191]*a)*(1-b)
+        +(samples[n+163&8191]*(1-a)+samples[n+164&8191]*a)*b
+    }
+    const spine=interpolate([[0,288],[47,315],[91,299],[146,324],[166,324],[219,301],[248,317],[286,282],[360,291]],H)
+    const breadth=interpolate([[0,6],[70,12],[93,17],[120,12],[164,18],[196,17],[230,25],[257,20],[336,52]],H)
+    const creek=interpolate([[0,132],[56,131],[106,144],[130,151],[166,151],[199,140],[220,148],[246,159],[272,213],[298,225],[640,225]],W)
+    const beach=interpolate([[0,247],[41,272],[67,309],[125,304],[206,366],[254,320],[289,270],[337,304],[365,311],[430,285],[475,290],[508,281],[546,247],[590,254],[609,202],[640,176]],W)
+    const island=(x,y,a,b,w,h)=>h*(1-sqrt(((x-a)/w)**2+((y-b)/h)**2))
+    const land=new Float32Array(W*H),shade=new Uint8Array(W*H),shines=[]
+    const footpath=new Uint8Array(W*H)
+    for(let y=0;y<H;y++){
+      for(let x=0;x<W;x++){
+        const n=x+y*W
+        const a=noise(x/56,y/36),b=noise(x/19,y/16,1),c=noise(x/6,y/5,2)
+        const river=abs(x-spine[y])-breadth[y]+(b*6+c*2)*clamp(abs(y-161)/27,0,1)
+        const brook=x<295?abs(y-creek[x])-3.8+b*3+c*2:200
+        const lake=island(x,y,64,133,36,18)
+        const d=min(river,brook,-lake+5*b,beach[x]-y+b*17+a*20+c*6)
+        const u=max(d,island(x,y,35,319,27,14)+b*9,island(x,y,585,305,49,24)+b*14+c*7,island(x,y,499,338,21,9)+b*5)
+        land[n]=u
+        if(u<0){
+          const k=noise(x/13,y/3,7)+.4*a
+          shade[n]=u>-1.3?8:u>-2.9?7:u>-4.6?6:clamp(floor(5.8+k*1.6+u*.11),0,5)
+          if(u<-4&&samples[(x*203+y*467)&8191]>.493)shines.push([x,y,(n*43)%31])
+        }else{
+          const level=noise(x/125,y/86,4)*3+a*3+b*1.9+c*.9
+          shade[n]=u<1.5?8:u<3.5?9:u<5?10:clamp(floor(4.1+level),0,7)
+        }
+      }
+    }
+    for(const {points} of roads)for(let i=1;i<points.length;i++){
+      const [x,y]=points[i-1],[a,b]=points[i],len=max(abs(a-x),abs(b-y))
+      for(let k=0;k<=len;k++){
+        const xx=round(x+k*(a-x)/len),yy=round(y+k*(b-y)/len)
+        for(let t=-4;t<=4;t++)footpath.fill(1,(yy+t)*W+xx-5,(yy+t)*W+xx+6)
+      }
+    }
+    return {land,shade,shines,spine,footpath,noise}
+  }
+
+  // 山林里有大量单像素笔触，在内存中铺好一季的底图再一次送往画布。
+  function raster(color){
+    const packed=new Map()
+    let style='',rgba=0,alpha=255
+    return {
+      get fillStyle(){return style},
+      set fillStyle(v){
+        style=v
+        alpha=v.length>7?parseInt(v.slice(7),16):255
+        if(!packed.has(v))packed.set(v,pack(v.slice(0,7)))
+        rgba=packed.get(v)
+      },
+      fillRect(x,y,w,h){
+        if(x>=W||y>=H||x+w<=0||y+h<=0)return
+        if(w===1&&h===1&&alpha===255){color[y*W+x]=rgba;return}
+        const left=max(0,x),right=min(W,x+w),bottom=min(H,y+h)
+        for(let b=max(0,y);b<bottom;b++){
+          const end=b*W+right
+          for(let i=b*W+left;i<end;i++){
+            if(alpha===255)color[i]=rgba
+            else{
+              const old=color[i],q=256-alpha
+              const rb=((old&0xff00ff)*q+(rgba&0xff00ff)*alpha)>>>8
+              const g=((old&0xff00)*q+(rgba&0xff00)*alpha)>>>8
+              color[i]=0xff000000|(rb&0xff00ff)|(g&0xff00)
+            }
+          }
+        }
+      }
+    }
+  }
+  function paintLand(seed,geography,season){
+    const canvasMap=canvas(),g=canvasMap.getContext('2d')
+    const pixels=g.createImageData(W,H),color=new Uint32Array(pixels.data.buffer)
+    const {box,line,dot,oval,path,poly,random:r}=PCBrush.pen(raster(color),seed+53)
+    const j=n=>r(2*n+1)-n
+    const {land,shade,footpath,noise}=geography
+    const grass=meadow[season],green=birch[season],pink=peach[season],pine=season===3?snowFir:fir
+    const palette=grass.concat(['#f4d891','#e2bf76','#92ab56']).map(pack)
+    const water=sea.map(pack),brownBank=pack('#967044'),darkBank=pack('#604b37')
+    for(let i=0;i<land.length;i++)
+      color[i]=land[i]>=0?palette[shade[i]]:land[i-W]>=0?brownBank:land[i-W*2]>=0?darkBank:water[shade[i]]
+    for(let n=0;n<7400;n++){
+      const x=r(W),y=r(H),v=land[y*W+x]
+      if(v>5){
+        const col=(n%2===0?'#ffffff49':'#39734040')
+        box(x,y,2+r(3),1,col)
+        if(r(3)===0){dot(x+1,y-1,col);box(x+4,y,1,1,col)}
+      }else if(v<-5){
+        box(x-2,y,3+r(5),1,r(4)?'#b8f4cb44':'#b3e8d17f')
+        if(r(5)===0)box(x-4,y+1,3,1,'#1b537553')
+      }
+    }
+    const dist=(x,y)=>land[round(y)*W+round(x)]||0
+    function firTree(x,y,h,colors=pine){
+      const w=h*.23
+      oval(x+1,y,w+1,1,'#133b417d')
+      box(x,y-h,1,h,brown)
+      for(let n=0;n<4;n++){
+        let a=y-h*(.95-.158*n),b=y-h*(.63-.168*n)
+        let s=round(w*(.57+n*.16))
+        poly(colors[0],x,a-1,x-s-1,b,x-1,b+1,x+s,b)
+        poly(colors[1],x,a,x-s,b,x+1,b,x+s-1,b-1)
+        poly(colors[2],x,a,x-s,b-1,x-1,b)
+        path(colors[3],x,a,x-s+1,b-2,x-2,b-1)
+        dot(x-s,b-1,colors[4])
+      }
+    }
+    function cluster(x,y,rad,colors){
+      oval(x,y,rad,rad-1,colors[0])
+      oval(x-.5,y-1,rad,rad-1,colors[1])
+      oval(x-1,y-2,rad-1,rad-2,colors[2])
+      oval(x-2,y-3,rad-2,rad-3,colors[3])
+      for(let i=0;i<rad+2;i++){
+        const t=r(rad*2-1)-rad,a=round((rad-1)*sqrt(max(0,1-(t/rad)**2)))
+        box(x+t,y-a+r(3)-1,1+r(3),1,t<0?colors[4]:colors[3])
+      }
+      dot(x-2,y-rad+1,colors[5])
+    }
+    function decid(x,y,h,colors){
+      const s=max(3,round(h*.26))
+      oval(x+1,y,1.5*s,2,'#18383f6b')
+      path('#44343a',x,y,x,y-h+4,x+3,y-h+2)
+      line(x-1,y-3,x-s,y-s-3,brown)
+      line(x,y-4,x+s,y-s-4,brown)
+      cluster(x+s*.9,y-h*.53,s,colors)
+      cluster(x-s*.85,y-h*.57,s,colors)
+      cluster(x,y-h*.72,s,colors)
+    }
+    function bamboo(x,y,n){
+      for(let k=0;k<n;k++){
+        const a=x+j(9),b=y+j(4),h=14+r(13),z=j(4)
+        oval(a+1,b,5,1,'#283d4260')
+        line(a+1,b,a+z+1,b-h,pine[0])
+        line(a,b,a+z,b-h,green[2])
+        for(let i=5;i<h;i+=3){
+          const xx=a+round(i*z/h),yy=b-i,s=r(2)?1:-1
+          dot(xx,yy,pine[0])
+          if(i<h*.36)continue
+          line(xx,yy,xx+4*s,yy-3,pine[1])
+          for(let t=0;t<6;t++){
+            const dx=xx+s*(2+r(4)),dy=yy-4+j(2)
+            line(dx,dy,dx+s*3,dy+j(2)+1,pine[1+r(3)])
+            dot(dx,dy-1,green[4])
+          }
+        }
+      }
+    }
+    // 山体分成岩脊、背光崖面和近处的松林。山脚叠一层残雾。
+    function peak(x,y,w,h,distant=false){
+      const cols=distant?ramp('3f7977 518d86 6ca39a 8ab79c a6cb9f d4e5b5'):cliff
+      const k=r(90),side=r(2)?1:-1,top=1+(k%8)*.19
+      oval(x+3,y-1,w+5,6,'#2b645755')
+      for(let a=-w;a<=w;a++){
+        const fold=abs(a)/(a<0?w:w*.95)
+        const t=clamp(.96-fold**top+.078*sin(a*.44+k)-.04*cos(a*.75)-.12*fold,0,1)
+        const height=round((.4*t+.6*t**.53)*h)+4
+        const base=y+round(6*sin(fold*3.5+k)+j(1)*.34)-2
+        const cleft=round((sin(a*.33+k)+cos(a*.74))*.55)
+        for(let b=0;b<=height;b++){
+          const wave=2*sin(b*.087+k)+side*b*.079+sin(b*.32+k)
+          const face=a+wave+sin((a+wave)*.39+k)*3
+          const split=sin(face*.47+k)+sin(face*.83)
+          const facet=noise((a+wave)/4,(b-height)*.096,k)
+          const shade=clamp(round((face>0?1.25:2.8)+split*.6+cleft*.31-.8*b/height+.48*t+facet*1.45),0,4)
+          let col=cols[shade]
+          if(b<2+abs(cleft)&&t>.18)col=(season===3?grass:cols)[a<0?5:3]
+          if(!distant&&b>7&&facet>.28&&shade>1)col=pine[clamp(shade+cleft,0,4)]
+          if(b<12&&t>.54&&season===3&&b<(1+sin(a*.52+k)+t)*3)col=grass[b<3?7:5]
+          dot(x+a,base-height+b,col)
+        }
+        if(t>.22&&r(6)===0)firTree(x+a,base-height+2,4+r(6),distant?cols:pine)
+      }
+      if(!distant)for(let i=0;i<2+k%3;i++){
+        const dx=round(w*.48*sin(11*i+k))
+        const dy=round(y-h*(.24+.1*i)+4*sin(i*3+k))
+        const edge=round(w*.2)
+        poly(cols[0],x+dx-edge,dy,x+dx+edge,dy-1,x+dx,dy+4)
+        line(x+dx-edge,dy-1,x+dx+edge,dy-2,cols[4])
+        firTree(x+dx,dy-2,8+i*2)
+        firTree(x+dx+4,dy-2,7+i)
+      }
+      for(let i=0;i<w/2;i++){
+        const xx=x+j(w),yy=y+j(6)
+        firTree(xx,yy,6+r(16),distant?cols:pine)
+      }
+    }
+    function fog(x,y,w){
+      for(let i=0;i<17;i++){
+        const t=j(w)
+        oval(x+t,y+j(4),r(20)+4,1+r(2),'#eff9d53c')
+      }
+    }
+    // 浅河两岸有一条通谷口的小木桥。
+    for(let k=0;k<3;k++)for(const {points} of roads){
+      for(let i=1;i<points.length;i++){
+        const [x,y]=points[i-1],[a,b]=points[i],n=max(abs(a-x),abs(b-y))
+        for(let f=0;f<=n;f++){
+          const xx=round(x+(a-x)*f/n),yy=round(y+(b-y)*f/n)
+          if(dist(xx,yy)<-.5)continue
+          if(k===0)oval(xx,yy+1,4,2,'#916738')
+          if(k===1)oval(xx,yy,4,2,'#c89b5a')
+          if(k===2){
+            oval(xx,yy,2,1,'#ffd887')
+            dot(xx+j(1),yy+j(1),r(3)?'#eebe69':'#ffeda2')
+          }
+        }
+      }
+    }
+    function terrace(x,y,w,h,herbs=false){
+      const crops=herbs&&season!==3
+        ?ramp('4f713d 779a3b 9fc74c c3dc65 efabd9')
+        :[ramp('568350 8ab861 bcd359 dee96e eef196'),ramp('48833e 79b431 a5cd39 c5df50 ddf677'),
+          ramp('9d6734 c5913d e9b845 f7d457 ffe380'),ramp('8e996c adb895 c4cdac dce1c1 f5eed3')][season]
+      for(let k=0;k<h;k++){
+        const off=round(3*sin(k*.21+y)+.43*k)
+        const l=x+off,rgt=l+w+round(3*cos(k*.22+y))
+        for(let i=l;i<rgt;i++){
+          const j=y+k,p=j*W+i
+          if(land[p]<6||footpath[p])continue
+          const edge=k%9,end=i-l
+          if(edge<2||end<1||i>=rgt-2)dot(i,j,edge===0?'#885a39':'#ebc27a')
+          else dot(i,j,crops[(end%4===0?1:2)+(r(4)===0?1:0)])
+          if(edge>3&&end%4===1&&r(4)===0)box(i-1,j,herbs?2:1,1,crops[4])
+        }
+      }
+    }
+    // 乔木沿山脚成片分布，避开道路与各地门前的空地。
+    const beds=[[110,232,56,36],[173,246,45,27],[227,235,26,27],[76,180,48,27],
+      [371,251,39,18],[451,260,45,18],[511,178,40,36],[175,84,40,18,true],[76,104,27,18,true]]
+    for(const p of beds)terrace(...p)
+    const roots=[]
+    for(let i=0;i<4100;i++){
+      const x=r(W),y=r(H),n=x+y*W
+      if(land[n]<5||footpath[n])continue
+      if(sites.some((p,k)=>abs(x-p.x)<(k===3?53:42)&&abs(y-p.y+10)<(k===2?15:23)))continue
+      if(beds.some(([a,b,w,h])=>x>=a&&x<a+w+h*.65&&y>=b&&y<b+h+4))continue
+      const v=noise(x/59,y/45,6)+noise(x/13,y/14,3)*.43
+      if(v<.06&&r(22)>0)continue
+      const h=8+r(11),type=noise(x/57,y/47,8)>.33?2:v>.21?1:0
+      if(footpath[n-W*6]||footpath[n-W*(h-1)])continue
+      roots.push([x,y,h,type])
+    }
+    for(const [x,y,h,k] of roots.sort((a,b)=>a[1]-b[1])){
+      if(k)decid(x,y,h,k===2?pink:green)
+      else firTree(x,y,h)
+    }
+    for(let i=0;i<21;i++)peak(i*32+j(6),33+j(6),22+r(14),35+r(45),true)
+    for(let i=0;i<6;i++)fog(i*110,26+j(5),64)
+    for(const args of [[15,99,35,85],[60,95,34,75],[95,74,22,60],[159,66,22,52],[222,81,32,60],
+      [257,76,29,80],[285,65,17,59],[379,90,30,73],[408,83,22,65],[483,65,22,58],[526,98,37,90],
+      [557,107,24,61],[596,126,38,112],[628,122,28,89],
+      [5,197,28,94],[38,201,21,52],[51,209,13,37],
+      [20,236,28,77],[77,276,22,76],[31,250,19,45],[101,286,20,54],
+      [126,346,47,97],[168,340,27,57],[194,355,27,72],[233,331,19,38],
+      [559,172,20,56],[588,203,23,76],[615,180,26,46],[545,242,24,48],
+      [345,330,24,54],[372,345,17,40],[583,324,23,54]])peak(...args)
+    fog(82,52,32);fog(261,57,23);fog(571,68,57);fog(596,148,41);fog(137,299,43)
+    for(const [x,y,n] of [[32,321,5],[472,181,9],[450,173,4],[509,142,5],[494,246,5],
+      [262,124,4],[116,71,5],[70,182,4],[132,215,5],[246,278,3],[350,221,5]])bamboo(x,y,n)
+    // 贴岸的芦苇、卵石和星星点点的野花。
+    for(let i=0;i<690;i++){
+      const x=6+r(W-12),y=6+r(H-12),k=x+y*W,v=land[k]
+      if(footpath[k]||v<=1||v>10||sites.some(p=>abs(x-p.x)<42&&abs(y-p.y)<22))continue
+      if(v<5&&r(2)){
+        oval(x+1,y,3,1,'#4243357b')
+        oval(x,y-1,2,1,'#737e66')
+        line(x-1,y-2,x,y-2,'#dfcc9d')
+      }else{
+        for(let k=0;k<5;k++){
+          const a=x+j(3),b=y-2-r(5)
+          line(x+j(2),y,a,b,pine[k%3+1])
+          box(a,b,1,2,k%2?grass[6]:cream)
+        }
+      }
+    }
+    for(const [x,y] of [[213,94],[255,117],[112,131],[132,188],[167,225],[217,216],
+      [242,268],[68,221],[408,116],[503,157],[471,189],[436,174],[397,190],[538,251]]){
+      for(let i=0;i<22;i++){
+        const a=x+j(10),b=y+j(3)
+        if(footpath[a+b*W])continue
+        line(a,b,a+1,b-2,grass[1])
+        box(a,b-3,2,1,i%3===0?pink[4]:cream)
+      }
+    }
+    for(let i=0;i<29;i++)firTree(57+j(24),119+j(8),10+r(13))
+    for(const [x,y,n,w] of [[90,122,4,11],[251,103,5,29],[121,174,5,21],[164,208,4,9],[190,226,4,14],[497,111,4,12],[390,171,4,18],[472,266,4,12]])
+      for(let i=0;i<n;i++)decid(x+j(w),y+j(5),12+r(8),pink)
+    // 百草谷悬泉，青石浅滩。
+    oval(62,129,14,4,'#badfcd')
+    oval(62,66,16,4,cliff[0])
+    oval(62,62,16,4,cliff[3])
+    oval(62,62,12,2,sea[4])
+    for(const x of [46,51,74,78])firTree(x,64+j(2),10+r(13))
+    for(let a=0;a<2;a++){
+      const x=53+a*10,y=61+a*4
+      for(let i=y;i<126;i++){
+        const s=round(.5+sin(i*.25)+.014*(i-y))
+        box(x-s,i,10+s,1,'#2c7482')
+        box(x+1-s,i,7+s,1,'#78cfcb')
+        box(x+2,i,3+s,1,'#dbf8e2')
+      }
+      line(x,y-1,x+7,y-1,'#c5ede0')
+      for(let k=0;k<8;k++)oval(x+r(10),126+j(2),3+r(3),1+r(2),r(2)?'#e4fde3':'#9fe1ce')
+    }
+    for(const [a,b,d] of [[160,142,5],[265,178,-7]]){
+      for(let i=0;i<19;i++){
+        const x=a+round(i*d/19),y=b+i
+        box(x-4,y+1,11,1,ink)
+        box(x-5,y,10,1,i%3===0?'#8e5535':'#d1924e')
+        box(x-5,y,1,1,cream)
+      }
+      for(const x of [a-5,a+5]){
+        line(x,b-4,x+d,b+15,'#623724',2)
+        line(x,b-4,x+d,b+15,'#f5c35c')
+      }
+    }
+    g.putImageData(pixels,0,0)
+    return canvasMap
+  }
+
+  function villages(g,seed,state){
+    const {box,line,dot,oval,path,poly,random:r}=PCBrush.pen(g,seed+119)
+    const {season,prosperity:p,grove,bridge}=state
+    const haze='#26383a55',cedar='#ac4723',vermilion='#e63f23'
+    const jade=ramp('1b3142 1a4450 15716f 1f9681 6fba8d a2d579')
+    function lamp(x,y){
+      box(x,y-1,1,6,brown)
+      box(x-1,y,3,4,'#8b2922')
+      box(x-1,y,3,3,vermilion)
+      box(x-1,y,1,2,'#ffb741')
+      dot(x,y+4,gold)
+    }
+    function banner(x,y,right=1,c=vermilion){
+      box(x,y-14,1,14,brown)
+      dot(x,y-15,gold)
+      poly(c,x,y-13,x+right*5,y-13,x+right*3,y-11,x+right*6,y-9,x,y-8)
+      line(x,y-13,x+right*4,y-13,gold)
+    }
+    function tiles(x,y,w,h,c,ornate){
+      const ridge=max(1,round(w*(ornate ? .36 : .55)))
+      for(let a=-w;a<=w;a++){
+        const f=max(0,(abs(a)-ridge)/(w-ridge))
+        const top=y-h+round(f*(h-2))
+        const bottom=y-round(f*f*(ornate?4:2))
+        box(x+a,top-1,1,bottom-top+3,c[0])
+        for(let i=top;i<bottom;i++){
+          const v=(a-round(f*(i-top)*.65)*Math.sign(a)+w)%3===0
+          const level=(a<ridge?3:1)+(v?-1:0)+(i===top||i===bottom-1?1:0)
+          dot(x+a,i,season===3&&i<=top+1?'#f3f7d7':c[level])
+        }
+        dot(x+a,bottom,ornate?gold:c[5])
+        if(abs(a)>w-3)dot(x+a,bottom-1,c[5])
+      }
+      box(x-ridge-1,y-h-2,ridge*2+3,1,c[0])
+      box(x-ridge-1,y-h-1,ridge*2+3,1,ornate?gold:c[5])
+      for(const d of [-1,1]){
+        dot(x+(ridge+1)*d,y-h-3,ornate?gold:c[4])
+        box(x+d*w,y-(ornate?6:3),1,2,ornate?cream:c[4])
+      }
+    }
+    function hall(x,y,w,h,roof,ornate=false,lit=false){
+      const b=w-4
+      oval(x+2,y,w+1,3,haze)
+      box(x-b-1,y-h,2*b+3,h+1,ink)
+      box(x-b,y-h,2*b+1,h-1,ornate?'#b64122':'#f5dda2')
+      box(x+b-3,y-h,4,h-1,ornate?'#892d25':'#c19965')
+      box(x-b-1,y-1,b*2+2,1,ornate?gold:'#a59772')
+      for(const a of [-b,b,-3,3]){
+        box(x+a-1,y-h,2,h,brown);box(x+a-1,y-h,1,h,ornate?'#f56826':'#b16231')
+      }
+      for(let i=4;i<b-1;i++)for(const d of [-1,1]){
+        box(x+i*d,y-h+3,1,max(2,h-5),i%2?brown:lit?gold:'#5c7771')
+      }
+      box(x-2,y-h+2,5,h-2,ink)
+      box(x-1,y-h+3,2,h-3,brown)
+      box(x-b,y-h,b*2,3,haze)
+      box(x-b-1,y-h+1,2*b+3,1,ornate?'#ef6821':brown)
+      if(ornate||lit)for(const d of [-1,1])lamp(x+d*(b-1),y-h+2)
+      tiles(x,y-h,w,round(w*.39),roof,ornate)
+    }
+    function steps(x,y,w,k){
+      for(let i=0;i<k;i++){
+        box(x-w-i,y+i*2,2*w+i*2+1,2,'#736759')
+        box(x-w-i,y+i*2,2*w+i*2+1,1,'#f7e2b2')
+      }
+    }
+    function fence(x,y,n){
+      box(x,y-3,n*4,2,brown)
+      box(x,y-3,n*4,1,'#f3c06c')
+      for(let i=0;i<=n;i++){
+        box(x+i*4,y-5,2,6,brown)
+        box(x+i*4,y-5,1,5,'#f3c06c')
+      }
+    }
+
+    // 药圃、小炉、晾晒药草的竹架。
+    oval(135,106,37,9,'#ddbb70')
+    if(p[1]>1)hall(119,90,11,8,straw,false,true)
+    hall(111,101,11,8,straw)
+    if(p[1])hall(152,96,12,9,jade)
+    hall(133,105,18,11,jade,false,true)
+    steps(133,106,3,3)
+    fence(102,110,6)
+    for(const x of [109,116]){
+      oval(x,108,3,2,brown);oval(x,107,3,1,'#ffc130')
+    }
+    oval(156,108,5,2,haze)
+    box(152,105,8,3,brown)
+    box(154,105,4,2,vermilion)
+    oval(156,102,5,3,ink)
+    box(151,100,11,1,'#b18948')
+    box(153,99,5,1,'#94a56d')
+    if(p[1]>1)banner(167,111)
+    fence(173,103,8)
+    box(97,151,10,2,brown)
+    box(96,141,2,14,brown)
+    box(109,142,2,11,brown)
+    tiles(103,140,11,5,straw,false)
+
+    // 主角的家。树干分三阶长大，花色随季节变化。
+    oval(209,196,39,10,'#e2c477')
+    fence(179,201,5);fence(226,201,3)
+    if(p[0]>0)hall(224,182,11,7,slate)
+    if(p[0]>1)hall(193,181,12,7,straw)
+    hall(185,193,11,7,straw)
+    hall(207,191,15,10,slate,false,true)
+    hall(228,197,11,7,straw)
+    steps(207,192,3,2)
+    if(p[0]>1)banner(194,201)
+    oval(197,200,4,2,'#736957')
+    oval(197,198,4,2,'#d4c49a')
+    oval(197,198,3,1,ink)
+    if(grove>0){
+      const c=peach[season],x=245,y=201,h=[0,6,13,20][grove]
+      oval(x+1,y,grove*4,2,haze)
+      for(let i=0;i<grove;i++)path('#5d3634',x-i,y,x-i+1,y-h*.4,x-i-1,y-h)
+      line(x,y-h*.36,x-h*.47,y-h*.77,brown,grove)
+      line(x,y-h*.4,x+h*.46,y-h*.83,brown,grove)
+      for(const [a,b,s] of [[.42,.72,.27],[-.39,.67,.32],[0,.85,.34],[.23,1,.27],[-.13,1.07,.28]]){
+        const cx=x+a*h,cy=y-b*h,u=round(s*h)
+        for(let i=0;i<4;i++)oval(cx-i*.4,cy-i*.6,u-.33*i,max(1,u*.86-i*.43),c[i])
+        for(let i=0;i<3*u;i++)box(cx-u*.84+r(u*1.6),cy-u+r(u),r(2)+1,1,c[4+r(2)])
+      }
+    }
+
+    // 城墙、前门和临街商铺。
+    oval(430,223,46,14,'#d3ae70')
+    function wall(x,y,w){
+      box(x,y-7,w,9,ink);box(x,y-7,w,7,'#6a7671')
+      box(x,y-7,w,2,'#b6b692')
+      for(let i=0;i<w-3;i+=5){
+        box(x+i,y-9,4,3,'#5a6364')
+        box(x+i,y-9,4,1,'#ddcb99')
+        box(x+i,y-4+i%3,3,1,'#515c63')
+      }
+    }
+    if(p[3])hall(404,204,12,8,slate)
+    if(p[3]>1)hall(451,204,12,8,brick)
+    hall(427,207,16,11,slate,true)
+    hall(403,219,12,8,brick,false,true)
+    hall(451,218,13,8,slate,false,true)
+    hall(425,219,11,8,straw)
+    wall(391,230,75)
+    for(const x of [393,463]){
+      hall(x,227,9,8,slate)
+      banner(x-1,214)
+    }
+    box(417,222,25,11,'#7e8b7a')
+    oval(429,228,5,5,ink);box(424,228,11,5,ink)
+    box(424,233,11,2,'#aa8549')
+    hall(429,222,17,10,slate,true,true)
+    for(const x of [419,439])lamp(x,224)
+    if(p[3])for(const x of [408,450]){
+      oval(x,236,7,1,haze)
+      box(x-6,233,13,3,brown)
+      for(const a of [-5,5])box(x+a,228,1,8,brown)
+      box(x-6,232,13,1,cream)
+      for(let i=-6;i<=6;i++){
+        const c=(i+6)%4<2?'#ef6d37':'#ffedb7'
+        box(x+i,226,1,4,c)
+        if(i%3===0)dot(x+i,231,'#ffc02a')
+      }
+    }
+
+    // 山门上方的重檐金顶。
+    for(let i=0;i<3;i++){
+      oval(460,83+i*2,37-i*2,7,'#556458')
+      oval(460,81+i*2,37-i*2,7,'#c4b880')
+    }
+    for(const x of [432,488]){
+      if(p[4])hall(x,76,9,8,jade,true)
+      hall(x,86,11,8,jade,true)
+      banner(x+(x<460?-9:8),92,1,'#ff7d23')
+    }
+    if(p[4]>1)for(const x of [442,477])hall(x,67,8,7,brick,true)
+    box(459,23,2,17,ink);box(459,22,1,17,gold)
+    for(let y=27;y<=35;y+=3)box(457,y,6,1,gold)
+    hall(460,50,11,9,jade,true)
+    hall(460,65,15,10,jade,true)
+    hall(460,84,20,12,jade,true,true)
+    steps(460,85,4,6)
+    for(const x of [445,475]){
+      box(x-2,84,4,9,'#656758')
+      box(x-2,84,2,9,'#e5d5a3')
+      oval(x,82,2,3,gold)
+    }
+
+    // 东渡桥的轮廓随通行状态变化，桥墩在断桥状态仍保留。
+    for(let i=-31;i<=31;i++){
+      if(!bridge&&abs(i)<10+r(3))continue
+      const x=324+i,v=round((i/31)**2*5)
+      box(x,169+v,1,3,'#12434e80')
+      box(x,155+v,1,13,ink)
+      box(x,156+v,1,9,i%3?'#d8924b':'#a46431')
+      box(x,165+v,1,2,cedar)
+      for(const k of [151,161]){
+        box(x,k+v,1,2,brown)
+        dot(x,k+v,gold)
+        if(i%5===0){
+          box(x,k+v-3,2,8,cedar)
+          box(x,k+v-4,2,2,cream)
+        }
+      }
+    }
+    for(const d of [-1,1]){
+      const x=324+d*23
+      box(x-3,170,7,7,ink)
+      box(x-3,170,5,6,'#727465')
+      box(x-3,171,2,4,'#c5ad7d')
+      if(p[2])tiles(x,151,7,4,p[2]>1?jade:slate,true)
+      if(p[2]>1)banner(x+8*d,155,d)
+      lamp(x,153)
+      if(!bridge)for(const a of [-3,2]){
+        const xx=324+d*10
+        line(xx+3*d,161+a,xx-4*d,165+a,brown,2)
+        line(xx+3*d,161+a,xx-4*d,165+a,straw[4])
+      }
+    }
+  }
+
+  function motion(g,landscape,state,time){
+    const {spine,shines}=landscape
+    const {box,line,dot,oval,path,poly}=PCBrush.pen(g,0)
+    for(const [x,y,k] of shines){
+      const v=(floor(time*8)+k)%31
+      if(v>6||y<49||abs(y-164)<16&&abs(x-324)<32)continue
+      box(x-2+floor(v*.5),y,4-abs(v-3),1,v===3?'#fffad4':'#cbf7d89c')
+      if(v===3&&k%4===0)box(x+1,y-1,1,3,'#f7ffc7')
+    }
+    for(let a=0;a<2;a++)for(let i=0;i<11;i++){
+      const y=67+(i*13+floor(time*33))%51,x=54+a*10+i*3%7
+      box(x,y,1,3+i%5,'#f0fdeb99')
+      dot(x,125+round(sin(time*5+i*2)),'#f4fff4')
+    }
+    function boat(x,y,w){
+      oval(x+1,y+2,w,2,'#17495970')
+      box(x-w*.6,y+3,w,1,'#fffad381')
+      box(x-w*.9,y+5,w*.7,1,'#fffad365')
+      box(x,y-w*1.55,1,w*1.55,brown)
+      poly('#b35e30',x-1,y-w*1.36,x+w*.54,y-w,x+w*.72,y-4,x-1,y-2)
+      poly('#ffe8a0',x-1,y-w*1.41,x+w*.42,y-w,x+w*.61,y-5,x-1,y-3)
+      for(let i=5;i<w;i+=3)line(x,y-i,x+.46*w,y-i-1,'#ddac6b')
+      poly('#e57c38',x-1,y-w*1.42,x-6,y-w*1.45,x,y-w*1.2)
+      poly(ink,x-w,y-3,x+w,y-3,x+w*.61,y+2,x-w*.64,y+2)
+      line(x-w+1,y-3,x+w-1,y-3,'#ffc459')
+      line(x-w*.65,y-2,x+w*.56,y-2,'#994c2b')
+      path('#fffee5',x+w*.78,y+1,x+w*1.2,y+1,x+w*1.4,y+2)
+    }
+    // 木轮逆溪而转，水面有短暂的倒影。
+    for(let i=0;i<8;i++){
+      const phase=i*Math.PI/4-time*.63
+      const x=103+round(6*cos(phase)),y=148+round(6*sin(phase))
+      line(103,148,x,y,brown)
+      line(x,y,103+6*cos(phase+.785),148+6*sin(phase+.785),'#e9a251',2)
+      box(x,y,2,1,cream)
+    }
+    box(102,147,3,3,ink)
+    dot(103,148,gold)
+    const y=round(235+34*sin(.101*time))
+    boat(round(spine[y]-5),y,8)
+    boat(493-round(30*sin(.077*time)),317+round(sin(.97*time)),13)
+    const north=round(92+10*cos(.07*time))
+    boat(round(spine[north]-3+2*sin(.071*time)),north,6)
+    for(const [x,y] of [[156,99],[190,182],[451,204]]){
+      if(x===451&&state.prosperity[3]!==2)continue
+      for(let i=0;i<5;i++){
+        const t=(time*4+i*4)%20
+        oval(x+round(.33*t+1.6*sin(t*.56)),y-t,1+t*.13,1,'#fff5d949')
+      }
+    }
+    for(let i=0;i<10;i++){
+      const x=(i*3+round(time*(i%2+2)))%39
+      const y=129+i*37%16+round(7*sin(.6*time+i))
+      box(x+35,y,2,1,'#f5fff094')
+    }
+    // 白鹭沿溪逆流，远处有雁阵穿过山门。
+    for(let n=0;n<2;n++)for(let i=0;i<(n?4:3);i++){
+      const x=round((n?450:159)+81*cos(.086*time+n*2)+i*9)
+      const y=round((n?63:135)+19*sin(.172*time+n*2)+i*i*1.5)
+      const v=round(1.2*sin(time*5+i))
+      path('#254446',x-3,y+v,x,y+1,x+2,y+v)
+      path('#fffde5',x-3,y+v-1,x,y,x+2,y+v-1)
+    }
+    if(state.grove>1){
+      for(let i=0;i<9;i++){
+        const t=(time*4+i*6)%25
+        dot(234+i*13%18+round(t*.55+sin(t+i)*2),182+t,peach[state.season][i%2?3:5])
+      }
+    }
+  }
+
+  function create(seed=23){
+    seed=Number(seed)>>>0
+    const scene=relief(seed),backgrounds=[],frame=canvas(),buffer=frame.getContext('2d')
+    let lastKey=''
+    function draw(ctx,state,time=0){
+      const {season,bridge,grove,prosperity}=state
+      const key=[season,bridge,grove,...prosperity].join('/')
+      if(lastKey!==key){
+        if(!backgrounds[season])backgrounds[season]=paintLand(seed,scene,season)
+        buffer.drawImage(backgrounds[season],0,0)
+        villages(buffer,seed,state)
+        lastKey=key
+      }
+      ctx.save()
+      ctx.imageSmoothingEnabled=false
+      ctx.drawImage(frame,0,0)
+      motion(ctx,scene,state,time)
+      ctx.restore()
+    }
+    return {draw}
+  }
+  globalThis.GuiAtlas=Object.freeze({width:W,height:H,sites,roads,create})
+})()
+
+</script>
+  <script>
+// 归乡 · 人物的衣色、发式、行囊和年龄在舆图与小像上相认。只画，不消耗世界的随机数。
+;(function(){
+  'use strict'
+  const ink='#211c2b',paper='#fff8d7',ivory='#ffe8aa',honey='#ffc55c',brass='#b76b29'
+  const cinnabar='#a62e2b',vermilion='#eb4c30',rose='#ff8960',teal='#0e736d',jade='#64e1b2'
+  const plum='#722d57',indigo='#323761',cloud='#acdbe2',blue='#377ca5',water='#6ce2f5'
+  const pine='#215334',leaf='#519742',bud='#c6e75c'
+  const robes=[
+    ['#142e36','#0f5153','#198468','#45b881','#a3e89c'],
+    ['#352240','#5c376f','#86539d','#b77bbe','#f0b5d9'],
+    ['#382033','#762d2c','#b64c31','#e57b39','#ffbf68'],
+    ['#253050','#34588a','#3889a9','#70c9cc','#caeee0'],
+    ['#512137','#972e42','#c64c47','#fa8471','#ffc6ab'],
+    ['#442631','#873e25','#c48031','#f1b34b','#ffe08e'],
+    ['#1a2245','#2d386b','#4e699b','#7aaec4','#b2e4dd'],
+    ['#401b39','#822050','#bd3961','#e86684','#fdaaa2'],
+    ['#173345','#1d546b','#277e96','#53bfc1','#9ceade']
+  ]
+  const locks=[
+    ['#2f2637','#4a3645','#76515a','#ae7763'],
+    ['#292437','#40344e','#64537b','#9e7da0'],
+    ['#31212b','#563032','#8d503b','#ce7a4d'],
+    ['#463648','#766373','#aa9b98','#e5d5c6'],
+    ['#5d5566','#998e93','#cdc6b9','#fff1d2']
+  ]
+  function costume(p){
+    const id=p.id,child=p.age<15,baby=p.age<3,old=p.age>=60,woman=p.sex==='女'
+    const style=id<6?id:(woman?[0,1,4]:[2,3,5])[id%3]
+    const dark=style===2||style===5
+    const robe=robes[id<6?id:(id*7+3)%robes.length]
+    const hair=locks[old?4:p.age>=47?3:dark?2:style===1||style===3?1:0]
+    const skin=dark?['#813b34','#ba5e40','#e89156','#ffbf75','#ffdc8c']:
+      ['#954535','#ca694d','#ed9d6a','#ffcc8e','#ffe4ae']
+    const basket=p.basket??(id===0)
+    return {style,child,baby,old,woman,robe,hair,skin,basket}
+  }
+
+  // 舆图人物按年龄选身体，衣饰随境界变化。传入 basket 时以实际持篓者为准。
+  const hats=[
+    ['....kkkk...+.', '...kbbcba+*..','..kbbba*+....'],
+    ['..kk.........', '.kbak...kkk..','..kkk..kbbak.'],
+    ['.....kkk.....', '....kcbak....','...kk333kk...'],
+    ['....kkkkk....', '....k+*+k....','...k3+*+3k...'],
+    ['.............', '.kkk.....kkk.', 'kbcak...kbcak'],
+    ['...kkkkkkk...', '..k2333222k..','..k1122211k..']
+  ]
+  const head=[
+    '..kbbbbbaak..','..kbcbaaabak.','.kcbbaafabbk.','.kbbaefffaaak',
+    '.kaaeffgfefak','.kafefkffkfek','.kaeerrffffk.','..kaeefffek..'
+  ]
+  const body=[
+    '..kkk++++kk..','.k34k1==21k..','.k43k2=2112k.',
+    '.k32k32+221k.', '.k2kk1*+*1kk.',
+    '..k3432121k..', '.k332211121k.', '..kkkkkkkkk..'
+  ]
+  const smallBody=['..kkk+++kk...', '..k32k==21k..','..k32k=221k..','..kek1*+1kek.', '..k3432121k..','..kkkkkkkkk..']
+  const swaddle=[
+    '.....kkk.....','...kkbcakk...','..kabbbaaak..','..kbfafgfak..',
+    '..keffrffek..','..kefkffkfk..','..kerrffrfk..','..k2=eff=3k..',
+    '..k23===32k..','..k13=+221k..','...k32221k...','....kkkkk....'
+  ]
+  function draw(g,person,x,y,phase=0){
+    const {style,child,baby,old,woman,robe,hair,skin,basket}=costume(person)
+    const [a,b,c]=hair
+    const colors={k:ink,a,b,c,e:skin[1],f:skin[3],g:skin[4],r:rose,'+':honey,'*':brass,'=':paper,...robe}
+    const step=phase>0?Math.round(Math.sin(phase*12)):0
+    const h=baby?swaddle.length:child?17:19
+    g.save()
+    g.translate(Math.round(x)-6,Math.round(y)-h+1)
+    const {box,line,dot,oval}=PCBrush.pen(g,0)
+    const rows=(list,y)=>{
+      for(let j=0;j<list.length;j++){
+        const row=list[j]
+        for(let i=0;i<row.length;i++)if(row[i]!=='.')dot(i,y+j,colors[row[i]])
+      }
+    }
+    oval(6,h,child?4:6,1,'#1f21355e')
+    if(baby){
+      rows(swaddle,0)
+      g.restore()
+      return
+    }
+    for(const side of [-1,1]){
+      const boot=5+side*2+(step*side>0?1:0)
+      box(boot,h-2,2,2,ink)
+      if(step*side<=0)box(boot,h-1,3,1,ink)
+    }
+    g.translate(0,-Math.abs(step))
+    if(woman&&style!==4)box(2,8,3,7,ink)
+    rows(hats[style],0)
+    rows(head,2)
+    if(style===5){box(1,4,12,2,ink);box(3,4,8,1,robe[2]);box(7,4,2,2,honey)}
+    if(style===0||style===4){
+      box(2,4,3,1,cinnabar);dot(3,3,rose);dot(3,4,ivory);dot(3,5,vermilion)
+    }
+    if(style===1){box(1,4,3,2,robe[3]);dot(2,3,robe[4]);dot(3,4,paper);box(2,6,1,3,honey)}
+    if(style===2){box(2,4,9,1,cinnabar);box(2,4,4,1,rose)}
+    rows(child?smallBody:body,10)
+    if(!child){
+      box(3,14-step,1,2,skin[2]);box(10,14+step,1,2,skin[2])
+    }
+    if(!child&&!woman&&(style===3||old)){
+      line(6,9,7,13,ink,2);box(7,9,2,4,c);dot(7,13,b)
+    }
+    if(basket){
+      box(0,10,4,6,ink);box(1,11,2,4,brass);box(0,10,4,1,honey)
+      box(1,12,2,1,ivory);box(1,14,2,1,honey)
+      line(2,9,0,7,pine,2);dot(0,7,bud);box(2,8,1,2,leaf);dot(2,7,bud)
+    }else if(person.level>=2){
+      line(0,6,4,child?14:16,ink,2);line(1,7,4,child?13:15,blue)
+      line(0,10,4,9,honey);dot(1,6,paper)
+      if(person.level===3)line(0,11,1,15,vermilion)
+    }else if(!child&&person.role==='商人'){
+      box(0,11,5,5,ink);box(1,12,3,3,brass);box(1,12,3,1,rose);dot(2,14,ivory)
+    }else if(!child&&person.role==='石匠'){
+      line(0,8,3,15,ink,2);line(1,8,3,14,brass)
+      box(0,7,4,3,ink);box(0,7,3,1,cloud);box(1,8,2,1,blue)
+    }else if(!child&&person.role==='丹师'){
+      box(1,8,1,h-8,ink);box(0,7,3,2,brass);dot(1,7,ivory)
+    }
+    if(person.level>0)dot(7,child?13:14,paper)
+    g.restore()
+  }
+
+  // 48 格半身小像。面向右侧，逆光从左上落在发冠、肩头和交领上。
+  function portrait(g,person){
+    g.save()
+    const {style,child,baby,old,woman,robe,hair,skin,basket}=costume(person)
+    const [edge,deep,cloth,lit,trim]=robe
+    const [lock,tone,silk,glint]=hair
+    const [shade,half,warm,blush,light]=skin
+    const {poly,box,oval,dot,line,path}=PCBrush.pen(g,0)
+    const {level}=person
+    const beard=!child&&!woman&&(old||style===3)
+    const wide=!woman&&!child
+    // 侧发与顶髻
+    const shift=baby?8:child?4:0
+    g.translate(0,shift)
+    function bun(x,y,r){
+      oval(x,y,r,r,ink)
+      oval(x-1,y-1,r-1,r-1,lock)
+      oval(x-2,y-1,r-2,r-2,tone)
+      path(silk,x-r+1,y,x-2,y-r+1,x+r-2,y-r+2)
+      line(x-r+2,y-2,x-3,y-r+1,glint)
+      path(tone,x-3,y+1,x-1,y-2,x+2,y-2)
+      path(silk,x-2,y+1,x+1,y-2,x+2,y-2)
+    }
+    if(woman&&!baby){
+      poly(ink,15,10,30,8,37,16,39,30,43,36,38,36,39,39,12,40,6,38,2,33,5,34,9,23,9,16)
+      poly(lock,11,17,35,14,36,28,39,35,21,32,8,36)
+      poly(tone,13,17,10,29,7,34,11,32,15,21)
+      path(silk,11,17,9,28,6,34)
+      path(tone,35,18,36,29,39,34)
+    }
+    if(baby){bun(23,6,4);box(19,6,9,2,vermilion)}
+    else if(style===4||child&&woman){bun(11,12,6);bun(36,10,6)}
+    else if(style===1){bun(13,11,6);bun(25,6,6)}
+    else if(style===5){
+      poly(ink,12,16,15,6,24,2,32,3,35,12)
+      poly(edge,15,12,18,6,26,3,31,4,33,12)
+      poly(cloth,16,12,19,6,25,4,20,12)
+    }else{
+      bun(style===0?17:22,7,style===2?5:6)
+      if(style===3){
+        poly(ink,17,11,17,2,20,3,23,0,26,3,29,2,29,12)
+        poly(brass,18,10,18,4,21,5,23,2,26,5,28,4,27,10)
+        line(18,5,20,7,honey);line(23,2,23,7,ivory)
+        box(21,6,5,4,honey);box(22,6,3,3,teal);dot(22,6,jade)
+      }
+    }
+    // 发丝高光顺着分缝朝下
+    poly(ink,10,26,8,18,10,12,15,8,23,6,31,7,37,12,39,19,37,27,32,31,15,30)
+    poly(lock,10,22,10,16,13,11,20,8,28,7,33,9,37,14,37,23,25,19,12,26)
+    poly(tone,11,18,12,13,17,9,24,8,28,10,16,17,12,22)
+    path(silk,11,18,13,14,16,11,21,9,24,9)
+    path(glint,12,15,15,12,19,10)
+    path(lock,13,19,16,14,21,11,24,10)
+    path(silk,16,16,21,12,25,11)
+    path(tone,28,8,33,10,36,14)
+    path(silk,30,9,33,11)
+    if(style===0&&!baby){
+      line(11,10,25,3,ink,2);line(11,10,25,3,honey)
+      line(22,4,28,2,brass);line(24,3,28,1,honey);box(27,1,2,1,ivory)
+      line(10,9,14,11,brass,2);line(10,8,14,10,ivory)
+    }
+    if(style===2&&!child){
+      poly(ink,9,16,16,12,29,10,37,13,38,17,26,14,11,20)
+      poly(cinnabar,10,16,17,13,29,11,36,13,36,16,26,13,11,19)
+      path(rose,10,16,17,13,27,11)
+      line(21,14,27,13,vermilion)
+      poly(cinnabar,11,17,5,16,1,13,3,17,8,20,10,20,5,25,10,24)
+      path(rose,2,15,6,17,10,17)
+    }
+    if(style===5&&!child){
+      poly(ink,8,18,10,12,27,8,37,10,40,15,27,14,10,21)
+      poly(edge,9,17,11,13,27,9,36,11,38,14,27,13,10,20)
+      path(honey,10,16,18,13,28,11,37,13)
+      box(24,9,6,5,brass);box(25,9,4,4,honey);box(26,10,2,2,teal);dot(26,10,jade)
+    }
+    // 耳、脖颈、下颌与颧骨
+    box(18,27,12,11,shade);box(19,28,10,10,warm)
+    poly(half,19,29,29,33,29,38,20,34)
+    poly(ink,15,21,22,16,28,12,34,15,36,22,35,28,wide?33:31,32,27,35,22,34,16,30,12,26)
+    poly(half,16,20,28,13,33,15,35,21,34,28,wide?32:30,32,27,34,22,33,16,28)
+    poly(warm,16,19,27,13,32,15,34,21,34,27,wide?31:30,31,27,33,21,31,16,26)
+    poly(blush,17,19,27,14,32,17,33,23,32,28,29,32,25,32,19,28)
+    poly(light,19,20,26,16,28,16,26,24,25,28,22,30,19,26)
+    oval(16,24,3,3,ink);oval(16,24,2,3,warm)
+    box(14,22,2,2,blush);box(15,24,2,2,half);dot(16,26,light)
+    const eyeY=child?24:23
+    function eye(x,w,left){
+      const y=eyeY,dx=left?0:1
+      if(baby){
+        line(x,y-4,x+2,y-4,half);path(ink,x-1,y,x+1,y+1,x+w-1,y)
+        box(x,y+3,w,1,rose)
+        return
+      }
+      if(wide){
+        line(x-1,y-4,x+w,y-(style===2?3:4),lock,2)
+        line(x,y-4,x+w-1,y-4,beard?silk:tone)
+      }else{
+        path(half,x,y-4,x+1,y-5,x+w-1,y-5)
+        path(tone,x,y-4,x+1,y-5,x+w-1,y-4)
+      }
+      line(x,y-1,x+w-1,y-1,half)
+      box(x,y,w,wide?2:3,paper)
+      box(x+1-dx,y,3,wide?2:3,ink)
+      box(x+2-dx,y+1,2,1,deep)
+      box(x-1+dx,y-1,w+1,1,ink)
+      if(!wide)dot(x-1+dx,y-2,ink)
+      dot(x+1-dx,y,paper)
+      if(!wide)box(x+1-dx,y+2,2,1,cloth)
+      if(old){box(x,y+3,w,1,warm);dot(x-1,y+2,half)}
+      else if(woman||child){box(x,y+4,w-1,1,'#f89574');dot(x+1,y+4,'#fa7865')}
+    }
+    eye(20,5,true);eye(30,4,false)
+    line(28,eyeY+1,29,eyeY+3,warm);dot(28,eyeY+4,half);dot(27,eyeY+3,paper)
+    if(old){line(20,19,24,19,silk);line(30,19,33,19,silk)}
+    if(!wide){
+      box(25,30,4,1,cinnabar);box(26,31,2,1,rose)
+      if(style!==1)dot(29,29,shade)
+    }else{
+      box(25,30,5,1,shade);box(26,31,3,1,light)
+      if(style===5||beard){
+        path(lock,22,31,25,29,27,29);path(lock,28,29,30,29,32,31)
+      }
+    }
+    // 鬓角和鬓饰
+    if(baby){
+      dot(27,19,cinnabar);dot(27,20,vermilion)
+      poly(ink,6,40,12,33,16,31,24,36,33,31,40,40)
+      poly(deep,7,40,14,33,16,32,24,37,33,32,38,40)
+      poly(lit,9,40,16,33,24,38,33,33,36,40)
+      path(paper,16,33,24,37,33,32);line(21,39,33,33,honey)
+      box(22,37,4,3,cinnabar);box(23,37,2,2,honey);dot(23,37,paper)
+      g.restore()
+      return
+    }
+    if(woman){
+      poly(lock,15,18,24,12,28,11,24,16,18,20,17,23)
+      poly(tone,16,17,22,12,26,12,23,15,18,18)
+      path(silk,16,16,19,14,22,13)
+      path(lock,27,12,28,15,31,17,34,17)
+      path(tone,28,11,30,14,33,16)
+      if(style===4){
+        poly(lock,21,16,29,12,30,17,28,19,27,17,24,19,25,16,20,19)
+        path(tone,23,16,26,14,27,14)
+      }
+      const cx=style===1?11:12,cy=style===0?14:16
+      const petal=style===1?trim:rose
+      const base=style===1?cloth:cinnabar
+      box(cx,cy+2,1,9,brass);box(cx+2,cy+1,1,6,honey)
+      box(cx-1,cy+9,3,3,teal);dot(cx,cy+9,jade);dot(cx,cy+12,honey)
+      for(const [x,y]of [[-2,0],[0,-2],[2,0],[0,2]]){
+        oval(cx+x,cy+y,2,2,base);box(cx+x-1,cy+y-1,2,2,petal)
+      }
+      box(cx-1,cy-1,3,3,honey);dot(cx-1,cy-1,paper)
+      box(15,27,1,4,honey);box(14,30,3,3,teal);dot(15,31,jade)
+      if(style===1){dot(27,18,cinnabar);dot(27,19,vermilion)}
+    }else{
+      poly(lock,14,19,21,15,24,15,18,19,17,24,15,21)
+      line(14,18,19,16,silk)
+    }
+
+    // 交领与绣带
+    const bottom=48-shift
+    const left=wide?1:child?6:3,right=wide?46:child?42:44
+    poly(ink,left,bottom,left+2,40,10,36,17,32,19,31,26,36,30,31,35,34,41,37,right,bottom)
+    poly(deep,left+1,bottom,left+3,41,11,36,18,32,26,37,30,32,36,35,40,38,right-1,bottom)
+    poly(cloth,left+2,bottom,left+4,41,12,37,18,34,25,39,21,bottom)
+    poly(lit,left+2,bottom,left+4,41,13,36,18,34,18,37,13,39,10,bottom)
+    path(trim,left+4,41,11,37,16,35)
+    poly(deep,9,bottom,14,41,16,bottom)
+    poly(lit,28,37,35,35,40,39,right-2,bottom,35,bottom)
+    poly(cloth,28,37,33,36,38,40,39,bottom,25,bottom)
+    path(trim,33,36,38,38,40,42)
+    poly(edge,13,34,18,31,27,37,24,44)
+    poly(paper,16,34,18,32,26,38,24,41)
+    const hem=child?4:0
+    poly(edge,31,31,36,35,26+hem,bottom,14+hem,bottom)
+    poly(lit,31,32,34,35,23+hem,bottom,18+hem,bottom)
+    poly(paper,30,32,32,34,20+hem,bottom,16+hem,bottom)
+    path(honey,34,35,24+hem,bottom-1)
+    line(29,34,18+hem,bottom-1,ivory)
+    for(let i=0;i<(child?2:3);i++)dot(32-i*3,35+i*4,trim)
+    if(!child){
+      path(deep,38,47,37,45,37,42,36,41)
+      path(lit,29,47,33,44,35,43)
+      path(trim,7,45,8,42,11,41,12,42,10,44,9,43)
+      dot(13,39,trim);dot(8,46,trim)
+    }
+    if(level>0){
+      box(31,39,5,5,edge);box(32,39,3,4,honey)
+      box(32,40,3,2,level>=2?teal:cinnabar);dot(33,40,paper)
+      if(!child)line(33,44,33,bottom-1,honey)
+    }
+    if(beard){
+      poly(ink,19,30,25,32,31,31,34,29,33,34,29,40,23,43,25,39,22,38)
+      poly(tone,20,31,26,33,31,32,33,30,31,35,28,39,25,41,26,38,23,37)
+      path(silk,22,33,26,35,26,38);path(glint,30,34,28,37,26,39)
+    }
+    if(woman&&style!==4){
+      poly(ink,16,19,19,17,18,28,21,37,18,41,18,35,15,31)
+      path(tone,17,21,17,28,19,35,19,37)
+      path(silk,16,23,16,28,17,30)
+    }
+    // 随身器物
+    if(level>=2&&!basket){
+      line(2,22,13,40,ink,4);line(3,23,13,40,indigo,2)
+      line(2,22,4,24,honey,2);line(4,26,6,25,jade)
+      line(6,30,8,29,jade);line(0,36,13,29,ink,3)
+      line(1,36,14,29,brass,2);line(1,35,13,29,honey)
+      if(level>2){box(2,33,1,8,cinnabar);box(2,39,2,5,vermilion)}
+    }else if(basket){
+      for(const [x,y]of [[1,24],[5,20],[8,26],[2,29]]){
+        line(x,y,6,35,pine,2);line(x+1,y+1,6,31,leaf)
+        box(x,y,2,4,pine);line(x,y,x+1,y+2,bud)
+      }
+      poly(ink,0,33,12,34,11,40,4,bottom-1,2,42)
+      poly(brass,1,34,11,35,10,40,4,bottom-2)
+      line(1,34,11,35,honey,2);line(2,38,10,39,honey);line(3,41,7,42,honey)
+      line(4,37,5,43,shade);line(8,37,8,40,shade)
+    }
+    g.restore()
+  }
+
+  function icon(g,key){
+    const {poly,box,oval,dot,line,path}=PCBrush.pen(g,0)
+    g.save()
+    switch(key){
+      case 'sun':
+        for(const [x,y] of [[1,7],[3,3],[7,1],[12,3],[13,7],[12,12],[7,13],[3,12]]){
+          box(x,y,2,2,brass);dot(x,y,ivory)
+        }
+        oval(8,8,5,5,ink);oval(8,8,4,4,brass);oval(7,7,3,3,honey)
+        oval(7,7,2,2,paper);dot(9,10,ivory)
+        break
+      case 'sword':
+        poly(ink,0,16,1,12,4,9,2,6,4,5,6,7,11,2,15,1,14,5,9,10,11,12,9,14,6,11,2,15)
+        line(5,9,12,2,blue,3);line(6,9,13,2,cloud,2);line(6,8,13,1,paper)
+        line(2,13,5,10,cinnabar,2);dot(2,13,rose)
+        line(3,6,9,12,brass,2);line(3,6,9,12,honey);box(5,8,3,3,teal);dot(6,8,paper);dot(6,9,jade)
+        box(1,13,2,2,honey);dot(1,13,paper);dot(13,2,ivory)
+        break
+      case 'herb':
+        line(6,14,8,4,pine,2)
+        for(const [x,y,w,h] of [[7,4,2,3],[12,7,3,2],[3,7,3,2],[4,11,2,1],[10,11,2,1]]){
+          oval(x,y,w,h,pine);oval(x,y,w-1,h-1,leaf);box(x-1,y-1,2,1,bud)
+        }
+        line(7,13,8,8,bud);dot(7,2,ivory);dot(2,5,bud);dot(13,5,bud)
+        break
+      case 'tree':
+        line(7,13,8,6,ink,2);line(7,12,4,8,brass);line(8,10,11,8,brass)
+        box(8,8,1,6,brass);line(5,14,11,14,pine);box(4,13,2,1,bud)
+        for(const [x,y,r]of [[4,7,4],[11,7,4],[7,5,4],[10,4,3],[5,5,3]]){
+          oval(x,y,r,r,plum);oval(x,y-1,r-1,r-1,'#df4d66')
+          box(x-2,y-2,3,2,rose);box(x-1,y-3,2,1,'#ffdcae')
+        }
+        box(6,8,2,1,rose);dot(13,6,ivory);dot(3,4,paper)
+        break
+      case 'book':
+        box(2,2,12,13,ink);box(2,2,11,12,brass);box(3,11,10,3,paper);box(4,12,9,1,honey)
+        box(2,1,12,11,indigo);box(3,1,10,10,blue);box(4,1,1,10,cloud)
+        for(const y of [2,5,8])box(2,y,3,1,ivory)
+        box(9,2,3,7,ivory);box(10,3,1,3,brass);dot(10,7,cinnabar)
+        box(7,12,2,3,vermilion)
+        break
+      case 'soul':
+        poly(indigo,3,15,6,13,2,11,1,6,5,9,5,5,12,0,10,6,13,4,14,8,12,13,10,15)
+        poly(blue,5,14,3,9,6,10,6,6,10,3,9,9,13,6,12,11,9,14)
+        poly(water,5,11,7,10,7,8,9,6,9,11,12,9,9,14,7,14)
+        oval(8,11,2,2,paper);dot(4,4,jade);dot(1,11,water)
+        break
+      case 'rain':
+        for(const [x,y,r]of [[4,6,4],[11,6,4],[7,5,4]]){
+          oval(x,y,r,r,indigo);oval(x,y-1,r-1,r-1,blue)
+          oval(x,y-2,r-2,r-2,cloud)
+        }
+        box(3,7,10,2,blue);box(4,4,2,1,paper)
+        for(const [x,y]of [[4,10],[9,10],[13,10]]){
+          line(x,y,x-2,y+3,blue,2);line(x,y,x-2,y+3,water);dot(x,y,paper)
+        }
+        break
+      case 'bridge':
+        box(0,11,16,3,blue);box(6,10,5,1,water);box(0,14,5,1,water)
+        box(3,12,3,1,cloud);box(12,13,3,1,water)
+        poly(ink,0,8,4,4,11,4,15,8,15,12,11,12,10,9,6,9,4,12,0,12)
+        poly(brass,0,9,4,5,11,5,15,9,15,11,12,11,10,8,6,8,3,11,0,11)
+        path(honey,0,9,5,5,10,5,15,9)
+        path(cinnabar,0,6,5,2,10,2,15,6)
+        for(const x of [1,5,10,14]){
+          const y=x===1||x===14?4:1
+          box(x,y,1,4,vermilion);dot(x,y,ivory)
+        }
+        break
+      case 'home':
+        box(2,7,12,7,ink);box(3,7,10,6,brass);box(4,8,8,5,ivory)
+        box(5,9,5,5,cinnabar);box(7,9,2,5,ink);box(1,13,14,2,indigo)
+        box(4,13,7,1,cloud)
+        poly(indigo,0,5,3,5,7,1,9,1,13,5,15,5,14,9,1,9)
+        poly(teal,0,5,4,5,8,1,12,5,15,5,14,7,1,7)
+        path(jade,0,5,4,5,8,1,12,5,15,5);box(1,7,14,1,honey);dot(8,1,paper)
+        break
+      case 'lotus':
+        oval(8,12,7,2,teal);box(3,12,4,1,jade);box(9,13,4,1,jade)
+        poly(plum,7,13,2,9,0,5,5,6,5,4,8,1,11,4,11,6,15,5,14,9,9,13)
+        poly('#ed5672',8,12,2,8,1,6,5,7,8,11,6,6,8,2,10,6,9,11,12,7,14,6,13,9)
+        path('#ffb59f',2,6,5,8,7,11);path(rose,13,6,11,8,9,11)
+        box(7,4,2,5,'#ffb8bd');box(7,9,3,2,honey);dot(8,9,paper)
+        break
+      case 'bag':
+        poly(ink,2,13,1,9,5,5,3,1,12,1,11,5,14,8,14,12,12,15,5,15)
+        poly(brass,3,12,2,9,6,5,4,2,11,2,10,5,13,9,13,12,11,14,5,14)
+        oval(7,10,4,3,honey);line(4,9,6,7,ivory)
+        box(4,4,9,2,cinnabar);box(5,4,6,1,rose)
+        box(6,8,5,5,brass);box(6,8,4,4,vermilion);box(7,9,2,2,ivory);dot(6,8,paper)
+        break
+      case 'gear':
+        for(const [x,y]of [[6,0],[11,2],[12,6],[11,11],[6,12],[1,10],[0,6],[1,2]]){
+          box(x,y,4,4,ink);box(x,y,3,3,brass);box(x,y,2,2,ivory)
+        }
+        oval(8,8,6,6,ink);oval(8,8,5,5,brass);oval(7,7,4,4,honey)
+        path(paper,3,7,5,4,8,3);oval(8,8,3,3,ink);oval(8,8,2,2,teal);dot(7,7,jade)
+        break
+      case 'eye':
+        poly(ink,0,7,5,3,11,3,15,7,15,9,10,13,5,13,0,9)
+        poly(ivory,1,8,5,4,10,4,14,8,10,12,6,12)
+        oval(8,8,4,4,teal);oval(8,8,3,3,jade);oval(8,8,2,2,ink)
+        box(6,5,2,2,paper);dot(9,9,cloud);dot(8,1,honey);dot(8,14,honey)
+        break
+      case 'people':
+        for(const [x,y,c,t]of [[11,6,cinnabar,rose],[5,7,teal,jade]]){
+          oval(x,y+5,4,3,ink);oval(x,y+5,3,2,c);line(x-2,y+3,x,y+6,t)
+          oval(x,y,3,4,ink);oval(x,y+1,2,2,honey)
+          line(x-2,y,x,y-1,ink);dot(x-1,y+1,ivory)
+          box(x-1,y-6,3,3,ink);box(x-1,y-4,3,1,t)
+        }
+        break
+      case 'mountain':
+        poly(indigo,0,14,3,7,5,9,9,1,15,14)
+        poly(blue,4,13,9,2,10,9,14,13)
+        poly(cloud,6,9,9,2,12,9,9,7,8,9,8,7)
+        line(7,6,9,2,paper);line(0,13,4,9,teal,2);line(8,13,13,8,teal,2)
+        line(0,13,4,9,jade);line(8,13,13,8,jade);box(2,14,12,1,pine);box(1,3,3,1,paper)
+        break
+      case 'scroll':
+        box(4,1,9,13,brass);box(4,2,8,11,honey);box(5,2,6,11,ivory)
+        box(1,1,13,2,cinnabar);box(2,1,11,1,rose);box(3,1,2,3,paper)
+        box(2,12,12,3,brass);box(3,12,10,2,honey);box(4,12,7,1,paper)
+        for(const [x,y,h]of [[6,5,4],[8,4,3],[10,4,5]])box(x,y,1,h,ink)
+        box(8,9,2,2,vermilion);dot(8,9,cinnabar)
+        break
+      case 'bowl':
+        box(5,11,6,3,ink);box(6,12,4,1,jade)
+        poly(indigo,0,6,15,6,13,11,10,13,5,13,2,11)
+        poly(teal,1,7,14,7,12,10,9,12,6,12,3,10)
+        oval(8,7,7,2,cloud);oval(8,6,5,1,brass)
+        for(const x of [4,7,10]){box(x,3,1,2,ivory);box(x+1,1,1,2,paper)}
+        box(4,9,3,1,jade)
+        break
+      case 'boot':
+        poly(ink,2,1,10,1,9,8,14,10,15,14,4,14,2,12)
+        poly('#854039',3,2,9,2,7,9,12,10,14,13,4,13,3,11)
+        box(2,1,9,3,brass);box(2,1,8,1,ivory);box(3,2,6,1,honey)
+        box(4,5,2,5,cinnabar);line(4,12,13,12,honey);line(9,10,12,11,rose)
+        break
+      case 'flag':
+        box(2,1,2,14,brass);box(2,2,1,11,ivory);box(1,1,4,2,honey)
+        poly(cinnabar,4,2,8,1,13,3,15,2,13,6,15,10,11,10,7,8,4,9)
+        poly(vermilion,4,3,8,2,12,4,14,4,11,6,13,9,8,7,4,8)
+        box(7,4,3,3,honey);dot(8,5,paper)
+        break
+      case 'drop':
+      default:
+        poly(indigo,7,1,9,1,14,9,13,13,10,15,5,15,2,12,2,8)
+        poly(blue,8,1,13,9,12,12,9,14,5,13,3,10,4,7)
+        poly(water,7,4,11,10,9,13,6,13,4,10,5,7)
+        box(5,8,2,3,paper);dot(6,7,paper);dot(9,12,jade)
+    }
+    g.restore()
+  }
+  globalThis.GuiSprites=Object.freeze({draw,portrait,icon})
+})()
+
+</script>
+  <script>
+// 画面只读取结算结果。沿路行走仅作过渡，不触发事件。
+;(function(){
+  'use strict'
+  const {sites,roads,width,height,create}=GuiAtlas
+  const plane=document.getElementById('plane'), map=document.getElementById('map')
+  const land=document.getElementById('land'), ctx=land.getContext('2d')
+  const spots=document.getElementById('spots'), walkers=document.getElementById('walkers')
+  const still=matchMedia('(prefers-reduced-motion: reduce)')
+  const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
+  const place=(el,x,y)=>{el.style.left=x/width*100+'%';el.style.top=y/height*100+'%'}
+  let atlas,world,scene,target,persons=[],highlight
+  let magnify=1,scale,left,top,drag,ignoreClick=false
+  const camera={x:320,y:180}
+  function layout(){
+    const W=innerWidth,H=innerHeight
+    scale=Math.min(Math.max(W/width,H/height),W/457,H/268)*magnify
+    const size=(n,unit,c)=>{
+      const margin=Math.min(0,n-unit*scale)
+      return Math.round(margin===0?(n-unit*scale)/2:clamp(n/2-c*scale,margin,0))
+    }
+    left=size(W,width,camera.x);top=size(H,height,camera.y)
+    camera.x=(W/2-left)/scale;camera.y=(H/2-top)/scale
+    Object.assign(plane.style,{width:width*scale+'px',height:height*scale+'px',left:left+'px',top:top+'px'})
+    plane.style.setProperty('--person',Math.max(26,18*scale)+'px')
+    const panel=document.getElementById('panel').getBoundingClientRect()
+    for(const el of plane.querySelectorAll('button')){
+      const r=el.getBoundingClientRect()
+      const covered=panel.width>0&&r.right>panel.left-6&&r.bottom>panel.top-6&&r.top<panel.bottom+6
+      el.tabIndex=covered||r.left<0||r.right>W||r.top<0||r.bottom>H?-1:0
+      if(el.classList.contains('site'))el.style.visibility=el.tabIndex===-1?'hidden':''
+    }
+  }
+  function zoom(factor,x=innerWidth/2,y=innerHeight/2){
+    const m=clamp(magnify*factor,1,3)
+    camera.x+=(x-innerWidth/2)*(1-magnify/m)/scale
+    camera.y+=(y-innerHeight/2)*(1-magnify/m)/scale
+    magnify=m;layout()
+  }
+  function fit(){
+    magnify=1;camera.x=320;camera.y=180;layout()
+  }
+  function center(site,closeup=false){
+    if(!sites[site])return
+    const {x,y}=sites[site]
+    const panel=document.getElementById('panel')
+    const edge=panel.hidden?innerWidth:panel.getBoundingClientRect().left
+    const px=x*scale+left,py=y*scale+top
+    if(closeup||px>edge-60||px<60||py<100||py>innerHeight-100){
+      const old=magnify
+      if(closeup)magnify=Math.max(magnify,1.7)
+      else if(px>edge-60&&edge<innerWidth)magnify=Math.max(magnify,1.45)
+      camera.x=x+(innerWidth-edge)*old/(2*scale*magnify)
+      camera.y=y
+      layout()
+    }
+  }
+  addEventListener('resize',layout)
+  map.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false})
+  map.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return
+    drag={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y}
+    ignoreClick=false
+  })
+  map.addEventListener('pointermove',e=>{
+    if(!drag)return
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    if(!ignoreClick&&Math.hypot(dx,dy)<5)return
+    if(!ignoreClick){map.setPointerCapture(e.pointerId);map.classList.add('dragging')}
+    ignoreClick=true
+    camera.x=drag.cx-dx/scale;camera.y=drag.cy-dy/scale;layout()
+  })
+  const release=()=>{drag=null;map.classList.remove('dragging')}
+  addEventListener('pointerup',release);addEventListener('pointercancel',release)
+  map.addEventListener('click',e=>{if(ignoreClick&&e.detail)e.stopPropagation()},true)
+
+  function route(a,b){
+    const road=roads.find(r=>(r.from===a&&r.to===b)||(r.from===b&&r.to===a))
+    if(!road)return route(a,2).concat(route(2,b).slice(1))
+    return road.from===a?road.points:road.points.slice().reverse()
+  }
+  function travel(a,b,start){
+    const path=route(a,b)
+    let length=0
+    const points=path.map(([x,y],i)=>{
+      if(i)length+=Math.hypot(x-path[i-1][0],y-path[i-1][1])
+      return {x,y,length}
+    })
+    return now=>{
+      const d=(now-start)*.28
+      if(d>=length)return null
+      const i=points.findIndex(p=>p.length>Math.max(0,d))
+      const p=points[i-1],q=points[i]
+      const f=(d-p.length)/(q.length-p.length)
+      return [p.x+f*(q.x-p.x),p.y+f*(q.y-p.y)]
+    }
+  }
+  function update(w,focus,selected){
+    const fresh=world!==w
+    if(fresh){atlas=create(w.seed);world=w;persons=[];fit()}
+    scene={year:124+Math.floor(w.t/4),season:w.t%4,bridge:!w.damage,grove:GuiWorld.grove(w),
+      prosperity:w.places.map(a=>a.health<4?0:a.health>=8?2:1)}
+    target=focus;highlight=selected
+    spots.replaceChildren();walkers.replaceChildren()
+    const old=persons;persons=[]
+    const now=performance.now()
+    sites.forEach(({x,y},i)=>{
+      const a=w.places[i],btn=document.createElement('button')
+      btn.dataset.do='site';btn.dataset.id=i
+      btn.className='site'+(i===target?' selected':'')
+      const tag=i===2&&w.damage?'断桥':a.short?'缺药':i===0&&w.tree?['','新芽','幼树','灵桃'][scene.grove]:''
+      btn.innerHTML=a.name+(tag?'<em class="'+(a.short||i===2?'warning':'')+'">'+tag+'</em>':'')
+      spots.append(btn);place(btn,x,y+5)
+      const group=GuiWorld.at(w,i)
+      group.forEach((p,j)=>{
+        const hit=document.createElement('button')
+        hit.className='person'
+        hit.dataset.do='person';hit.dataset.id=p.id
+        hit.setAttribute('aria-label',p.name+'，'+a.name)
+        hit.title=p.name+' · '+p.age+' 岁 · '+GuiWorld.levels[p.level]
+        walkers.append(hit)
+        const last=old.find(q=>q.p.id===p.id)
+        const move=last&&!still.matches?(last.p.site===i?last.move:travel(last.p.site,i,now)):null
+        persons.push({hit,p:{...p,basket:w.bag.owner===p.id},x:x+(j-(group.length-1)/2)*20-(i===2&&w.damage?29:0),y:y+1,move})
+      })
+    })
+    ctx.imageSmoothingEnabled=false
+    draw(now);layout()
+  }
+  let lastDraw=0
+  function draw(now){
+    lastDraw=now
+    const t=still.matches?0:now/1000
+    atlas.draw(ctx,scene,t)
+    for(const q of persons){
+      const pos=q.move?.(now)
+      if(!pos)q.move=null
+      const [x,y]=(pos||[q.x,q.y]).map(Math.round)
+      if(q.x0!==x||q.y0!==y){place(q.hit,x,y);q.x0=x;q.y0=y}
+      GuiSprites.draw(ctx,q.p,x,y,pos?t:0)
+      if(q.p.id===highlight){
+        const h=y-26+Math.round(Math.sin(4*t))
+        ctx.fillStyle='#38191b'
+        for(let i=0;i<6;i++)ctx.fillRect(x-5+i,h+i,11-2*i,2)
+        for(let i=0;i<4;i++){
+          ctx.fillStyle=i?'#ffbc44':'#fff4a2'
+          ctx.fillRect(x-3+i,h+i+1,7-2*i,1)
+        }
+      }
+    }
+  }
+  function loop(now){
+    if(scene&&!still.matches&&!document.hidden&&now-lastDraw>=60)draw(now)
+    requestAnimationFrame(loop)
+  }
+  requestAnimationFrame(loop)
+  globalThis.GuiMap={update,zoom,fit,center}
+})()
+
+</script>
+  <script>
+// 独立样卷，不访问正式存档。所有改变世界的操作都经过 GuiWorld.act。
+;(function(){
+  'use strict'
+  const G=GuiWorld,M=GuiMap,$=id=>document.getElementById(id)
+  const panel=$('panel'),dialog=$('confirm'),file=$('importFile')
+  const names=G.locations, speeds=[1,2,4]
+  let w=G.create(),page=null,trail=[],speed=0,clock=null,toastTimer,confirmDo,readTicket=0
+  const player=()=>G.current(w)
+  const ended=()=>w.t>=G.maxTime||w.commands.length>=G.maxInputs
+  const featured=()=>player()||w.people[w.waiting]||G.list(w).find(p=>p.soul===0)||G.list(w)[0]
+  const icon=k=>k?'<canvas class="ico" data-icon="'+k+'" width="16" height="16"></canvas>':''
+  const face=p=>'<canvas class="portrait" data-p="'+p.id+'" width="48" height="48"></canvas>'
+  const title=p=>p.age<16?'孩童':p.role
+  function write(element,content){
+    element.innerHTML=content
+    for(const c of element.querySelectorAll('canvas[data-icon]'))GuiSprites.icon(c.getContext('2d'),c.dataset.icon)
+    for(const c of element.querySelectorAll('canvas[data-p]')){
+      const p=w.people[c.dataset.p]
+      GuiSprites.portrait(c.getContext('2d'),{...p,basket:p.id===w.bag.owner})
+    }
+  }
+  function button(k,text,id=null,cls='',disabled='',tip=''){
+    return '<button data-do="'+k+'"'+(id===null?'':' data-id="'+id+'"')+' class="'+cls+'"'+
+      (disabled?' disabled':'')+(disabled||tip?' title="'+(disabled||tip)+'"':'')+'>'+text+'</button>'
+  }
+  const btn=(k,label,key='',id=null,cls='',why='')=>button(k,icon(key)+label,id,cls,why)
+  const act=(k,label,key,id=null,cls='')=>btn(k,label,key,id,cls,G.reason(w,k,id))
+  const grid=(s,n='')=>'<div class="grid '+n+'">'+s+'</div>'
+  const stack=s=>'<div class="stack">'+s+'</div>'
+  const note=s=>'<p class="note">'+s+'</p>'
+  const para=s=>'<p>'+s+'</p>'
+  const row=(k,id,img,main,sub)=>button(k,img+'<span>'+main+'<small>'+sub+'</small></span>',id,'row')
+  const item=p=>row('person',p.id,face(p),p.name+' · '+title(p),names[p.site]+'　'+p.age+' 岁 · '+G.levels[p.level]+(p.death!==null?' · 已故':p.id===w.actor?' · 入世':''))
+  const story=e=>row('event',e.id,icon(e.kind),e.title,G.date(e.t)+'　'+e.source+' · '+names[e.site])
+  const local=i=>btn('site',names[i],i===2?'bridge':'home',i)
+  const ongoing=p=>p.prev!==null&&p.echo===null
+  function pages(items,fn,limit=5){
+    if(!items.length)return note('还没有记载。')
+    const n=Math.ceil(items.length/limit),i=page.index=Math.min(n-1,page.index||0)
+    const rows=stack(items.slice(i*limit,(i+1)*limit).map(fn).join(''))
+    return rows+(n===1?'':'<div class="pages">'+button('prev','‹ 上一页',null,'',i===0?'已到卷首':'')+
+      (i+1)+' / '+n+button('more','下一页 ›',null,'',i===n-1?'已到卷尾':'')+'</div>')
+  }
+  function person(p){
+    const self=w.actor===p.id,dead=p.death!==null,child=p.age<16
+    const prev=w.people[p.prev],a=w.places[p.site]
+    const bio='<div class="lead">'+face(p)+'<div><b>'+p.name+'</b>　'+p.sex+' · '+title(p)+
+      '<small>第 '+p.life+' 世　'+(dead?'享年 ':'')+p.age+' 岁'+(dead?'':' / 寿限 '+p.span)+
+      '</small><small>'+a.name+'　'+G.levels[p.level]+(p.level<3&&!dead?' '+p.qi+'/2':'')+'　随身药 '+p.herb+'</small></div></div>'
+    const links=grid(btn('life','历世录','book',p.id)+btn('bag','旧药篓','bag'))
+    const last=dead?w.events[p.death]:w.events.findLast(e=>e.people.includes(p.id))
+    if(!self){
+      const next=w.people.find(q=>q.prev===p.id)
+      const follow=(prev?btn('person','前世 · '+prev.name,'',prev.id):'')+(next?btn('person','来世 · '+next.name,'',next.id):'')
+      const hint=p.id===0&&!w.tree&&!dead?note('烟溪村还留着一颗灵桃核。接手青禾，替后人种一株桃树。'):''
+      return [dead?'故人':'人物',bio+hint+(last?story(last):'')+links+grid(local(p.site)+btn('deeds','此生行迹','scroll',p.id))+
+        (follow?grid(follow):'')+(dead?'':w.actor!==null?para('先将'+player().name+'交还天道，再接手此人。'):act('enter','入世 · '+p.name,'soul',p.id,'primary'))]
+    }
+    let choices=''
+    if(child){
+      choices=note((prev?'前世是'+prev.name+'。':'')+'年满十六岁才能独自行动。成长期间，世事照常发生。')+
+        btn('grow','长至十六岁','sun',null,'primary')
+    }else{
+      if(ongoing(p)){
+        choices=G.reason(w,'return')&&w.damage?btn('wait','等桥通，再归乡','bridge',null,'primary'):
+          act('return','重返故乡 · '+names[prev.home],'home',null,'primary')
+      }else if(p.echo!==null)choices=btn('echo','回望归乡那天','soul',p.id)
+      else if(!w.tree&&p.site===0)choices=act('sow','种下灵桃','tree',null,'primary')
+      else if(p.site===2&&w.damage)choices=act('fix','修补东渡桥','bridge',null,'primary')
+      else if(w.bag.site===p.site)choices=act('take','领回旧药篓','bag',null,'primary')
+      else if(p.site===0&&w.tree)choices=btn('tree','故乡灵桃 · '+['','新芽','幼树','成荫'][G.grove(w)],'tree')
+      const hint=p.level===3?'本卷修行已至筑基。':p.herb?p.qi?'再用一份药修炼即可破境。':'修炼一次耗药一份，两次破境延寿四年。':'随身无药，先采药，或去有药的地方。'
+      choices+=para(hint+'<br>每次行动过一季。此地余药 <b>'+a.herb+'</b> 份。')+
+        grid(act('pick','采药','herb')+act('practice','修炼','lotus',null,p.herb&&p.level<3?'primary':'')+
+        act('give','捐药','bowl')+btn('go','动身','boot'))
+    }
+    return ['修仙人生',bio+choices+links+grid(act('exit','交还天道','eye')+btn('rest','度过余生','sun'))]
+  }
+  function site(i){
+    const a=w.places[i],p=player(),r=a.last
+    const ledger=r?'结算前 '+r.before+'，收成 '+r.harvest+'，灵桃 '+r.bonus+
+      '，调运 '+(r.trade>0?'+':'')+r.trade+'，日用 '+r.used+'/'+r.demand+'，损耗 '+r.expired+'。结余 '+r.end+'。'+
+      (a.herb===r.end?'':'结算后又'+(a.herb>r.end?'添':'少')+'了 '+Math.abs(a.herb-r.end)+' 份。'):'下一季起可查收支。'
+    let extra=''
+    if(i===0)extra=w.tree?btn('tree','查看灵桃 · 累计收药 '+w.tree.yield,'tree'):
+      p?.site===0?act('sow','种下灵桃','tree'):para('桃核还在村里，等人播种。')
+    if(i===2)extra=note(w.damage?'东西断行，桥工还差 '+w.damage+' 段。每季自修一段，石匠也会帮忙。':'两岸通行。百草谷可向对岸送药。')+
+      grid((w.bridgeEvent!==null?btn('event','最近桥讯','bridge',w.bridgeEvent):'')+(p?.site===2&&w.damage?act('fix','修桥','bridge'):w.damage?btn('wait','等桥通','sun'):''))
+    return [a.name,'<h3>公仓药材 '+a.herb+'　民生 '+a.health+'/10'+(a.short?'　缺药 '+a.short:'')+'</h3>'+
+      para(ledger)+extra+grid(btn('locals','在此 '+G.at(w,i).length+' 人','people',i)+btn('chronicle','地方志','book',i)+
+      act('rain','降甘霖 −1','rain',i)+(p&&p.site!==i?act('walk','到这里','boot',i):p?btn('person',p.name,'soul',p.id):btn('powers','天道','eye')))+
+      (i===2?act('flood','引山洪 −1','rain',null,'danger'):'')]
+  }
+  function detail(e){
+    const after=w.events.filter(x=>x.cause===e.id)
+    const who=e.people.map(id=>btn('person',w.people[id].name,'people',id)).join('')
+    return ['历世录','<small>'+G.date(e.t)+' · '+e.source+'</small><h3>'+e.title+'</h3>'+note(e.body)+
+      grid(local(e.site)+who)+grid((e.cause!==null?btn('event','关联前事','scroll',e.cause):'')+
+      (after.length?btn('following','后续 '+after.length+' 条','book',e.id):''))+
+      (e.kind==='bag'?btn('bag','追查旧药篓','bag'):e.kind==='tree'?btn('tree','回到树下','tree'):'')]
+  }
+  function contents({key,id}){
+    const p=player(),q=w.people[id],e=w.events[id],tree=w.tree
+    const logs=(label,test)=>[label,pages(w.events.filter(test).reverse(),story)]
+    const list=G.list(w)
+    switch(key){
+      case 'person':return person(q)
+      case 'people':return ['众生 · '+list.length+' 人在世',pages(list,item,6)+(w.queue.length?para(w.queue.length+' 个神魂正在等候转生。'):'')]
+      case 'site':return site(id)
+      case 'locals':return [names[id]+' · 在此的人',pages(G.at(w,id),item,6)]
+      case 'life':return logs(q.name+' · 历世录',x=>x.people.some(i=>w.people[i].soul===q.soul))
+      case 'deeds':return logs(q.name+' · 此生',x=>x.people.includes(id)&&(q.death===null||x.id<=q.death))
+      case 'chronicle':return logs(names[id]+' · 地方志',x=>x.site===id)
+      case 'following':return logs('关联后事',x=>x.cause===id)
+      case 'event':return detail(e)
+      case 'log':return ['历世录',grid(btn('interventions','天道干预','rain')+btn('bag','旧药篓','bag'))+
+        pages(w.events.slice().reverse(),story,4)]
+      case 'interventions':return logs('天道干预',x=>x.source==='天道')
+      case 'baglog':return logs('药篓流转',x=>x.kind==='bag')
+      case 'bag':{
+        const owner=w.people[w.bag.owner]
+        const neighbors=owner&&owner===p?G.at(w,p.site).filter(a=>a!==p):[]
+        return ['旧药篓',note('如今由<b>'+G.holder(w)+'</b>保管。持篓一次最多采两份药。')+
+          story(w.events[w.bag.last])+grid((owner?btn('person','找'+owner.name,'people',owner.id):local(w.bag.site))+btn('baglog','流转记录','scroll'))+
+          (p&&w.bag.site===p.site?act('take','取出旧药篓','bag',null,'primary'):'')+
+          (neighbors.length?para('也可把药篓交给同在此地的人。')+grid(neighbors.map(a=>act('pass','交给'+a.name,'',a.id)).join('')):'')]
+      }
+      case 'tree':return ['烟溪灵桃',note(w.people[tree.who].name+'于'+G.date(tree.start)+'种下。'+
+        (tree.ripe===null?'还需 '+(tree.start+16-w.t)+' 季成荫。':'每年春秋各收两份药，已为全村收药 <b>'+tree.yield+'</b> 份。'))+
+        story(w.events[tree.planting])+(tree.ripe!==null?story(w.events[tree.ripe]):btn('ripe','等到成荫','tree'))+
+        grid(local(0)+btn('person','找种树人','people',tree.who))]
+      case 'go':return ['动身',para('出门需要一季。'+(w.damage?'东渡桥断了，暂时不能过河。':''))+
+        stack(names.map((n,i)=>act('walk',n+(i===p.site?' · 身在此地':''),'boot',i)).join(''))+(w.damage?btn('wait','等桥通','bridge'):'')]
+      case 'powers':return ['天道 · '+w.power+' / 3',para('每次消耗一点天意，春天恢复一点。施行时光阴暂停。')+
+        note('选一处降甘霖，立刻给当地公仓添六份药。')+
+        grid(names.map((n,i)=>act('rain',n+' · 药 '+w.places[i].herb,'rain',i)).join(''))+
+        act('flood',w.damage?'东渡桥已断':'引山洪 · 冲断东渡桥','bridge',null,'danger')+
+        btn('interventions','干预记录','book')]
+      case 'skip':return ['快进',para('乡人照常行动。入世时你留在原地，寿尽时停下。')+
+        grid(btn('year','一年','sun')+btn('decade','十年','sun')+(w.damage?btn('wait','等桥通','bridge'):'')+
+        (tree&&tree.ripe===null?btn('ripe','等桃成荫','tree'):'')+(p?.age<16?btn('grow','长至十六','people'):'')+
+        (p?btn('rest','度过余生','soul',null,'wide'):''))]
+      case 'death':return ['一世终了',item(q)+note(w.events[q.death].body)+para('旧药篓由'+G.holder(w)+'保管。神魂仍记得'+names[q.home]+'。')+
+        grid(btn('life','历世录','book',id)+btn('bag','查旧药篓','bag'))+
+        btn('birth','转世 · 选择出生地','soul',null,'primary')+act('release','交还天道 · 一年后自行转生','eye')]
+      case 'birth':return ['再入轮回',note('从零岁开始，前世的修为与随身药不会带走。十六岁后可重返'+names[w.people[w.waiting].home]+'。')+
+        stack(names.map((n,i)=>act('rebirth',n+(i===w.people[w.waiting].home?' · 前世故乡':''),'home',i)).join(''))]
+      case 'echo':return ['重返故乡','<small>'+G.date(w.events[q.echo].t)+'　'+names[w.events[q.echo].site]+'</small>'+
+        '<h3>'+q.name+' · 第 '+q.life+' 世</h3>'+note(w.events[q.echo].body)+
+        grid(btn('person','前世 · '+w.people[q.prev].name,'soul',q.prev)+btn('bag','追查药篓','bag')+
+        (tree&&w.events[q.echo].site===0?btn('tree','去桃树下','tree'):local(w.events[q.echo].site))+btn('life','历世行迹','scroll',id))+btn('person','继续今生','lotus',id,'primary')]
+      case 'menu':return ['长生纪 · 归乡',para('独立试玩　种子 '+w.seed+' · 已过 '+Math.floor(w.t/4)+' 年<br>关页即散，想留住此卷请先导出。')+
+        btn('guide','怎么玩','book')+grid(btn('export','导出样卷','scroll')+btn('import','读入样卷','bag'))+
+        '<label>开局种子<input id="seed" type="number" min="1" max="9999" value="'+w.seed+'"></label>'+
+        btn('reset','另开一卷','mountain')+para('仅接受本原型的记录。每卷最多三百年或六千次操作。')]
+      case 'guide':return ['归乡 · 怎么玩',note('开场点左下角，接手沈青禾。先种灵桃，再采药、修炼两次。打开天道，看看一场山洪会改变什么。')+
+        para('点人物可查生平，点地名可看收支。想只看众生，交还天道后点播放。')+
+        para('想看下一世，入世后点「度过余生」。转世，长至十六，再回故乡查桃树和旧药篓。')+
+        para('滚轮缩放，拖动舆图。空格播放，→ 下一季，Esc 返回，C 回全图。')+
+        btn('close','回到山河','eye',null,'primary')]
+      case 'end':return ['本卷已尽',note('已到'+(w.t>=G.maxTime?'三百年':'六千次操作')+'的上限。可继续查阅旧事，或导出样卷。')+btn('export','导出样卷','scroll')+btn('menu','另开一卷','mountain')]
+    }
+  }
+  function hud(){
+    const p=featured(),e=w.events.at(-1),waiting=w.waiting!==null
+    const mode=ended()?'卷终':waiting?'待渡':w.actor===null?'天道观世':'修仙人生'
+    write($('stamp'),button('guide',icon('sun')+'<span><small>归乡 · '+mode+'</small><b>'+G.date(w.t)+'</b></span>',null,'frame','','试玩指南')+
+      button('event',icon(e.kind)+e.title+' ›',e.id,'news'))
+    write($('nav'),btn('people','众生','people')+btn('powers','天道 '+w.power,'eye')+btn('log','历世录','book')+btn('menu','样卷','gear'))
+    const name=p?p.name:'再等一季',intro=p?names[p.site]+' · '+p.age+' 岁 · '+G.levels[p.level]:'暂无生灵在世'
+    const k=ended()?'end':waiting?'death':!p?'next':player()?'person':'enter'
+    write($('hero'),button(k,(p?face(p):icon('soul'))+'<span><b>'+name+'</b><small>'+intro+'</small></span><mark>'+
+      (ended()?'卷终':waiting?'轮回':!p?'等待':player()?'行动':'入世')+' ›</mark>',p?.id??null,'frame'))
+    const why=G.reason(w,'next')
+    write($('time'),button('play',clock?'Ⅱ 暂停':'▶ 播放',null,'',why,'空格')+
+      button('next','下一季',null,'',why,'方向键 →')+button('speed',speeds[speed]+'×',null,'','','切换速度')+
+      button('skip','快进 »',null,'',why))
+  }
+  function render(recenter=false){
+    const focused=document.activeElement?.closest('button')
+    const group=focused?.parentElement?.closest('[id]')?.id
+    const keyboard=focused?.matches(':focus-visible')
+    hud()
+    panel.hidden=!page
+    if(page){
+      const [header,body]=contents(page)
+      write(panel,'<div class="heading">'+(trail.length?button('back','‹',null,'plain','','返回'):'')+
+        '<h2>'+header+'</h2>'+button('close','×',null,'plain','','关闭')+'</div>'+body)
+      panel.scrollTop=0
+    }else panel.replaceChildren()
+    const personId=page?.key==='person'?page.id:featured()?.id
+    const site=page?.key==='site'?page.id:page?.key==='event'?w.events[page.id].site:
+      page?.key==='tree'?0:page?.key==='echo'?w.events[w.people[page.id].echo].site:w.people[personId]?.site
+    M.update(w,page?site:null,personId)
+    if(recenter&&site!==undefined)M.center(site,page?.key==='tree'||page?.key==='echo')
+    if(keyboard){
+      const same=group&&$(group)?.querySelector('button[data-do="'+focused.dataset.do+'"]'+
+        (focused.dataset.id?'[data-id="'+focused.dataset.id+'"]':'')+':not(:disabled)')
+      const fallback=page?panel.querySelector('button:not(.plain):not(:disabled)'):$('hero').querySelector('button')
+      ;(same||fallback)?.focus({preventScroll:true})
+    }
+  }
+  function tell(text){
+    clearTimeout(toastTimer)
+    $('notice').textContent=text
+    $('notice').hidden=!text
+    if(text)toastTimer=setTimeout(()=>$('notice').hidden=true,3900)
+  }
+  function stop(){
+    clearInterval(clock);clock=null
+  }
+  function open(key=null,id=null,root=false){
+    stop()
+    if(root||!key)trail=[]
+    else if(page){trail.push(page);if(trail.length>36)trail.shift()}
+    page=key?{key,id,index:0}:null
+    render(!!page)
+  }
+  function ask(title,text,label,yes){
+    stop();hud()
+    confirmDo=yes
+    write(dialog,'<h2 id="question">'+title+'</h2>'+para(text)+grid(btn('no','取消')+btn('yes',label,'',null,'primary')))
+    dialog.showModal()
+  }
+  function finish(key,id,info){
+    if(ended())open('end',null,true)
+    else if(w.waiting!==null)open('death',w.waiting,true)
+    else open(key,id,true)
+    tell(info||'')
+  }
+  function perform(k,id=null){
+    const before=w.events.length,p=player()
+    G.act(w,k,id)
+    const e=w.events[before]
+    if(k==='return')finish('echo',p.id)
+    else if(k==='rain'||k==='flood')finish('site',e.site,e.title)
+    else if(k==='exit'||k==='release')finish(null,null,k==='exit'?p.name+'将自行生活。':'一年后，神魂将自行转生。')
+    else if(k==='pass'||k==='take')finish('bag',null,e.title)
+    else finish('person',w.actor,k==='enter'?'':e?.title)
+  }
+  function advance(k){
+    const p=player(),start=w.t
+    const until={next:start+1,year:start+4,decade:start+40,wait:start+4,
+      grow:p?.birth+64,ripe:w.tree?.start+16,rest:G.maxTime}[k]
+    while(w.t<until&&!G.reason(w,'next')){
+      G.act(w,'next')
+      if(k==='wait'&&!w.damage)break
+    }
+    if(ended()||w.waiting!==null)return finish()
+    if(k==='next'&&clock){render();return}
+    if(k==='ripe')finish('tree')
+    else if(k==='wait'&&!p)finish('site',2)
+    else if(k==='next'&&page?.key==='site')finish('site',page.id)
+    else if(p&&page)finish('person',p.id)
+    else finish()
+  }
+  function play(){
+    if(clock){stop();hud();return}
+    if(G.reason(w,'next')){finish();return}
+    open()
+    clock=setInterval(()=>advance('next'),2000/speeds[speed])
+    hud()
+  }
+  function save(){
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([G.dump(w)],{type:'application/json'}))
+    a.download='归乡-'+w.seed+'-'+w.t+'.json'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),12000)
+  }
+  function replace(next){
+    w=next
+    finish(w.actor===null?null:'person',w.actor)
+  }
+  file.addEventListener('change',async()=>{
+    const f=file.files[0],ticket=++readTicket
+    if(!f)return
+    try{
+      if(f.size>180000)throw Error()
+      const text=await f.text()
+      if(ticket!==readTicket||dialog.open)return
+      const next=G.restore(text)
+      ask('读入归乡样卷','种子 '+next.seed+'，'+G.date(next.t)+'。当前未导出的进度会丢失。','替换当前卷',()=>replace(next))
+    }catch{if(ticket===readTicket)tell('无法读入。请选本原型导出的完整 JSON 样卷。当前进度已保留。')}
+  })
+  function command(k,id=null){
+    readTicket++
+    if(k==='no'||k==='yes'){
+      const todo=confirmDo
+      confirmDo=null;dialog.close()
+      if(k==='yes')todo()
+      return
+    }
+    if(dialog.open)return
+    tell('')
+    switch(k){
+      case 'back':page=trail.pop()||null;render(true);break
+      case 'close':open();break
+      case 'prev':case 'more':page.index+=k==='prev'?-1:1;render();break
+      case 'minus':case 'plus':M.zoom(k==='plus'?1.25:.8);break
+      case 'fit':M.fit();break
+      case 'play':play();break
+      case 'speed':{
+        const resume=clock!==null
+        stop();speed=(speed+1)%speeds.length
+        if(resume)play();else hud()
+        break
+      }
+      case 'next':case 'year':case 'decade':case 'wait':case 'grow':case 'ripe':
+        stop();advance(k);break
+      case 'rest':ask('度过余生','此后你将留在原地，不再修炼。乡人继续生活，直到寿尽或本卷结束。','快进',()=>advance(k));break
+      case 'flood':ask('引来山洪','消耗一点天意。东渡桥断行，渡口损失最多三份药，两岸暂时不能通商。','引洪',()=>perform(k));break
+      case 'pass':ask('赠出旧药篓','交给'+w.people[id].name+'后，药篓随新主人而去。','赠出',()=>perform(k,id));break
+      case 'enter':case 'exit':case 'walk':case 'sow':case 'practice':case 'give':case 'take':case 'fix':
+      case 'pick':case 'rain':case 'rebirth':case 'release':case 'return':
+        perform(k,id);break
+      case 'export':save();break
+      case 'import':file.value='';file.click();break
+      case 'reset':{
+        const seed=$('seed').valueAsNumber
+        if(!Number.isInteger(seed)||seed<1||seed>9999){tell('请输入 1 至 9999 之间的整数。');break}
+        ask('另开一卷','使用种子 '+seed+' 回到天元 124 年春。当前未导出的进度会丢失。','重开',()=>replace(G.create(seed)))
+        break
+      }
+      default:open(k,id)
+    }
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-do]')
+    if(b&&!b.disabled)command(b.dataset.do,b.dataset.id===undefined?null:Number(b.dataset.id))
+    else if(page&&!b&&e.target.closest('#map'))command('close')
+  })
+  document.addEventListener('keydown',e=>{
+    if(dialog.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
+    if(e.key==='Escape'){
+      e.preventDefault()
+      if(page)command(trail.length?'back':'close')
+      else if(clock)play()
+      return
+    }
+    if(e.target.matches('input'))return
+    const k={' ':'play',ArrowRight:'next',c:'fit',C:'fit','+':'plus','=':'plus','-':'minus','?':'guide'}[e.key]
+    if(!k)return
+    e.preventDefault()
+    if(!e.repeat)command(k)
+  })
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&clock){stop();hud()}})
+  render()
+})()
+
+</script>
+</body>
+</html>
