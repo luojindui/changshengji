@@ -1,0 +1,2311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>归乡 0.2 · 烟溪村纪事</title>
+  <style>
+*{box-sizing:border-box}
+:root{
+  --ink:#101d2b;--night:#192d36;--edge:#ce9d58;--gold:#ffdc87;--mint:#a5e3bf;
+  --soft:#bfd2c7;--text:#fff3cb;--pad:20px;--unit:42px;--gap:10px;--sz:15px;
+  color-scheme:dark;
+  font:var(--sz)/1.6 "PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--text);background:var(--ink)
+}
+body,main{margin:0;position:fixed;inset:0;overflow:hidden;user-select:none}
+[hidden]{display:none!important}
+canvas{image-rendering:pixelated;pointer-events:none;display:block}
+button,input{font:inherit;color:inherit;margin:0;border:0;background:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;min-height:var(--unit);cursor:pointer;white-space:nowrap;font-weight:600;letter-spacing:.03em}
+button:disabled{opacity:.46;cursor:default}
+button:not(:disabled):hover{background-color:#39514d;color:white}
+button:not(:disabled):active{translate:0 2px}
+button:focus-visible,input:focus-visible{outline:3px solid #fff7b9;outline-offset:-2px;z-index:1}
+button img,button span{pointer-events:none}
+main{background:#162e39;touch-action:none;cursor:grab;overflow:clip}
+main.dragging,main.dragging *{cursor:grabbing}
+#plane,#land,#plane button{position:absolute}
+#land{width:100%;height:100%}
+#plane .person{width:var(--person);height:calc(var(--person)*1.18);padding:0;min-height:0;transform:translate(-50%,-100%);background:transparent}
+.person:hover:after,.person:focus-visible:after{content:"";position:absolute;inset:auto 10% -3px;height:3px;background:#ffe585;box-shadow:0 2px #4e2a26}
+#plane .site{
+  background:#172727ed;border:1px solid #e6c27b;box-shadow:0 0 0 2px #231e26,0 4px #16262987;
+  color:#fff3ca;min-height:28px;font-size:clamp(13px,1.1vw,18px);padding:2px 10px;transform:translate(-50%,0);letter-spacing:.13em
+}
+#plane .site:hover,#plane .site.selected{background:#ffe296;color:#182930;border-color:#fff6bf}
+.site em{color:var(--mint);font-style:normal;font-size:.88em;letter-spacing:0}
+.site em.warning{color:#ff9988}
+.site:is(:hover,.selected) em{color:#356849}
+.site:is(:hover,.selected) em.warning{color:#9a3229}
+.frame{
+  position:fixed;background:var(--night);border:2px solid var(--edge);
+  box-shadow:0 0 0 3px #19212a,0 5px 0 1px #16242ca6,inset 0 0 0 2px #493933,inset 0 0 0 3px #3e5651;
+  padding:5px
+}
+.ico{width:24px;height:24px;flex-shrink:0}
+.portrait{width:56px;height:56px;background:#426858;box-shadow:0 0 0 2px #17202d,inset 0 -5px #2a4640;flex-shrink:0}
+#nav,#stamp{position:fixed;top:var(--pad)}
+#nav,#time,#zoom{display:flex;align-items:center;gap:1px}
+#nav,#zoom{right:var(--pad)}
+#nav button+button,#time button+button,#zoom button+button{border-left:1px solid #435451}
+#stamp{left:var(--pad);display:flex;align-items:flex-start;flex-direction:column;gap:10px}
+#stamp .frame,#hero .frame{position:relative;display:flex;gap:12px;text-align:left;padding:8px 14px;line-height:1.4}
+#stamp .frame>.ico{width:38px;height:38px}
+#stamp .frame b,#hero b{display:block;font-size:1.14em;letter-spacing:.05em}
+small{display:block;font-size:.86em;font-weight:500;color:var(--soft);letter-spacing:.04em}
+#stamp .frame small{color:var(--gold);letter-spacing:.16em}
+#stamp .news{background:#11222ae8;color:#fff3cb;min-height:34px;padding:3px 10px;border-left:3px solid var(--gold);box-shadow:0 2px #0a16298c;font-size:.91em}
+#stamp .news:hover{background:#294246}
+#hero,#time,#zoom{position:fixed;bottom:var(--pad)}
+#hero{left:var(--pad)}
+#hero .frame{padding:7px 12px 7px 8px;gap:11px}
+#hero mark{margin-left:5px;font-size:.92em;background:none;color:var(--gold)}
+#time{left:50%;transform:translateX(-50%)}
+#time [data-do=play]{color:var(--gold)}
+#time [data-do=speed]{font-variant-numeric:tabular-nums;color:var(--mint)}
+#zoom button:not([data-do=fit]){font-size:1.4em;line-height:1}
+#notice{
+  position:fixed;bottom:calc(95px + var(--pad));left:var(--pad);max-width:calc(100% - 460px);
+  color:#fff1bf;background:#13232df2;border-left:4px solid var(--gold);padding:9px 14px;pointer-events:none;
+  line-height:1.6;box-shadow:0 3px #181f2b80
+}
+#panel{
+  top:calc(var(--pad) + var(--unit) + 27px);right:var(--pad);
+  width:368px;max-height:calc(100% - 2 * var(--pad) - var(--unit) - 27px);
+  padding:16px;background:#172b32;display:flex;flex-direction:column;gap:var(--gap);overflow:auto;
+  scrollbar-width:thin;overscroll-behavior:contain;scrollbar-color:#cbad6e var(--night);
+}
+body:has(#panel:not([hidden])) #zoom{display:none}
+#panel .heading{display:flex;align-items:center;gap:8px;padding-bottom:9px;border-bottom:2px solid #40544c}
+.heading button{background:#243d40;min-height:32px;width:34px;font-size:1.28em;padding:0}
+h2,h3,p{margin:0}
+h2{font-size:1.18em;letter-spacing:.09em;flex:1;color:var(--gold)}
+h3{font-size:1.08em;letter-spacing:.04em;color:#ffebbf}
+p{line-height:1.75;color:var(--soft);font-size:.95em}
+p b{color:var(--text)}
+.lead,.details{display:flex;align-items:center;gap:12px;padding:4px 2px}
+.lead .portrait{width:64px;height:64px}
+.lead b{font-size:1.12em}
+.lead div{line-height:1.6}
+.flair{color:var(--mint);font-weight:600}
+.note{padding:9px 11px;background:#0f2028;border-left:3px solid #78b89b;line-height:1.65}
+.grid{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stack{display:grid;gap:6px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid .wide{grid-column:1/-1}
+#panel button:not(.plain),dialog button{
+  min-width:0;background-color:#284248;box-shadow:inset 0 2px #48615a,inset 0 -2px #10202e;
+  padding:4px 8px;line-height:1.3
+}
+#panel button:not(.plain):not(:disabled):hover,dialog button:hover{background-color:#426055}
+#panel button.primary,dialog button.primary{background:#ffd681;color:#37272a;box-shadow:inset 0 2px #ffecae,inset 0 -3px #ae6437}
+#panel button.primary:not(:disabled):hover,dialog button.primary:hover{background-color:#ffebac}
+#panel button.danger{color:#ffb6a1}
+#panel button.row{justify-content:flex-start;gap:10px;text-align:left;padding:7px 12px;line-height:1.45}
+.row span{flex:1;min-width:0}
+.row small{font-size:.83em}
+.row .portrait{width:36px;height:36px}
+.row:after{content:"›";color:var(--gold);font-size:1.22em}
+.pages{display:flex;align-items:center;justify-content:space-between;color:var(--soft)}
+.pages button{min-height:34px;font-size:.92em}
+label{display:flex;gap:12px;align-items:center;white-space:nowrap}
+input[type=number]{width:100%;min-width:0;line-height:2.3;padding-left:10px;background:var(--ink);border:1px solid #425659}
+dialog{color:var(--text);width:340px}
+dialog.frame{padding:20px}
+dialog::backdrop{background:#0d162680}
+dialog p{margin:12px 0 20px}
+@media(max-height:680px),(max-width:1060px){
+  :root{--pad:12px;--unit:35px;--gap:7px;--sz:14px}
+  #nav button,#zoom button,#time button{padding:0 9px}
+  #hero .portrait,.lead .portrait{width:44px;height:44px}
+  #stamp .frame,#hero .frame{padding:6px 10px;gap:8px}
+  #stamp .frame>.ico{height:30px;width:30px}
+  #stamp .news{min-height:27px}
+  #panel{width:318px;padding:12px}
+  #panel .heading{padding-bottom:6px}
+  .grid,.stack{gap:5px}
+  .ico{width:20px;height:20px}
+  #panel button.row{padding:4px 10px}
+  .note{padding:6px 9px}
+  p{line-height:1.55}
+  #notice{bottom:86px;max-width:calc(100% - 360px)}
+}
+@media(max-width:940px){
+  #time{left:237px;transform:none}
+  #time button{padding:0 8px;letter-spacing:0}
+  #nav button{padding:0 8px}
+  #hero mark{margin-left:0}
+  #stamp .news{max-width:222px;white-space:normal;text-align:left}
+}
+@media(max-height:600px){
+  :root{--unit:32px;--gap:6px}
+  #panel{padding:10px}
+  .row .portrait{width:32px;height:32px}
+  #panel button.row{padding:4px 9px}
+  .lead{padding:2px}
+}
+@media(max-width:1120px){
+  body:has(#panel:not([hidden])) #time{left:calc((100% - 340px)/2);transform:translateX(-50%)}
+  body:has(#panel:not([hidden])) #hero{bottom:74px}
+  body:has(#panel:not([hidden])) #notice{bottom:151px}
+}
+</style>
+  <style>
+main{cursor:default}
+#plane{top:50%;left:50%;transform:translate(-50%,-50%)}
+#plane .site.empty{background:#243630cd;color:#fffad5;border:1px dashed #ead7a2;font-size:.92em;letter-spacing:.05em}
+#plane .site.empty:is(:hover,.selected){background:#ffe296;color:#382728}
+#plane .person{height:calc(var(--person)*1.13)}
+#nav button.current{color:var(--gold);background:#29474a}
+#stamp .frame small{letter-spacing:.08em}
+#stamp .news{max-width:340px;font-size:.87em;letter-spacing:0;white-space:normal;text-align:left}
+#time{flex-direction:column;gap:0;padding:4px 8px 3px}
+#buttons{display:flex;flex-wrap:nowrap}
+#time button{padding:0 13px;min-height:36px}
+#time input{display:block;width:100%;accent-color:#ffcf74;cursor:pointer;height:18px}
+#time [data-do=play]{min-width:86px}
+#hero .frame{max-width:295px}
+#hero small{max-width:155px;overflow:hidden;text-overflow:ellipsis}
+#ledger{position:fixed;right:var(--pad);bottom:var(--pad)}
+#ledger .frame{position:relative;gap:13px;padding:11px 16px;font-variant-numeric:tabular-nums}
+#ledger span{display:flex;align-items:center;gap:5px}
+#ledger b{font-size:1.14em;color:var(--gold)}
+#panel{top:calc(var(--pad) + var(--unit) + 30px);max-height:calc(100% - var(--pad) * 2 - var(--unit) - 30px)}
+#panel .row{white-space:normal}
+#panel .row small{letter-spacing:0}
+#panel .grid .wide{grid-column:1/-1}
+#panel.left{right:auto;left:var(--pad);top:calc(var(--pad) + 84px);max-height:calc(100% - 2 * var(--pad) - 84px)}
+body:has(#panel.left:not([hidden])) :is(#hero,#stamp .news),
+body:has(#panel:not(.left):not([hidden])) #ledger{display:none}
+.caption{display:flex;align-items:center;gap:10px;color:var(--mint)}
+.caption .ico{width:30px;height:30px}
+.caption b{font-size:1.1em}
+.caption small{margin-left:auto}
+.note b{color:#ffd78d}
+.indent{padding:2px 8px;border-left:2px solid #48645b}
+.counts{width:100%;border-collapse:collapse;font-size:.94em;font-variant-numeric:tabular-nums;color:var(--soft)}
+.counts th,.counts td{padding:5px 6px;background:#152630;text-align:right;border-bottom:1px solid #34494e}
+.counts th:first-child,.counts td:first-child{text-align:left}
+.counts th,.counts td:nth-child(2){color:var(--gold)}
+#panel .pages button{min-height:32px}
+@media(max-width:1230px){
+  body:has(#panel:not([hidden])) #time{left:calc((100% - 385px)/2);transform:translateX(-50%)}
+  body:has(#panel.left:not([hidden])) #time{left:calc((100% + 385px)/2)}
+  body:has(#panel:not([hidden])) #hero,body:has(#panel.left:not([hidden])) #ledger{bottom:101px}
+  #time button{padding:0 9px}
+}
+@media(max-height:680px),(max-width:1060px){
+  #stamp .news{max-width:239px}
+  #time button{padding:0 9px;min-height:30px}
+  #ledger .frame{padding:10px;gap:9px}
+  #ledger span{gap:3px}
+  #panel.left{top:calc(var(--pad) + 70px);max-height:calc(100% - 2 * var(--pad) - 70px)}
+  .counts th,.counts td{padding:3px}
+  #panel .row small{font-size:.86em}
+}
+@media(max-width:1060px){
+  body:has(#panel:not([hidden])) #time{left:calc((100% - 340px)/2)}
+  body:has(#panel.left:not([hidden])) #time{left:calc((100% + 340px)/2)}
+  body:has(#panel:not([hidden])) :is(#hero,#ledger){display:none}
+}
+@media(max-width:940px){
+  #time{left:50%;transform:translateX(-50%)}
+  #time button{padding:0 7px}
+  #time [data-do=play]{min-width:68px}
+  #hero .frame{padding:6px;gap:6px}
+  #hero small{max-width:110px}
+  #hero mark{display:none}
+  #ledger .ico{display:none}
+  #nav .ico{width:18px;height:18px}
+  #nav button{gap:4px;padding:0 6px}
+}
+@media(max-height:560px){
+  #stamp .news{font-size:12px}
+  #panel .row{line-height:1.33}
+  #panel .heading{padding-bottom:4px}
+}
+</style>
+</head>
+<body>
+  <main id="map" aria-label="烟溪村，选择人物或地点">
+    <div id="plane">
+      <canvas width="640" height="360" id="land" aria-hidden="true"></canvas>
+      <div id="sites"></div><div id="people"></div>
+    </div>
+  </main>
+  <header id="stamp"></header>
+  <nav class="frame" id="nav" aria-label="观世工具"></nav>
+  <div id="hero"></div>
+  <nav id="time" class="frame" aria-label="时光回放">
+    <div id="buttons"></div>
+    <input type="range" id="line" aria-label="回看季节" min="0" max="80" value="0">
+  </nav>
+  <div id="ledger"></div>
+  <aside class="frame" id="panel" hidden aria-label="详情"></aside>
+  <dialog class="frame" id="confirm" aria-labelledby="ask"></dialog>
+  <noscript>请在启用 JavaScript 的电脑浏览器中打开。</noscript>
+  <script>
+// 供 PC 样卷的横向近景共用。每支笔独立取样，画面的细节变化不消耗样卷里的随机数。
+;(function(){
+  'use strict'
+  const round=Math.round
+  function pen(g,seed){
+    function random(n){
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0
+      return Math.floor(seed/4294967296*n)
+    }
+    const color=c=>{if(g.fillStyle!==c)g.fillStyle=c}
+    function box(x,y,w,h,c){
+      color(c)
+      g.fillRect(round(x),round(y),round(w),round(h))
+    }
+    const dot=(x,y,c)=>box(x,y,1,1,c)
+    function line(x,y,a,b,c,width=1){
+      const n=Math.ceil(Math.max(1,Math.abs(a-x),Math.abs(b-y)))
+      color(c)
+      for(let i=0;i<=n;i++)g.fillRect(round(x+(a-x)*i/n),round(y+(b-y)*i/n),width,width)
+    }
+    function path(c,...p){
+      for(let i=2;i<p.length;i+=2)line(p[i-2],p[i-1],p[i],p[i+1],c)
+    }
+    function oval(x,y,w,h,c){
+      color(c)
+      h=Math.max(1,round(h))
+      for(let i=-h;i<=h;i++){
+        const r=round(w*Math.sqrt(1-i*i/(h+.28)**2))
+        g.fillRect(round(x)-r,round(y)+i,2*r+1,1)
+      }
+    }
+    function poly(c,...xy){
+      let min=Infinity,max=-Infinity
+      for(let i=1;i<xy.length;i+=2){min=Math.min(min,xy[i]);max=Math.max(max,xy[i])}
+      color(c)
+      for(let y=Math.ceil(min);y<max;y++){
+        const edge=[]
+        for(let i=0;i<xy.length;i+=2){
+          const j=(i+2)%xy.length
+          if((xy[i+1]>y)===(xy[j+1]>y))continue
+          edge.push(xy[i]+(y-xy[i+1])*(xy[j]-xy[i])/(xy[j+1]-xy[i+1]))
+        }
+        edge.sort((a,b)=>a-b)
+        for(let i=0;i<edge.length;i+=2)g.fillRect(round(edge[i]),y,round(edge[i+1])-round(edge[i])+1,1)
+      }
+    }
+    return {box,line,oval,path,poly,dot,random}
+  }
+
+  globalThis.PCBrush=Object.freeze({pen})
+})()
+
+</script>
+  <script>
+// 归乡 · 人物的衣色、发式、行囊和年龄在舆图与小像上相认。只画，不消耗世界的随机数。
+;(function(){
+  'use strict'
+  const ink='#211c2b',paper='#fff8d7',ivory='#ffe8aa',honey='#ffc55c',brass='#b76b29'
+  const cinnabar='#a62e2b',vermilion='#eb4c30',rose='#ff8960',teal='#0e736d',jade='#64e1b2'
+  const plum='#722d57',indigo='#323761',cloud='#acdbe2',blue='#377ca5',water='#6ce2f5'
+  const pine='#215334',leaf='#519742',bud='#c6e75c'
+  const robes=[
+    ['#142e36','#0f5153','#198468','#45b881','#a3e89c'],
+    ['#352240','#5c376f','#86539d','#b77bbe','#f0b5d9'],
+    ['#382033','#762d2c','#b64c31','#e57b39','#ffbf68'],
+    ['#253050','#34588a','#3889a9','#70c9cc','#caeee0'],
+    ['#512137','#972e42','#c64c47','#fa8471','#ffc6ab'],
+    ['#442631','#873e25','#c48031','#f1b34b','#ffe08e'],
+    ['#1a2245','#2d386b','#4e699b','#7aaec4','#b2e4dd'],
+    ['#401b39','#822050','#bd3961','#e86684','#fdaaa2'],
+    ['#173345','#1d546b','#277e96','#53bfc1','#9ceade']
+  ]
+  const locks=[
+    ['#2f2637','#4a3645','#76515a','#ae7763'],
+    ['#292437','#40344e','#64537b','#9e7da0'],
+    ['#31212b','#563032','#8d503b','#ce7a4d'],
+    ['#463648','#766373','#aa9b98','#e5d5c6'],
+    ['#5d5566','#998e93','#cdc6b9','#fff1d2']
+  ]
+  function costume(p){
+    const id=p.id,child=p.age<15,baby=p.age<3,old=p.age>=60,woman=p.sex==='女'
+    const style=id<6?id:(woman?[0,1,4]:[2,3,5])[id%3]
+    const dark=style===2||style===5
+    const robe=robes[id<6?id:(id*7+3)%robes.length]
+    const hair=locks[old?4:p.age>=47?3:dark?2:style===1||style===3?1:0]
+    const skin=dark?['#813b34','#ba5e40','#e89156','#ffbf75','#ffdc8c']:
+      ['#954535','#ca694d','#ed9d6a','#ffcc8e','#ffe4ae']
+    const basket=p.basket??(id===0)
+    return {style,child,baby,old,woman,robe,hair,skin,basket}
+  }
+
+  // 舆图人物按年龄选身体，衣饰随境界变化。传入 basket 时以实际持篓者为准。
+  const hats=[
+    ['....kkkk...+.', '...kbbcba+*..','..kbbba*+....'],
+    ['..kk.........', '.kbak...kkk..','..kkk..kbbak.'],
+    ['.....kkk.....', '....kcbak....','...kk333kk...'],
+    ['....kkkkk....', '....k+*+k....','...k3+*+3k...'],
+    ['.............', '.kkk.....kkk.', 'kbcak...kbcak'],
+    ['...kkkkkkk...', '..k2333222k..','..k1122211k..']
+  ]
+  const head=[
+    '..kbbbbbaak..','..kbcbaaabak.','.kcbbaafabbk.','.kbbaefffaaak',
+    '.kaaeffgfefak','.kafefkffkfek','.kaeerrffffk.','..kaeefffek..'
+  ]
+  const body=[
+    '..kkk++++kk..','.k34k1==21k..','.k43k2=2112k.',
+    '.k32k32+221k.', '.k2kk1*+*1kk.',
+    '..k3432121k..', '.k332211121k.', '..kkkkkkkkk..'
+  ]
+  const smallBody=['..kkk+++kk...', '..k32k==21k..','..k32k=221k..','..kek1*+1kek.', '..k3432121k..','..kkkkkkkkk..']
+  const swaddle=[
+    '.....kkk.....','...kkbcakk...','..kabbbaaak..','..kbfafgfak..',
+    '..keffrffek..','..kefkffkfk..','..kerrffrfk..','..k2=eff=3k..',
+    '..k23===32k..','..k13=+221k..','...k32221k...','....kkkkk....'
+  ]
+  function draw(g,person,x,y,phase=0){
+    const {style,child,baby,old,woman,robe,hair,skin,basket}=costume(person)
+    const [a,b,c]=hair
+    const colors={k:ink,a,b,c,e:skin[1],f:skin[3],g:skin[4],r:rose,'+':honey,'*':brass,'=':paper,...robe}
+    const step=phase>0?Math.round(Math.sin(phase*12)):0
+    const h=baby?swaddle.length:child?17:19
+    g.save()
+    g.translate(Math.round(x)-6,Math.round(y)-h+1)
+    const {box,line,dot,oval}=PCBrush.pen(g,0)
+    const rows=(list,y)=>{
+      for(let j=0;j<list.length;j++){
+        const row=list[j]
+        for(let i=0;i<row.length;i++)if(row[i]!=='.')dot(i,y+j,colors[row[i]])
+      }
+    }
+    oval(6,h,child?4:6,1,'#1f21355e')
+    if(baby){
+      rows(swaddle,0)
+      g.restore()
+      return
+    }
+    for(const side of [-1,1]){
+      const boot=5+side*2+(step*side>0?1:0)
+      box(boot,h-2,2,2,ink)
+      if(step*side<=0)box(boot,h-1,3,1,ink)
+    }
+    g.translate(0,-Math.abs(step))
+    if(woman&&style!==4)box(2,8,3,7,ink)
+    rows(hats[style],0)
+    rows(head,2)
+    if(style===5){box(1,4,12,2,ink);box(3,4,8,1,robe[2]);box(7,4,2,2,honey)}
+    if(style===0||style===4){
+      box(2,4,3,1,cinnabar);dot(3,3,rose);dot(3,4,ivory);dot(3,5,vermilion)
+    }
+    if(style===1){box(1,4,3,2,robe[3]);dot(2,3,robe[4]);dot(3,4,paper);box(2,6,1,3,honey)}
+    if(style===2){box(2,4,9,1,cinnabar);box(2,4,4,1,rose)}
+    rows(child?smallBody:body,10)
+    if(!child){
+      box(3,14-step,1,2,skin[2]);box(10,14+step,1,2,skin[2])
+    }
+    if(!child&&!woman&&(style===3||old)){
+      line(6,9,7,13,ink,2);box(7,9,2,4,c);dot(7,13,b)
+    }
+    if(basket){
+      box(0,10,4,6,ink);box(1,11,2,4,brass);box(0,10,4,1,honey)
+      box(1,12,2,1,ivory);box(1,14,2,1,honey)
+      line(2,9,0,7,pine,2);dot(0,7,bud);box(2,8,1,2,leaf);dot(2,7,bud)
+    }else if(person.level>=2){
+      line(0,6,4,child?14:16,ink,2);line(1,7,4,child?13:15,blue)
+      line(0,10,4,9,honey);dot(1,6,paper)
+      if(person.level===3)line(0,11,1,15,vermilion)
+    }else if(!child&&person.role==='商人'){
+      box(0,11,5,5,ink);box(1,12,3,3,brass);box(1,12,3,1,rose);dot(2,14,ivory)
+    }else if(!child&&person.role==='石匠'){
+      line(0,8,3,15,ink,2);line(1,8,3,14,brass)
+      box(0,7,4,3,ink);box(0,7,3,1,cloud);box(1,8,2,1,blue)
+    }else if(!child&&person.role==='丹师'){
+      box(1,8,1,h-8,ink);box(0,7,3,2,brass);dot(1,7,ivory)
+    }
+    if(person.level>0)dot(7,child?13:14,paper)
+    g.restore()
+  }
+
+  // 48 格半身小像。面向右侧，逆光从左上落在发冠、肩头和交领上。
+  function portrait(g,person){
+    g.save()
+    const {style,child,baby,old,woman,robe,hair,skin,basket}=costume(person)
+    const [edge,deep,cloth,lit,trim]=robe
+    const [lock,tone,silk,glint]=hair
+    const [shade,half,warm,blush,light]=skin
+    const {poly,box,oval,dot,line,path}=PCBrush.pen(g,0)
+    const {level}=person
+    const beard=!child&&!woman&&(old||style===3)
+    const wide=!woman&&!child
+    // 侧发与顶髻
+    const shift=baby?8:child?4:0
+    g.translate(0,shift)
+    function bun(x,y,r){
+      oval(x,y,r,r,ink)
+      oval(x-1,y-1,r-1,r-1,lock)
+      oval(x-2,y-1,r-2,r-2,tone)
+      path(silk,x-r+1,y,x-2,y-r+1,x+r-2,y-r+2)
+      line(x-r+2,y-2,x-3,y-r+1,glint)
+      path(tone,x-3,y+1,x-1,y-2,x+2,y-2)
+      path(silk,x-2,y+1,x+1,y-2,x+2,y-2)
+    }
+    if(woman&&!baby){
+      poly(ink,15,10,30,8,37,16,39,30,43,36,38,36,39,39,12,40,6,38,2,33,5,34,9,23,9,16)
+      poly(lock,11,17,35,14,36,28,39,35,21,32,8,36)
+      poly(tone,13,17,10,29,7,34,11,32,15,21)
+      path(silk,11,17,9,28,6,34)
+      path(tone,35,18,36,29,39,34)
+    }
+    if(baby){bun(23,6,4);box(19,6,9,2,vermilion)}
+    else if(style===4||child&&woman){bun(11,12,6);bun(36,10,6)}
+    else if(style===1){bun(13,11,6);bun(25,6,6)}
+    else if(style===5){
+      poly(ink,12,16,15,6,24,2,32,3,35,12)
+      poly(edge,15,12,18,6,26,3,31,4,33,12)
+      poly(cloth,16,12,19,6,25,4,20,12)
+    }else{
+      bun(style===0?17:22,7,style===2?5:6)
+      if(style===3){
+        poly(ink,17,11,17,2,20,3,23,0,26,3,29,2,29,12)
+        poly(brass,18,10,18,4,21,5,23,2,26,5,28,4,27,10)
+        line(18,5,20,7,honey);line(23,2,23,7,ivory)
+        box(21,6,5,4,honey);box(22,6,3,3,teal);dot(22,6,jade)
+      }
+    }
+    // 发丝高光顺着分缝朝下
+    poly(ink,10,26,8,18,10,12,15,8,23,6,31,7,37,12,39,19,37,27,32,31,15,30)
+    poly(lock,10,22,10,16,13,11,20,8,28,7,33,9,37,14,37,23,25,19,12,26)
+    poly(tone,11,18,12,13,17,9,24,8,28,10,16,17,12,22)
+    path(silk,11,18,13,14,16,11,21,9,24,9)
+    path(glint,12,15,15,12,19,10)
+    path(lock,13,19,16,14,21,11,24,10)
+    path(silk,16,16,21,12,25,11)
+    path(tone,28,8,33,10,36,14)
+    path(silk,30,9,33,11)
+    if(style===0&&!baby){
+      line(11,10,25,3,ink,2);line(11,10,25,3,honey)
+      line(22,4,28,2,brass);line(24,3,28,1,honey);box(27,1,2,1,ivory)
+      line(10,9,14,11,brass,2);line(10,8,14,10,ivory)
+    }
+    if(style===2&&!child){
+      poly(ink,9,16,16,12,29,10,37,13,38,17,26,14,11,20)
+      poly(cinnabar,10,16,17,13,29,11,36,13,36,16,26,13,11,19)
+      path(rose,10,16,17,13,27,11)
+      line(21,14,27,13,vermilion)
+      poly(cinnabar,11,17,5,16,1,13,3,17,8,20,10,20,5,25,10,24)
+      path(rose,2,15,6,17,10,17)
+    }
+    if(style===5&&!child){
+      poly(ink,8,18,10,12,27,8,37,10,40,15,27,14,10,21)
+      poly(edge,9,17,11,13,27,9,36,11,38,14,27,13,10,20)
+      path(honey,10,16,18,13,28,11,37,13)
+      box(24,9,6,5,brass);box(25,9,4,4,honey);box(26,10,2,2,teal);dot(26,10,jade)
+    }
+    // 耳、脖颈、下颌与颧骨
+    box(18,27,12,11,shade);box(19,28,10,10,warm)
+    poly(half,19,29,29,33,29,38,20,34)
+    poly(ink,15,21,22,16,28,12,34,15,36,22,35,28,wide?33:31,32,27,35,22,34,16,30,12,26)
+    poly(half,16,20,28,13,33,15,35,21,34,28,wide?32:30,32,27,34,22,33,16,28)
+    poly(warm,16,19,27,13,32,15,34,21,34,27,wide?31:30,31,27,33,21,31,16,26)
+    poly(blush,17,19,27,14,32,17,33,23,32,28,29,32,25,32,19,28)
+    poly(light,19,20,26,16,28,16,26,24,25,28,22,30,19,26)
+    oval(16,24,3,3,ink);oval(16,24,2,3,warm)
+    box(14,22,2,2,blush);box(15,24,2,2,half);dot(16,26,light)
+    const eyeY=child?24:23
+    function eye(x,w,left){
+      const y=eyeY,dx=left?0:1
+      if(baby){
+        line(x,y-4,x+2,y-4,half);path(ink,x-1,y,x+1,y+1,x+w-1,y)
+        box(x,y+3,w,1,rose)
+        return
+      }
+      if(wide){
+        line(x-1,y-4,x+w,y-(style===2?3:4),lock,2)
+        line(x,y-4,x+w-1,y-4,beard?silk:tone)
+      }else{
+        path(half,x,y-4,x+1,y-5,x+w-1,y-5)
+        path(tone,x,y-4,x+1,y-5,x+w-1,y-4)
+      }
+      line(x,y-1,x+w-1,y-1,half)
+      box(x,y,w,wide?2:3,paper)
+      box(x+1-dx,y,3,wide?2:3,ink)
+      box(x+2-dx,y+1,2,1,deep)
+      box(x-1+dx,y-1,w+1,1,ink)
+      if(!wide)dot(x-1+dx,y-2,ink)
+      dot(x+1-dx,y,paper)
+      if(!wide)box(x+1-dx,y+2,2,1,cloth)
+      if(old){box(x,y+3,w,1,warm);dot(x-1,y+2,half)}
+      else if(woman||child){box(x,y+4,w-1,1,'#f89574');dot(x+1,y+4,'#fa7865')}
+    }
+    eye(20,5,true);eye(30,4,false)
+    line(28,eyeY+1,29,eyeY+3,warm);dot(28,eyeY+4,half);dot(27,eyeY+3,paper)
+    if(old){line(20,19,24,19,silk);line(30,19,33,19,silk)}
+    if(!wide){
+      box(25,30,4,1,cinnabar);box(26,31,2,1,rose)
+      if(style!==1)dot(29,29,shade)
+    }else{
+      box(25,30,5,1,shade);box(26,31,3,1,light)
+      if(style===5||beard){
+        path(lock,22,31,25,29,27,29);path(lock,28,29,30,29,32,31)
+      }
+    }
+    // 鬓角和鬓饰
+    if(baby){
+      dot(27,19,cinnabar);dot(27,20,vermilion)
+      poly(ink,6,40,12,33,16,31,24,36,33,31,40,40)
+      poly(deep,7,40,14,33,16,32,24,37,33,32,38,40)
+      poly(lit,9,40,16,33,24,38,33,33,36,40)
+      path(paper,16,33,24,37,33,32);line(21,39,33,33,honey)
+      box(22,37,4,3,cinnabar);box(23,37,2,2,honey);dot(23,37,paper)
+      g.restore()
+      return
+    }
+    if(woman){
+      poly(lock,15,18,24,12,28,11,24,16,18,20,17,23)
+      poly(tone,16,17,22,12,26,12,23,15,18,18)
+      path(silk,16,16,19,14,22,13)
+      path(lock,27,12,28,15,31,17,34,17)
+      path(tone,28,11,30,14,33,16)
+      if(style===4){
+        poly(lock,21,16,29,12,30,17,28,19,27,17,24,19,25,16,20,19)
+        path(tone,23,16,26,14,27,14)
+      }
+      const cx=style===1?11:12,cy=style===0?14:16
+      const petal=style===1?trim:rose
+      const base=style===1?cloth:cinnabar
+      box(cx,cy+2,1,9,brass);box(cx+2,cy+1,1,6,honey)
+      box(cx-1,cy+9,3,3,teal);dot(cx,cy+9,jade);dot(cx,cy+12,honey)
+      for(const [x,y]of [[-2,0],[0,-2],[2,0],[0,2]]){
+        oval(cx+x,cy+y,2,2,base);box(cx+x-1,cy+y-1,2,2,petal)
+      }
+      box(cx-1,cy-1,3,3,honey);dot(cx-1,cy-1,paper)
+      box(15,27,1,4,honey);box(14,30,3,3,teal);dot(15,31,jade)
+      if(style===1){dot(27,18,cinnabar);dot(27,19,vermilion)}
+    }else{
+      poly(lock,14,19,21,15,24,15,18,19,17,24,15,21)
+      line(14,18,19,16,silk)
+    }
+
+    // 交领与绣带
+    const bottom=48-shift
+    const left=wide?1:child?6:3,right=wide?46:child?42:44
+    poly(ink,left,bottom,left+2,40,10,36,17,32,19,31,26,36,30,31,35,34,41,37,right,bottom)
+    poly(deep,left+1,bottom,left+3,41,11,36,18,32,26,37,30,32,36,35,40,38,right-1,bottom)
+    poly(cloth,left+2,bottom,left+4,41,12,37,18,34,25,39,21,bottom)
+    poly(lit,left+2,bottom,left+4,41,13,36,18,34,18,37,13,39,10,bottom)
+    path(trim,left+4,41,11,37,16,35)
+    poly(deep,9,bottom,14,41,16,bottom)
+    poly(lit,28,37,35,35,40,39,right-2,bottom,35,bottom)
+    poly(cloth,28,37,33,36,38,40,39,bottom,25,bottom)
+    path(trim,33,36,38,38,40,42)
+    poly(edge,13,34,18,31,27,37,24,44)
+    poly(paper,16,34,18,32,26,38,24,41)
+    const hem=child?4:0
+    poly(edge,31,31,36,35,26+hem,bottom,14+hem,bottom)
+    poly(lit,31,32,34,35,23+hem,bottom,18+hem,bottom)
+    poly(paper,30,32,32,34,20+hem,bottom,16+hem,bottom)
+    path(honey,34,35,24+hem,bottom-1)
+    line(29,34,18+hem,bottom-1,ivory)
+    for(let i=0;i<(child?2:3);i++)dot(32-i*3,35+i*4,trim)
+    if(!child){
+      path(deep,38,47,37,45,37,42,36,41)
+      path(lit,29,47,33,44,35,43)
+      path(trim,7,45,8,42,11,41,12,42,10,44,9,43)
+      dot(13,39,trim);dot(8,46,trim)
+    }
+    if(level>0){
+      box(31,39,5,5,edge);box(32,39,3,4,honey)
+      box(32,40,3,2,level>=2?teal:cinnabar);dot(33,40,paper)
+      if(!child)line(33,44,33,bottom-1,honey)
+    }
+    if(beard){
+      poly(ink,19,30,25,32,31,31,34,29,33,34,29,40,23,43,25,39,22,38)
+      poly(tone,20,31,26,33,31,32,33,30,31,35,28,39,25,41,26,38,23,37)
+      path(silk,22,33,26,35,26,38);path(glint,30,34,28,37,26,39)
+    }
+    if(woman&&style!==4){
+      poly(ink,16,19,19,17,18,28,21,37,18,41,18,35,15,31)
+      path(tone,17,21,17,28,19,35,19,37)
+      path(silk,16,23,16,28,17,30)
+    }
+    // 随身器物
+    if(level>=2&&!basket){
+      line(2,22,13,40,ink,4);line(3,23,13,40,indigo,2)
+      line(2,22,4,24,honey,2);line(4,26,6,25,jade)
+      line(6,30,8,29,jade);line(0,36,13,29,ink,3)
+      line(1,36,14,29,brass,2);line(1,35,13,29,honey)
+      if(level>2){box(2,33,1,8,cinnabar);box(2,39,2,5,vermilion)}
+    }else if(basket){
+      for(const [x,y]of [[1,24],[5,20],[8,26],[2,29]]){
+        line(x,y,6,35,pine,2);line(x+1,y+1,6,31,leaf)
+        box(x,y,2,4,pine);line(x,y,x+1,y+2,bud)
+      }
+      poly(ink,0,33,12,34,11,40,4,bottom-1,2,42)
+      poly(brass,1,34,11,35,10,40,4,bottom-2)
+      line(1,34,11,35,honey,2);line(2,38,10,39,honey);line(3,41,7,42,honey)
+      line(4,37,5,43,shade);line(8,37,8,40,shade)
+    }
+    g.restore()
+  }
+
+  function icon(g,key){
+    const {poly,box,oval,dot,line,path}=PCBrush.pen(g,0)
+    g.save()
+    switch(key){
+      case 'sun':
+        for(const [x,y] of [[1,7],[3,3],[7,1],[12,3],[13,7],[12,12],[7,13],[3,12]]){
+          box(x,y,2,2,brass);dot(x,y,ivory)
+        }
+        oval(8,8,5,5,ink);oval(8,8,4,4,brass);oval(7,7,3,3,honey)
+        oval(7,7,2,2,paper);dot(9,10,ivory)
+        break
+      case 'sword':
+        poly(ink,0,16,1,12,4,9,2,6,4,5,6,7,11,2,15,1,14,5,9,10,11,12,9,14,6,11,2,15)
+        line(5,9,12,2,blue,3);line(6,9,13,2,cloud,2);line(6,8,13,1,paper)
+        line(2,13,5,10,cinnabar,2);dot(2,13,rose)
+        line(3,6,9,12,brass,2);line(3,6,9,12,honey);box(5,8,3,3,teal);dot(6,8,paper);dot(6,9,jade)
+        box(1,13,2,2,honey);dot(1,13,paper);dot(13,2,ivory)
+        break
+      case 'herb':
+        line(6,14,8,4,pine,2)
+        for(const [x,y,w,h] of [[7,4,2,3],[12,7,3,2],[3,7,3,2],[4,11,2,1],[10,11,2,1]]){
+          oval(x,y,w,h,pine);oval(x,y,w-1,h-1,leaf);box(x-1,y-1,2,1,bud)
+        }
+        line(7,13,8,8,bud);dot(7,2,ivory);dot(2,5,bud);dot(13,5,bud)
+        break
+      case 'tree':
+        line(7,13,8,6,ink,2);line(7,12,4,8,brass);line(8,10,11,8,brass)
+        box(8,8,1,6,brass);line(5,14,11,14,pine);box(4,13,2,1,bud)
+        for(const [x,y,r]of [[4,7,4],[11,7,4],[7,5,4],[10,4,3],[5,5,3]]){
+          oval(x,y,r,r,plum);oval(x,y-1,r-1,r-1,'#df4d66')
+          box(x-2,y-2,3,2,rose);box(x-1,y-3,2,1,'#ffdcae')
+        }
+        box(6,8,2,1,rose);dot(13,6,ivory);dot(3,4,paper)
+        break
+      case 'book':
+        box(2,2,12,13,ink);box(2,2,11,12,brass);box(3,11,10,3,paper);box(4,12,9,1,honey)
+        box(2,1,12,11,indigo);box(3,1,10,10,blue);box(4,1,1,10,cloud)
+        for(const y of [2,5,8])box(2,y,3,1,ivory)
+        box(9,2,3,7,ivory);box(10,3,1,3,brass);dot(10,7,cinnabar)
+        box(7,12,2,3,vermilion)
+        break
+      case 'soul':
+        poly(indigo,3,15,6,13,2,11,1,6,5,9,5,5,12,0,10,6,13,4,14,8,12,13,10,15)
+        poly(blue,5,14,3,9,6,10,6,6,10,3,9,9,13,6,12,11,9,14)
+        poly(water,5,11,7,10,7,8,9,6,9,11,12,9,9,14,7,14)
+        oval(8,11,2,2,paper);dot(4,4,jade);dot(1,11,water)
+        break
+      case 'rain':
+        for(const [x,y,r]of [[4,6,4],[11,6,4],[7,5,4]]){
+          oval(x,y,r,r,indigo);oval(x,y-1,r-1,r-1,blue)
+          oval(x,y-2,r-2,r-2,cloud)
+        }
+        box(3,7,10,2,blue);box(4,4,2,1,paper)
+        for(const [x,y]of [[4,10],[9,10],[13,10]]){
+          line(x,y,x-2,y+3,blue,2);line(x,y,x-2,y+3,water);dot(x,y,paper)
+        }
+        break
+      case 'bridge':
+        box(0,11,16,3,blue);box(6,10,5,1,water);box(0,14,5,1,water)
+        box(3,12,3,1,cloud);box(12,13,3,1,water)
+        poly(ink,0,8,4,4,11,4,15,8,15,12,11,12,10,9,6,9,4,12,0,12)
+        poly(brass,0,9,4,5,11,5,15,9,15,11,12,11,10,8,6,8,3,11,0,11)
+        path(honey,0,9,5,5,10,5,15,9)
+        path(cinnabar,0,6,5,2,10,2,15,6)
+        for(const x of [1,5,10,14]){
+          const y=x===1||x===14?4:1
+          box(x,y,1,4,vermilion);dot(x,y,ivory)
+        }
+        break
+      case 'home':
+        box(2,7,12,7,ink);box(3,7,10,6,brass);box(4,8,8,5,ivory)
+        box(5,9,5,5,cinnabar);box(7,9,2,5,ink);box(1,13,14,2,indigo)
+        box(4,13,7,1,cloud)
+        poly(indigo,0,5,3,5,7,1,9,1,13,5,15,5,14,9,1,9)
+        poly(teal,0,5,4,5,8,1,12,5,15,5,14,7,1,7)
+        path(jade,0,5,4,5,8,1,12,5,15,5);box(1,7,14,1,honey);dot(8,1,paper)
+        break
+      case 'lotus':
+        oval(8,12,7,2,teal);box(3,12,4,1,jade);box(9,13,4,1,jade)
+        poly(plum,7,13,2,9,0,5,5,6,5,4,8,1,11,4,11,6,15,5,14,9,9,13)
+        poly('#ed5672',8,12,2,8,1,6,5,7,8,11,6,6,8,2,10,6,9,11,12,7,14,6,13,9)
+        path('#ffb59f',2,6,5,8,7,11);path(rose,13,6,11,8,9,11)
+        box(7,4,2,5,'#ffb8bd');box(7,9,3,2,honey);dot(8,9,paper)
+        break
+      case 'bag':
+        poly(ink,2,13,1,9,5,5,3,1,12,1,11,5,14,8,14,12,12,15,5,15)
+        poly(brass,3,12,2,9,6,5,4,2,11,2,10,5,13,9,13,12,11,14,5,14)
+        oval(7,10,4,3,honey);line(4,9,6,7,ivory)
+        box(4,4,9,2,cinnabar);box(5,4,6,1,rose)
+        box(6,8,5,5,brass);box(6,8,4,4,vermilion);box(7,9,2,2,ivory);dot(6,8,paper)
+        break
+      case 'gear':
+        for(const [x,y]of [[6,0],[11,2],[12,6],[11,11],[6,12],[1,10],[0,6],[1,2]]){
+          box(x,y,4,4,ink);box(x,y,3,3,brass);box(x,y,2,2,ivory)
+        }
+        oval(8,8,6,6,ink);oval(8,8,5,5,brass);oval(7,7,4,4,honey)
+        path(paper,3,7,5,4,8,3);oval(8,8,3,3,ink);oval(8,8,2,2,teal);dot(7,7,jade)
+        break
+      case 'eye':
+        poly(ink,0,7,5,3,11,3,15,7,15,9,10,13,5,13,0,9)
+        poly(ivory,1,8,5,4,10,4,14,8,10,12,6,12)
+        oval(8,8,4,4,teal);oval(8,8,3,3,jade);oval(8,8,2,2,ink)
+        box(6,5,2,2,paper);dot(9,9,cloud);dot(8,1,honey);dot(8,14,honey)
+        break
+      case 'people':
+        for(const [x,y,c,t]of [[11,6,cinnabar,rose],[5,7,teal,jade]]){
+          oval(x,y+5,4,3,ink);oval(x,y+5,3,2,c);line(x-2,y+3,x,y+6,t)
+          oval(x,y,3,4,ink);oval(x,y+1,2,2,honey)
+          line(x-2,y,x,y-1,ink);dot(x-1,y+1,ivory)
+          box(x-1,y-6,3,3,ink);box(x-1,y-4,3,1,t)
+        }
+        break
+      case 'mountain':
+        poly(indigo,0,14,3,7,5,9,9,1,15,14)
+        poly(blue,4,13,9,2,10,9,14,13)
+        poly(cloud,6,9,9,2,12,9,9,7,8,9,8,7)
+        line(7,6,9,2,paper);line(0,13,4,9,teal,2);line(8,13,13,8,teal,2)
+        line(0,13,4,9,jade);line(8,13,13,8,jade);box(2,14,12,1,pine);box(1,3,3,1,paper)
+        break
+      case 'scroll':
+        box(4,1,9,13,brass);box(4,2,8,11,honey);box(5,2,6,11,ivory)
+        box(1,1,13,2,cinnabar);box(2,1,11,1,rose);box(3,1,2,3,paper)
+        box(2,12,12,3,brass);box(3,12,10,2,honey);box(4,12,7,1,paper)
+        for(const [x,y,h]of [[6,5,4],[8,4,3],[10,4,5]])box(x,y,1,h,ink)
+        box(8,9,2,2,vermilion);dot(8,9,cinnabar)
+        break
+      case 'bowl':
+        box(5,11,6,3,ink);box(6,12,4,1,jade)
+        poly(indigo,0,6,15,6,13,11,10,13,5,13,2,11)
+        poly(teal,1,7,14,7,12,10,9,12,6,12,3,10)
+        oval(8,7,7,2,cloud);oval(8,6,5,1,brass)
+        for(const x of [4,7,10]){box(x,3,1,2,ivory);box(x+1,1,1,2,paper)}
+        box(4,9,3,1,jade)
+        break
+      case 'boot':
+        poly(ink,2,1,10,1,9,8,14,10,15,14,4,14,2,12)
+        poly('#854039',3,2,9,2,7,9,12,10,14,13,4,13,3,11)
+        box(2,1,9,3,brass);box(2,1,8,1,ivory);box(3,2,6,1,honey)
+        box(4,5,2,5,cinnabar);line(4,12,13,12,honey);line(9,10,12,11,rose)
+        break
+      case 'flag':
+        box(2,1,2,14,brass);box(2,2,1,11,ivory);box(1,1,4,2,honey)
+        poly(cinnabar,4,2,8,1,13,3,15,2,13,6,15,10,11,10,7,8,4,9)
+        poly(vermilion,4,3,8,2,12,4,14,4,11,6,13,9,8,7,4,8)
+        box(7,4,3,3,honey);dot(8,5,paper)
+        break
+      case 'drop':
+      default:
+        poly(indigo,7,1,9,1,14,9,13,13,10,15,5,15,2,12,2,8)
+        poly(blue,8,1,13,9,12,12,9,14,5,13,3,10,4,7)
+        poly(water,7,4,11,10,9,13,6,13,4,10,5,7)
+        box(5,8,2,3,paper);dot(6,7,paper);dot(9,12,jade)
+    }
+    g.restore()
+  }
+  globalThis.GuiSprites=Object.freeze({draw,portrait,icon})
+})()
+
+</script>
+  <script>
+// 烟溪村试验。每一帧是一个完整季末，观察、播放速度与焦点都不参与决策。
+;(function(){
+  'use strict'
+  const limit=80
+  const sites=['村口','稻田','山林','桃林','水车','粮仓','药庐','乡塾']
+  const specs=[
+    {name:'水车',wood:9,labor:8,use:'下田时每人多收一份粮，旱季多收两份。'},
+    {name:'粮仓',wood:7,labor:6,use:'公粮上限由 16 提至 32，存不下的粮会损耗。'},
+    {name:'药庐',wood:6,labor:6,use:'一人出诊耗一份药，让一位病人提早康复。'},
+    {name:'乡塾',wood:8,labor:7,use:'师生同季到场，学成后下田或伐木多得一份。'}
+  ]
+  const verbs={farm:'种田',cut:'伐木',plant:'补种',herb:'采药',rest:'歇息',build:'帮工',heal:'出诊',teach:'授课',study:'求学',practice:'修炼'}
+  const cast=[
+    ['沈青禾','女',18,'药农','herb',3,'采药助人',2],
+    ['林晚舟','女',24,'医者','heal',0,'救治乡邻',2],
+    ['赵无极','男',31,'木匠','build',2,'兴修水利',0],
+    ['顾守言','男',43,'先生','teach',0,'传艺授业',3],
+    ['杜小满','女',12,'学徒','study',3,'学成本领',3],
+    ['陆行简','男',28,'粮商','farm',0,'积粮过冬',1],
+    ['许秋山','男',25,'樵夫','cut',2,'修好村舍',1],
+    ['江云竹','女',22,'佃农','farm',1,'耕田问道',0]
+  ]
+  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
+  const date=t=>'天元 '+(124+Math.floor(t/4))+' 年 · '+'春夏秋冬'[t%4]
+  // 按种子、季、用途和身份单独取样。关掉建设、为某人代选均不改变天候与外来病因。
+  function roll(seed,t,channel,id,n){
+    let r=Math.imul(seed+23,0x9e3779b1)^Math.imul(t+2,0x85ebca6b)^Math.imul(channel+7,0xc2b2ae35)^Math.imul(id+13,0x27d4eb2d)
+    r=Math.imul(r^(r>>>16),0x7feb352d)
+    r=Math.imul(r^(r>>>15),0x846ca68b)
+    return ((r^(r>>>16))>>>0)%n
+  }
+  function create(seed=23,build=true){
+    if(!Number.isInteger(seed)||seed<1||seed>9999||typeof build!=='boolean')throw Error('种子须为 1 到 9999 之间的整数')
+    const pick=(i,n)=>roll(seed,0,0,i,n)
+    const people=cast.map(([name,sex,age,role,skill,site,wish,favor],id)=>({
+      id,name,sex,age,role,skill,site,wish,favor,trait:['热心','勤勉','好学','谨慎'][pick(id,4)],
+      level:0,qi:0,study:0,lesson:null,sick:0,tired:pick(20+id,3),help:0,
+      ties:Array(cast.length).fill(0),contribution:0,illTurns:0,lastCare:null,lastHunger:null
+    }))
+    const works=specs.map((s,id)=>({id,name:s.name,phase:0,wood:0,labor:0,health:0,proposed:null,opened:null,
+      repairs:0,uses:0,stalled:0,crew:Array(cast.length).fill(0),sponsors:[],reasons:[]}))
+    return {seed,build,t:0,people,works,project:null,weather:'晴',stock:{grain:6+pick(11,11),wood:pick(12,6),herb:pick(13,4)},
+      totals:{short:0,loss:0,cured:0,lessons:0,bonus:0,hungry:0,sick:0},lastLoss:0,lastShort:0,
+      forest:6+pick(14,14),sprouts:[],growth:pick(16,4)===0?0:1+pick(15,2),
+      votes:[],actions:[],notes:[],ledger:null}
+  }
+  function needs(job){
+    const spec=specs[job.id],repair=job.phase===4
+    return {wood:repair?3:spec.wood,labor:repair?3:spec.labor}
+  }
+  function council(s,t,rng){
+    const {people,works,weather,stock,totals}=s
+    if(!s.build||s.project!==null)return
+    const sick=people.filter(p=>p.sick).length
+    const votes=[[],[],[],[]]
+    for(const p of people){
+      const hungry=p.lastHunger!==null&&t-p.lastHunger<=5
+      const priorities=[
+        (weather==='旱'?7:0)+(stock.grain<9?4:0)+(hungry?4:0),
+        (s.lastLoss?7:0)+(stock.grain>=13?4:0)+(weather==='雨'?1:0),
+        Math.min(6,sick*2)+(p.sick?5:0)+(p.illTurns?1:0),
+        (stock.grain>=9?2:0)+(p.age<18?4:0)+(p.trait==='好学'?3:0)
+      ]
+      const reason=[
+        weather==='旱'?'天旱，浇田困难':hungry?'还记得挨饿的日子':stock.grain<9?'存粮不够宽裕':'盼田里能稳收',
+        s.lastLoss?'上季折损了 '+s.lastLoss+' 份余粮':stock.grain>=13?'公粮快堆满了':'想多存粮过冬',
+        p.sick?'自己正病着':sick?'村里有 '+sick+' 人抱恙':p.illTurns?'记得病中不能劳作':'想给乡邻治病',
+        p.age<18?'想跟先生学门手艺':p.trait==='好学'?'想把手艺学好':'想让村里有人传艺'
+      ]
+      let best=-1,score=3
+      for(const j of works){
+        if(j.phase===3)continue
+        // 有意愿也要有落脚处。旱情、余粮、伤病或可供师生的口粮才能促成新提案。
+        if(!j.phase&&![weather==='旱'||stock.grain<8||s.lastShort,stock.grain>=14||s.lastLoss,sick>=2||totals.sick>=6,stock.grain>=11&&!sick][j.id])continue
+        const i=j.id
+        const value=priorities[i]+(p.favor===i?4:0)+(j.phase===4?4:0)+rng(8+i,p.id,3)
+        if(value>score){best=i;score=value}
+      }
+      if(best>=0)votes[best].push({id:p.id,reason:reason[best],score})
+    }
+    s.votes=votes
+    const order=votes.map((group,i)=>({i,count:group.length,score:group.reduce((n,v)=>n+v.score,0),tie:rng(18,i,10000)}))
+      .sort((a,b)=>b.count-a.count||b.score-a.score||b.tie-a.tie)
+    const {i,count}=order[0]
+    if(count<2)return
+    const j=works[i]
+    const repair=j.phase===4
+    if(!repair)j.phase=1
+    j.proposed=t;j.sponsors=votes[i].map(v=>v.id);j.reasons=votes[i].map(v=>v.reason)
+    s.project=i
+    s.notes.push({text:people[j.sponsors[0]].name+'等 '+count+' 人提议'+(repair?'修复':'兴建')+j.name,work:i,people:j.sponsors})
+  }
+  function step(prev,order=null){
+    if(prev.t>=limit)throw Error('本次观察到二十年为止')
+    if(order!==null&&(!Number.isInteger(order.id)||!prev.people[order.id]||typeof order.kind!=='string'||!Object.hasOwn(verbs,order.kind)))throw Error('无效的代选')
+    const t=prev.t+1,season=(t-1)%4
+    const rng=(k,i,n)=>roll(prev.seed,t,k,i,n)
+    const weather=season===3?'寒':['旱','旱','雨','雨','晴','晴','晴','晴'][rng(1,0,8)]
+    const people=prev.people.map(p=>({...p,ties:p.ties.slice(),age:cast[p.id][2]+Math.floor(t/4)}))
+    const works=prev.works.map(j=>({...j,crew:j.crew.slice()}))
+    const s={...prev,t,weather,people,works,stock:{...prev.stock},totals:{...prev.totals},actions:[],notes:[],votes:[]}
+    const {stock,totals,actions,notes}=s
+    const active=works.map(j=>j.phase===3)
+    const l=s.ledger={grain:0,wood:0,herb:0,food:0,material:0,medicine:0,labor:0,loss:0,short:0,bonus:0,saved:0,project:null}
+    const ripe=prev.sprouts.filter(due=>due===t).length
+    s.sprouts=prev.sprouts.filter(due=>due>t)
+    l.regrown=Math.min(24-prev.forest,(season===0?prev.growth:0)+ripe*3)
+    s.forest+=l.regrown
+    if(ripe)notes.push({text:'八季前补种的林木已成材',people:[],work:null})
+    for(const p of people){
+      if(!p.sick&&rng(2,p.id,100)<(weather==='寒'?11:weather==='雨'?10:5)){
+        p.sick=3
+        notes.push({text:p.name+'染病，需要休养',people:[p.id],work:null})
+      }
+      if(p.sick){p.illTurns++;totals.sick++}
+    }
+    council(s,t,rng)
+    const job=works[s.project],cost=job&&needs(job)
+    l.project=s.project
+    const targets=people.filter(p=>p.sick).sort((a,b)=>b.sick-a.sick||rng(3,a.id,10000)-rng(3,b.id,10000))
+    const priority=people.slice().sort((a,b)=>rng(4,a.id,10000)-rng(4,b.id,10000)||a.id-b.id)
+    function assign(p,kind,why,manual=false){
+      const task={id:p.id,kind,why,manual,site:{rest:0,farm:1,cut:2,plant:2,herb:3,build:job?4+job.id:0,heal:6,teach:7,study:7,practice:3}[kind],
+        result:'',other:null,work:null}
+      actions[p.id]=task
+      p.site=task.site
+      return task
+    }
+    // 代选只占本人的一个行动。患病、疲惫和未开放设施仍按同一约束判断。
+    for(const p of people){
+      const manual=order?.id===p.id
+      if(p.sick||p.tired>=5){
+        assign(p,'rest',p.sick?'正生着病，要休养':'太累了，先歇一季')
+        continue
+      }
+      if(!manual)continue
+      const k=order.kind
+      const blocked=(k==='plant'&&season!==0)||(k==='build'&&!job)||(k==='heal'&&(!active[2]||!['heal','herb'].includes(p.skill)))||(['study','teach'].includes(k)&&!active[3])
+        ||(k==='teach'&&p.skill!=='teach'&&p.study<3)||(k==='study'&&(p.skill==='teach'||p.study>=3))
+        ||(k==='practice'&&(p.level>=3||p.age<16))
+      if(blocked)assign(p,'rest','代选条件不足，留村休息')
+      else assign(p,k,'你替'+p.name+'选了这一季',true)
+    }
+    const count=k=>actions.filter(a=>a.kind===k).length
+    const harvest=p=>Math.max(1,(weather==='旱'?1:weather==='寒'?1:season===2?4:3)+(p.skill==='farm'?1:0)+(p.study>=3?1:0))+
+      (active[0]?(weather==='旱'?2:1):0)
+    let food=stock.grain+people.reduce((n,p)=>n+(actions[p.id]?.kind==='farm'?harvest(p):0),0)
+    let timber=stock.wood+count('cut')*2
+    // 轮流认领工作，抽签顺序与观察对象无关。已认领的农活和木料会影响后来人的取舍。
+    for(const p of priority){
+      if(actions[p.id])continue
+      const own=p.skill,hot=p.trait==='热心',learn=p.trait==='好学'
+      const choices=[]
+      function offer(kind,score,why){
+        choices.push({kind,score:score+(kind===own?3:0)+rng(20+Object.keys(verbs).indexOf(kind),p.id,4),why})
+      }
+      const floor=people.length+(active[1]?12:6)
+      offer('farm',food<8?25:food<floor?10:food<floor+5?3:-3,food<8?'眼下的粮还不够分':food<floor?'想多留些粮过冬':'田里还有活')
+      const needsWood=job&&job.wood+timber<cost.wood
+      if(s.forest>count('cut')*2){
+        if(needsWood)offer('cut',10+(job.sponsors.includes(p.id)?2:0),job.name+'还缺木料')
+        else if(timber<5)offer('cut',3,'给下一次营造备木')
+      }
+      if(season===0&&!count('plant')&&s.forest<7&&!s.sprouts.length){
+        offer('plant',needsWood?11:6,'成材不多了，补种一片树苗')
+      }
+      if(job&&job.wood+stock.wood>=cost.wood&&count('build')<Math.min(2,cost.labor-job.labor)){
+        offer('build',7+(job.sponsors.includes(p.id)?4:0)+(hot?2:0)+(job.sponsors.includes(p.lastCare?.id)?3:0),job.sponsors.includes(p.id)?'给自己提议的'+job.name+'出力':job.sponsors.includes(p.lastCare?.id)?'曾受'+people[p.lastCare.id].name+'照顾，来帮忙':'邻里正在赶修'+job.name)
+      }
+      const patient=targets[count('heal')]
+      if(active[2]&&['heal','herb'].includes(own)&&patient&&count('heal')<stock.herb){
+        offer('heal',12+(hot?2:0)+(p.ties[patient.id]>0?3:0),patient.name+'正在病中')
+      }
+      if(stock.herb+count('herb')*2<7)offer('herb',stock.herb<2?8:3,stock.herb<2?'村里的药快用完了':'到桃林备些药')
+      if(active[3]&&p.study<3&&own!=='teach')offer('study',4+(learn?4:0)+(p.age<18?3:0),'想学会增产和伐木的手艺')
+      if(active[3]&&!count('teach')&&(own==='teach'||p.study>=3)&&people.some(q=>q!==p&&q.study<3)){
+        offer('teach',5+(count('study')?4:0),'把手艺教给乡邻')
+      }
+      if(p.age>=16&&p.level<3&&stock.herb>count('practice')+targets.length+1){
+        offer('practice',3+(p.id===7?4:0)+(learn?1:0),'余药足够，想试着突破')
+      }
+      offer('rest',p.tired>=(p.trait==='谨慎'?3:4)?8:p.trait==='勤勉'?-1:1,p.tired?'刚忙完，想歇一歇':'留在村中歇脚')
+      const choice=choices.sort((a,b)=>b.score-a.score)[0]
+      assign(p,choice.kind,choice.why)
+      if(choice.kind==='farm')food+=harvest(p)
+      if(choice.kind==='cut')timber+=2
+    }
+    // 起季已有的材料、药、设施才能用于本季施工和行医。采集到的物资季末入库。
+    if(job){
+      const reserved=Math.min(cost.wood-job.wood,stock.wood)
+      stock.wood-=reserved;job.wood+=reserved;l.material=reserved
+    }
+    const healers=priority.filter(p=>actions[p.id].kind==='heal')
+    const teacher=priority.find(p=>actions[p.id].kind==='teach')
+    const helped=new Set()
+    function link(p,q){
+      p.ties[q.id]++;q.ties[p.id]++
+    }
+    for(const p of healers){
+      const a=actions[p.id],q=targets.shift()
+      a.work=2
+      if(!q||!stock.herb){a.result=q?'缺药，未能出诊':'无人候诊，未耗药';continue}
+      stock.herb--;l.medicine++
+      helped.add(q.id);q.lastCare={id:p.id,t};p.help++;link(p,q)
+      a.other=q.id;a.result='用一份药救治'+q.name;totals.cured++;works[2].uses++
+      notes.push({text:p.name+'为'+q.name+'诊治，病已好转',people:[p.id,q.id],work:2})
+    }
+    for(const p of priority){
+      const a=actions[p.id]
+      switch(a.kind){
+        case 'farm':{
+          const n=harvest(p),more=active[0]?(weather==='旱'?2:1):0
+          l.grain+=n;l.bonus+=more
+          a.result='收粮 '+n+' 份'+(more?'，水车增产 '+more:'')+(p.study>=3?'，学艺增产 1':'')
+          if(active[0]){a.work=0;works[0].uses++}
+          break
+        }
+        case 'cut':{
+          const base=2+(p.skill==='cut'?1:0)
+          const n=Math.min(s.forest,base+(p.study>=3?1:0))
+          s.forest-=n;l.wood+=n
+          a.result=n?'伐木 '+n+' 份'+(n>base?'，学艺增产 1':''):'山林已无成材可伐'
+          break
+        }
+        case 'plant':
+          s.sprouts.push(t+8);a.result='补种树苗，八季后长成';break
+        case 'herb':{
+          const n=p.skill==='herb'?3:2
+          l.herb+=n;a.result='采到 '+n+' 份药'
+          break
+        }
+        case 'rest':{
+          const cared=helped.has(p.id)
+          if(cared){a.other=p.lastCare.id;a.work=2}
+          p.sick=cared?0:Math.max(0,p.sick-1)
+          a.result=cared?'得到'+people[a.other].name+'照料，已康复':p.sick?'还需休养 '+p.sick+' 季':a.why.startsWith('正生')?'病愈，来季可复工':'养足精神'
+          break
+        }
+        case 'build':{
+          a.work=job.id
+          if(job.wood<cost.wood){a.result='木料不足，没能开工';break}
+          const n=Math.min(p.skill==='build'?2:1,cost.labor-job.labor)
+          job.labor+=n;l.labor+=n;job.crew[p.id]+=n;p.contribution+=n
+          a.result=n?'为'+job.name+'出工 '+n+' 点':'同伴已完工，没有重复计工'
+          break
+        }
+        case 'study':
+          a.work=3
+          if(!teacher){a.result='没人来教，白等一季';break}
+          if(p.study>=3||p.skill==='teach'){a.result='已经学成';break}
+          p.study++;a.other=teacher.id;link(p,teacher)
+          p.lesson={t,id:teacher.id}
+          a.result='向'+teacher.name+'学艺 '+p.study+'/3'
+          if(p.study===3)notes.push({text:p.name+'跟'+teacher.name+'学成农林手艺',people:[p.id,teacher.id],work:3})
+          works[3].uses++;totals.lessons++
+          break
+        case 'teach':
+          a.work=3
+          break
+        case 'practice':
+          if(!stock.herb){a.result='公药用尽，未能修炼';break}
+          stock.herb--;l.medicine++;p.qi++
+          a.result='用一份药吐纳，进境 '+p.qi+'/3'
+          if(p.qi===3){
+            p.qi=0;p.level++
+            a.result='突破至'+['凡人','引气','炼气','筑基'][p.level]
+            notes.push({text:p.name+a.result,people:[p.id],work:null})
+          }
+          break
+      }
+      p.tired=a.kind==='rest'?0:p.tired+1
+    }
+    for(const a of actions.filter(a=>a.kind==='teach')){
+      const students=actions.filter(b=>b.kind==='study'&&b.other===a.id)
+      a.result=students.length?'教了'+students.map(b=>people[b.id].name).join('、'):'本季无人来学'
+      a.other=students[0]?.id??null
+    }
+    stock.wood+=l.wood;stock.herb+=l.herb;stock.grain+=l.grain
+    l.food=Math.min(stock.grain,people.length)
+    stock.grain-=l.food
+    s.lastShort=l.short=people.length-l.food
+    if(l.short){
+      const hungry=priority.slice(0,l.short)
+      for(const p of hungry){p.lastHunger=t;p.tired++}
+      totals.hungry++
+      notes.push({text:'缺粮 '+l.short+' 份，'+hungry.map(p=>p.name).join('、')+'没分到口粮',people:hungry.map(p=>p.id),work:null})
+    }
+    l.loss=Math.max(0,stock.grain-(active[1]?32:16));stock.grain-=l.loss
+    l.saved=Math.max(0,stock.grain-16)
+    if(l.saved)works[1].uses++
+    s.lastLoss=l.loss;totals.loss+=l.loss;totals.short+=l.short;totals.bonus+=l.bonus
+    if(job){
+      if(job.labor>=cost.labor){
+        const repair=job.phase===4
+        if(repair)job.repairs++
+        else job.opened=t
+        job.phase=3;job.health=22+rng(5,job.id,9)
+        job.labor=0;job.wood=0;s.project=null
+        notes.unshift({text:job.name+(repair?'修复':'落成')+'，下季启用',people:actions.filter(a=>a.kind==='build').map(a=>a.id),work:job.id})
+      }else{
+        if(job.phase!==4&&job.labor>=cost.labor/2)job.phase=2
+        if(!l.labor){
+          job.stalled++
+          notes.push({text:job.name+(job.wood<cost.wood?'等木料，还缺 '+(cost.wood-job.wood)+' 份':'本季无人出工'),people:[],work:job.id})
+        }
+      }
+    }
+    // 损坏在季末生效，不能抹掉当季已用过的设施。
+    for(const j of works){
+      if(!active[j.id])continue
+      const damage=weather==='雨'&&rng(6,j.id,3)===0?3:1
+      j.health=Math.max(0,j.health-damage)
+      if(!j.health){
+        j.phase=4
+        notes.push({text:j.name+'年久失修，下季停用',people:[],work:j.id})
+      }
+    }
+    return s
+  }
+  function run(seed=23,build=true,orders={}){
+    const frames=[create(seed,build)]
+    for(let t=1;t<=limit;t++)frames.push(step(frames[t-1],orders[t]??null))
+    return frames
+  }
+  globalThis.XiLife=Object.freeze({create,step,run,limit,sites,verbs,specs,date,needs})
+})()
+
+</script>
+  <script>
+// 烟溪近景 · 人与建筑使用同一组门前坐标。画面只读取季候和村中已有的建造状态。
+;(function(){
+  'use strict'
+  const {round,floor,abs,sin,cos,sqrt,max,min,PI}=Math
+  const W=640,H=360
+  const sites=[{x:319,y:184},{x:227,y:263},{x:210,y:99},{x:503,y:116},
+    {x:145,y:179},{x:365,y:268},{x:492,y:226},{x:354,y:95}]
+  function road(from,to,...nodes){
+    const pair=i=>[sites[i].x,sites[i].y]
+    return {from,to,points:[pair(from),...nodes,pair(to)]}
+  }
+  const roads=[
+    road(2,7,[239,100],[261,109],[285,109],[305,101],[328,95]),
+    road(7,3,[394,98],[432,116],[462,116]),
+    road(2,4,[205,110],[185,127],[178,154],[166,173]),
+    road(3,6,[467,123],[446,138],[436,158],[437,198],[453,219]),
+    road(4,0,[184,180],[219,169],[238,170],[262,182]),
+    road(2,0,[225,109],[236,122],[235,141],[238,170],[262,182]),
+    road(7,0,[394,98],[432,116],[420,135],[408,163],[390,177],[359,184]),
+    road(6,0,[453,219],[432,214],[402,196],[359,184]),
+    road(4,1,[184,180],[198,192],[221,201],[233,213],[229,236]),
+    road(1,0,[229,236],[233,213],[260,202],[280,188],[304,184]),
+    road(0,5,[304,184],[297,204],[305,224],[307,249],[326,264]),
+    road(1,5,[245,273],[275,273],[307,265],[326,264]),
+    road(5,6,[408,267],[425,252],[432,230],[453,219])
+  ]
+  const canvas=()=>{
+    const el=document.createElement('canvas')
+    el.width=W;el.height=H;return el
+  }
+  const colors=s=>s.split(' ').map(t=>'#'+t)
+  const ink='#1d303b',plum='#442638',oak='#67352c',wood='#ab6333',tan='#e09846',gold='#ffcb5c',cream='#fff0b7'
+  const tiles=colors('232033 26324b 38576b 54878d 86baba c4dfba')
+  const jade=colors('1f263b 1b464b 1b6a64 299181 72bf85 bce78c')
+  const thatch=colors('5d3432 8c4829 b86a2b da8f36 f7c24c fde189')
+  const coral=colors('452336 772537 aa3f39 d55137 f48b3a ffc657')
+  const grass=[
+    '32544b 496c47 698d4b 8bac4e a4c858 bdd861 daeb79 eaf39e',
+    '26584b 307552 499458 6db453 8bc950 afde60 cce96b e6ef82',
+    '614441 885539 997041 b78d47 d9ac4a ebbe55 f1d46b f1e783',
+    '496678 5c8690 7da4a8 9abbbf b5cfd0 d3e4de e3efea f7faf0'
+  ].map(colors)
+  const foliage=[
+    '1a3945 1b5643 2d7840 509e41 8dbe42 ccdf62 e7f281',
+    '123b44 195941 247a48 419948 69bf47 a2da4d e2f48f',
+    '542b3a 8c3834 bc5535 dd6d25 ee942b ffbc44 f8de71',
+    '263b51 305867 508388 75a6ac b2d5db dcedee fdfbea'
+  ].map(colors)
+  const flowers=[
+    '612b46 962d47 c94565 ef6a77 ff9798 ffc6b5 fff1d4',
+    '16363e 195547 2d723d 519739 84bc3c c3d751 ffd271',
+    '552535 8f3836 b25236 d58b30 eab63f f6d659 fce88d',
+    '293753 3c536b 66879c 97b5ca b6dbdf e0ecf1 ffffff'
+  ].map(colors)
+  const pines=colors('142e40 1a4251 185c52 237657 388b51 65a74c b7cb71')
+  const water=colors('124971 126083 12758f 188d98 29a5a2 42bbb0 78d7b6 b2efc5 e4ffdc')
+  const walls=colors('203042 475663 657974 9e9b77 d6c496 fff2ba')
+  const river=y=>74+13*cos(y/23)+10*sin(y/35)+max(0,y-258)*.56+max(0,8-abs(y-157)*.32)
+  const arm=x=>318+21*cos(x/46)+16*cos(x/89)+max(0,11-abs(x-212)*.09)
+  function wet(x,y){
+    const main=abs(x-river(y))-(20+7*sin(y/24)+6*cos(y/13)+max(0,y-130)*.095)
+    const stream=x<125?200:abs(y-arm(x))-14-5*cos(x/30)
+    const pond=(Math.hypot((x-605)*.58,(y-255)))-43
+    return min(main,stream,pond)+sin(.33*x+.26*y)+1.2*cos(.12*x-.23*y)
+  }
+  // 底图主要由单像素和短横线组成，先写入同一像素缓冲，完成后再交给画布。
+  const pack=c=>parseInt('ff'+c.slice(5,7)+c.slice(3,5)+c.slice(1,3),16)
+  function paper(data){
+    const palette=new Map()
+    let fill='',color=0,alpha=255
+    return {
+      get fillStyle(){return fill},
+      set fillStyle(s){
+        fill=s
+        if(!palette.has(s))palette.set(s,pack(s))
+        color=palette.get(s)
+        alpha=s.length===7?255:parseInt(s.slice(7),16)
+      },
+      fillRect(x,y,w,h){
+        if(x>=W||y>=H||x+w<=0||y+h<=0)return
+        const left=max(0,x),right=min(W,x+w),end=min(H,y+h),q=256-alpha
+        for(let b=max(0,y);b<end;b++)for(let i=b*W+left;i<b*W+right;i++){
+          if(alpha===255)data[i]=color
+          else{
+            const old=data[i]
+            const rb=((old&0xff00ff)*q+(color&0xff00ff)*alpha)>>>8
+            const g=((old&0xff00)*q+(color&0xff00)*alpha)>>>8
+            data[i]=0xff000000|(rb&0xff00ff)|(g&0xff00)
+          }
+        }
+      }
+    }
+  }
+  // 一层固定山水按季缓存。动态小物另绘，地貌取样不受播放次数影响。
+  function terrain(seed,season){
+    const image=canvas(),ctx=image.getContext('2d'),pixels=ctx.createImageData(W,H)
+    const data=new Uint32Array(pixels.data.buffer),g=paper(data)
+    const {box,dot,oval,line,path,poly,random:r}=PCBrush.pen(g,seed+197)
+    const green=foliage[season],pink=flowers[season],meadow=grass[season]
+    const cold=season===3,pine=cold?green:pines
+    const j=n=>r(2*n+1)-n
+    const shade=(x,y,w,h)=>oval(x+3,y+1,w,h,'#17314564')
+    const sky=colors('68c2cf 7dcdd2 9ddfd5 c8f1d8 d9f4ce fdf6b6')
+    for(let i=0;i<6;i++)box(0,i*10,W,11,sky[i])
+    for(let i=0;i<45;i++){
+      const x=r(W),y=4+r(38)
+      box(x,y,6+r(35),1,'#fffbd6ba')
+      if(i%2)oval(x+6,y,5+r(19),1+r(2),'#f7fccde0')
+    }
+    for(let y=53;y<H;y++){
+      const mask=round(4+sin(y/4)+cos(y/8))
+      box(0,y,W,1,meadow[mask])
+    }
+    for(let n=0;n<6900;n++){
+      const x=r(W),y=50+r(H-50)
+      const tone=round(4.1+.62*sin(x/20+y/27)+.42*cos(x/18-y/21)+.28*sin(.25*x+y/6)+.4*j(1))
+      oval(x,y,4+r(14),1+r(6),meadow[tone])
+    }
+    // 浅滩、深水和石岸。
+    const pond=water.map(pack)
+    const bank=[oak,'#b7844b','#e4b866','#efd98a',meadow[3]].map(pack)
+    for(let y=57;y<H;y++)for(let x=0;x<W;x++){
+      const d=wet(x,y)
+      if(d>5)continue
+      let k=max(0,min(6,floor(5+d/8+.63*sin(x/8+y/4)+.73*cos(y/1.7+x/16))))
+      if(d>-5)k=d>-1.1?8:d>-2.6?7:6
+      data[y*W+x]=d<0?pond[k]:bank[floor(d)===5?4:floor(d)]
+    }
+    for(let i=0;i<7000;i++){
+      const x=r(W),y=56+r(H-56),w=wet(x,y)
+      const light=w<-4?'#c8ffda69':'#fffaae50'
+      const col=r(2)?light:w<-4?'#0d4a7848':'#225e4840'
+      if(w<-5||w>4){
+        box(x-2,y,2+r(5),1,col)
+        if(i%6===0)dot(x+1,y-1,col)
+      }
+      if(w>3&&i%7===0){
+        path(meadow[2],x,y-2,x+1,y,x+2,y-3)
+        dot(x+3,y-1,meadow[1]);dot(x+1,y-2,meadow[7])
+        if(i%21===0)dot(x+2,y-3,i%2?cream:'#ff9063')
+      }
+    }
+    function rock(x,y,w,h,p=walls){
+      shade(x,y,w,1)
+      poly(p[0],x-w,y,x-w+1,y-h*.56,x-w*.2,y-h,x+w*.65,y-h*.83,x+w,y-1,x+w-1,y+1)
+      poly(p[2],x-w+1,y-1,x-w+2,y-h/2,x,y-h*.9,x+w*.7,y-h*.6,x+w-1,y)
+      poly(p[4],x-w+1,y-1,x-w+2,y-h/2,x-1,y-h+1,x+2,y-h+1,x-w*.3,y-1)
+      line(x-w*.63,y-h*.58,x-1,y-h+1,p[5])
+    }
+    for(let i=0;i<240;i++){
+      const y=55+r(303),x=r(2)?r(138):r(W)
+      if(abs(wet(x,y))<8)rock(x,y,2+r(5),2+r(5))
+    }
+    function fir(x,y,h,p=pine){
+      shade(x,y,h*.36,2)
+      box(x-1,y-h+3,2,h-2,oak)
+      for(let i=4;i>=0;i--){
+        const h1=round(y-h+i*h*.141),h2=h1+round(h*.32),w=round(h*(.095+i*.044))
+        poly(p[0],x,h1-1,x-w-1,h2,x-3,h2-1,x,h2+2,x+w+1,h2)
+        poly(p[2],x,h1,x-w+1,h2-1,x-1,h2+1,x+w,h2-1)
+        poly(p[3],x,h1,x-w,h2-1,x-2,h2,x+1,h2-3)
+        for(let k=0;k<w;k++){
+          const a=x-k,b=h1+round(k*(h2-h1)/w)
+          line(a,b,a-1,b+2,p[k%3===0?4:5])
+          dot(a,b,p[6])
+          if(k%3===0)dot(x+k,h2-2,p[1])
+        }
+      }
+    }
+    function clump(x,y,w,p){
+      const h=round(w*.78),A=w*.7
+      oval(x,y,w,h,p[0]);oval(x,y-1,w-1,h-1,p[1])
+      oval(x-1,y-2,w-1,h-2,p[2]);oval(x-2,y-3,w-2,h-2,p[3])
+      for(let i=0;i<w*2;i++){
+        const u=j(w-2),v=round(sqrt(1-(u/w)**2)*h)
+        const b=y-v+r(1+round(h*.88))
+        const k=max(1,min(5,round(3.3-u/A-(b-y)/h)))
+        box(x+u-1,b,2+r(2),1+r(2),p[k])
+        if(i%3===0)box(x+u,b-1,2,1,p[k+1])
+        if(i%2===0)dot(x+u+1,b+1,p[k-1])
+      }
+      box(x-w*.53,y-h+2,3,1,p[6])
+    }
+    function tree(x,y,h,p=green){
+      const w=round(h*.27)
+      shade(x,y,w*1.6,3)
+      path(plum,x-4,y,x-1,y-2,x-1,y-h*.63,x+w,y-h*.8)
+      line(x,y-h*.72,x,y-1,oak,2)
+      line(x-1,y-1,x-1,y-h*.52,tan)
+      line(x,y-3,x+w+2,y-h*.64,oak,2)
+      line(x-2,y-h*.3,x-w,y-h*.6,oak,2)
+      clump(x+w,y-h*.57,w,p)
+      clump(x-w,y-h*.53,w,p)
+      clump(x-1,y-h*.77,w+1,p)
+      if(p===pink&&season===1)for(let i=0;i<9;i++)box(x+j(w+3),y-h*.63+j(4),2,2,'#ff8554')
+    }
+    // 远山由数道侧光岩脊和松林叠成。
+    const ridges=[
+      colors('538687 619a95 7cb3a4 91c4aa b7d8af d8ebaf'),
+      colors('2e5b67 397574 559077 73aa7f 97be87 c0d891'),
+      colors('1c4255 245b60 3c7361 518d59 81ac62 a8ca65')
+    ]
+    for(let layer=0;layer<3;layer++){
+      const p=ridges[layer]
+      for(let i=0;i<18;i++){
+        const x=-12+i*39+j(10),y=44+layer*11+j(4),h=15+r(33),w=19+r(21)
+        for(let u=-w;u<=w;u++){
+          const t=u/w
+          const height=round(h*sqrt(1-t*t)*(1-.58*abs(t)+.083*sin(u*.44)+.04*cos(.9*u)))
+          const b=round(y-height)
+          box(x+u,b,1,height+1,p[t<-.1?3:t<.31?2:1])
+          const f=(t<-.06?3:1)+(r(4)===0?1:0)
+          line(x+u,b,x+u-3,b+height*(.28+r(7)*.09),p[f])
+          box(x+u,b,1,1+r(4),p[4])
+          if(r(7)===0)box(x+u,b+3,1,1+r(7),p[5])
+        }
+      }
+      for(let i=0;i<28;i++){
+        const x=r(W),y=20+layer*14+j(7)
+        oval(x,y,8+r(23),1+r(2),'#f8fcd247')
+        box(x-7,y+2,8+r(32),1,'#edffdda4')
+      }
+    }
+    for(let i=0;i<168;i++){
+      const x=r(W),y=55+r(18)
+      if(wet(x,60)>1&&abs(x-354)>31)fir(x,y,9+r(20))
+    }
+    // 溪源瀑布。
+    const fallX=67
+    for(let x=37;x<=97;x++){
+      const y=round(27+1.6*sin(x/4)+2*cos(x/5)+max(0,abs(67-x)-14)*.42)
+      const foot=y+27+r(11)
+      for(let v=y;v<foot;v++){
+        const f=sin(x*.57+v*.09)+cos(x+v*.13)+cos(x*.1+v*.047)
+        dot(x,v,ridges[2][max(0,min(4,round(1.9+f*.63+(v-y<6?.6:0))))])
+      }
+      box(x,y,1,1+r(3),ridges[2][5])
+      if(x%5===0)fir(x,y+1,8+r(10))
+    }
+    for(const [x,y,h] of [[39,52,20],[96,47,16],[46,60,21],[88,66,22],[82,69,17],[49,65,14]])fir(x,y,h)
+    for(let i=-9;i<=9;i++){
+      const x=fallX+i,y=29+round(abs(i)*.35)
+      box(x,y,1,78-y+abs(i)%4,water[4+r(4)])
+      if(i%3===0)box(x,y+r(8),1,16+r(31),water[8])
+    }
+    oval(fallX,79,15,5,water[6])
+    for(let i=0;i<17;i++)oval(fallX+j(14),78+j(3),2+r(4),1+r(2),water[7+r(2)])
+    for(const [x,y] of [[50,81],[48,78],[86,76],[91,70],[77,88]])rock(x,y,6,7)
+    // 堤边树丛、山林、竹林和村中残留的古树。
+    for(let y=64;y<365;y+=4){
+      for(let i=0;i<10;i++){
+        const x=i<5?r(119):552+r(99)
+        if(wet(x,y)>6&&x<108&&abs(y-214)<14)continue
+        if(x>548&&y>111&&y<157)continue
+        if(wet(x,y)>7)(r(3)===0?tree:fir)(x,y,14+r(22))
+      }
+    }
+    for(const [x,y,h] of [[122,89,25],[147,95,32],[132,104,24],[245,76,36],[170,81,27],[241,73,28],[260,83,28],
+      [165,113,27],[155,116,24],[130,121,28],[553,163,35],[563,173,27],[547,188,27],
+      [123,273,27],[152,314,35],[275,299,20],[298,287,20],[603,340,26],[622,342,37],[591,333,33]])fir(x,y,h)
+    for(const [x,y] of [[444,70],[425,77],[479,75],[525,92],[463,95],[494,95],[547,112],[531,113],[123,106],
+      [287,139],[402,154],[157,218],[291,287],[293,302],[507,277],[465,260],[175,287]])tree(x,y,23+r(13),pink)
+    for(const [x,y] of [[252,91],[293,84],[403,83],[469,80],[125,126],[203,151],[249,225],[166,219],[313,253],[411,223],[557,130],[542,154],[527,257],[522,270],[418,293]])tree(x,y,17+r(13))
+    function bamboo(x,y,n){
+      for(let t=0;t<n;t++){
+        const u=x+j(10),v=y+j(4),k=u+j(6),h=20+r(30)
+        shade(u,v,4,1)
+        line(u,v,k,v-h,pine[0]);line(u-1,v,k-1,v-h,pine[4])
+        for(let i=5;i<h;i+=4){
+          const xx=u+(k-u)*i/h,s=r(2)?1:-1
+          box(xx-1,v-i,2,1,pine[1])
+          if(i<h*.36)continue
+          line(xx,v-i,xx+4*s,v-i-3,pine[0])
+          for(let b=0;b<4;b++)line(xx+3*s,v-i-3,xx+s*(4+r(6)),v-i-3+j(4),pine[1+r(5)])
+        }
+      }
+    }
+    for(const [x,y] of [[156,95],[278,77],[446,91],[561,143],[385,134],[204,150],[553,207],[410,236]])bamboo(x,y,8)
+    // 稻田用垄沟和水面分层。早春插秧、夏季拔节、秋季结穗、寒冬留茬。
+    function field(x,y,w,h){
+      box(x-2,y-1,w+4,h+5,meadow[1]);box(x-2,y-1,w+4,h+3,'#98703d')
+      box(x-1,y-1,w+2,h+2,'#e3ba5c');box(x,y,w,h,['#609f82',meadow[2],'#c18b29','#c5d7cc'][season])
+      for(let k=0;k<h;k+=3){
+        box(x+1,y+k,w-2,1,['#9ecc88','#86c639','#f0c444','#dfebe3'][season])
+        for(let i=0;i<w-1;i+=4){
+          const xx=x+i+1,yy=y+k
+          const v=[3,6,6,2][season]+j(1)
+          line(xx,yy,xx-1,yy-v+2,meadow[1])
+          line(xx,yy,xx+1,yy-v,meadow[3])
+          box(xx,yy-v,2,1,season===2?gold:meadow[6])
+          dot(xx+1,yy-v-1,meadow[7])
+        }
+      }
+    }
+    field(131,231,39,20);field(175,231,37,20)
+    field(138,256,43,22);field(186,256,30,22)
+    field(181,284,63,23);field(249,286,29,19)
+    field(249,228,35,15);field(249,248,39,12)
+    field(462,136,43,14);field(510,136,35,14)
+    field(450,278,35,15);field(490,283,25,12)
+    // 村道中心、车辙和小石子。
+    const track=roads.map(a=>a.points).concat([
+      [[145,179],[147,196],[139,209],[47,209],[36,214],[18,214],[-5,202]],
+      [[492,226],[533,225],[543,239],[538,265],[522,273],[517,303],[517,363]],
+      [[365,268],[353,276],[345,288],[345,355]],
+      [[503,116],[547,126],[574,130],[622,117],[649,121]]
+    ])
+    const sand=cold?colors('507277 95adb1 bac5b6 d9dccc'):colors('798c43 b18c43 e4b661 f5d485')
+    const trackDabs=[]
+    track.forEach((points,n)=>{
+      for(let i=1;i<points.length;i++){
+        const [x,y]=points[i-1],[u,v]=points[i],length=round(Math.hypot(x-u,y-v))
+        for(let k=0;k<=length;k++){
+          const a=round(x+(u-x)*k/length),b=round(y+(v-y)*k/length)
+          const s=n<10?5:4
+          if(wet(a,b)<-2)continue
+          trackDabs.push([a,b,s])
+          oval(a,b,s+1+r(2),s,sand[1])
+        }
+      }
+    })
+    for(const [a,b,s] of trackDabs)oval(a,b,s+1,s-1,sand[2])
+    for(const [a,b,s] of trackDabs){
+      oval(a,b,s,s-2,sand[3])
+      if(r(4)===0)box(a+j(s+2),b+j(s),2,1,r(3)?sand[2]:sand[0])
+    }
+    for(let i=0;i<440;i++){
+      const a=roads[r(roads.length)].points
+      const n=r(a.length-1),f=r(100)/100
+      box(a[n][0]*(1-f)+a[n+1][0]*f+j(3),a[n][1]*(1-f)+a[n+1][1]*f+j(2),1+r(2),1,i%4===0?sand[1]:cream)
+    }
+    // 横跨溪水的木拱桥、东岸平桥和南门石板桥。
+    function bridge(x,y,len,h){
+      const top=i=>round(y-h*sin(i*PI/len))
+      for(let i=0;i<=len;i++){
+        const b=top(i)
+        box(x+i,b-4,1,15,oak);box(x+i,b-4,1,12,i%4===0?wood:tan)
+        if(i%4===1)box(x+i,b-3,1,10,'#facc77')
+        if(i%18===1)box(x+i,b+9,4,3+h,oak)
+      }
+      for(let j=0;j<2;j++)for(let i=0;i<=len;i++){
+        const b=top(i)+j*12-4
+        box(x+i,b-6,1,3,oak);dot(x+i,b-6,tan)
+        if(i%9===0){
+          box(x+i-1,b-7,3,8,oak);box(x+i-1,b-7,1,7,tan)
+          box(x+i-2,b-8,5,2,wood);box(x+i-1,b-9,3,2,gold)
+        }
+      }
+    }
+    bridge(48,209,91,8)
+    function planks(x,y,h,w){
+      box(x-w,y,w*2,h,ink)
+      for(let i=0;i<h-2;i+=4){
+        box(x-w+1,y+i,w*2-2,3,wood)
+        box(x-w+1,y+i,w*2-2,2,tan)
+      }
+      for(const a of [x-w,x+w-2]){
+        box(a,y,2,h,oak)
+        for(let j=0;j<h;j+=10){
+          box(a-1,y+j-3,4,6,oak);box(a-1,y+j-3,4,2,cream)
+        }
+      }
+    }
+    planks(345,290,51,7);planks(517,302,57,7)
+    // 靠溪栈台、荷塘。
+    for(let i=0;i<6;i++)rock(112+i*3,116+j(4),4+r(4),3+r(4))
+    // 乡间晒架、草垛与两排篱笆。
+    box(477,256,2,14,oak);box(509,256,2,14,oak)
+    path(ink,477,257,493,259,510,257)
+    for(let i=0;i<4;i++){
+      const xx=480+i*7,yy=i===0||i===3?258:259
+      box(xx,yy,5,6,[cream,tiles[3],coral[3],cream][i]);box(xx,yy,1,5,tiles[4])
+    }
+    for(let i=0;i<77;i++){
+      const x=540+r(100),y=219+r(92)
+      if(wet(x,y)>-4)continue
+      oval(x,y,5,2,water[1]);oval(x,y-1,4,2,green[2]);box(x-3,y-2,5,1,green[5])
+      if(i%7===0&&!cold){
+        oval(x,y-4,3,2,flowers[0][3]);box(x-1,y-6,2,3,flowers[0][6])
+      }
+    }
+    const kit=buildKit(g,season,seed)
+    kit.fence(257,170,17)
+    kit.fence(361,169,27)
+    kit.fence(254,120,42)
+    kit.house(277,158,42,18,tiles)
+    kit.house(358,160,57,20,tiles)
+    kit.house(319,171,47,23,jade)
+    kit.lantern(299,150);kit.lantern(340,150)
+    kit.barrel(274,168);kit.barrel(283,165)
+    kit.flag(380,171,tiles)
+    kit.fence(189,221,29)
+    kit.house(159,223,31,11,thatch)
+    kit.fence(468,102,21)
+    kit.fence(515,101,21)
+    kit.fence(515,159,32)
+    kit.fence(245,217,38)
+    kit.fence(487,254,30)
+    kit.fence(132,270,22)
+    kit.fence(396,278,19)
+    // 劈材的木墩、山道旧棚。
+    kit.house(208,86,30,12,thatch)
+    for(const [x,y] of [[169,106],[214,119]]){
+      box(x-3,y-4,7,5,oak);oval(x,y-4,3,1,tan);box(x-1,y-5,3,1,cream)
+    }
+    for(const [x,y] of [[144,291],[545,282],[254,146],[261,86],[267,212],[446,265],[567,169],[598,183],[439,275]])rock(x,y,5+r(5),5+r(5))
+    for(const [x,y] of [[272,157],[350,157],[393,149],[286,175],[466,164],[492,165],[537,125],
+      [192,137],[205,140],[258,127],[422,180],[382,208],[276,221],[321,224],[158,290],[248,291],[290,298],[444,288]]){
+      if(y<175&&x>271&&x<391)continue
+      clump(x,y,5+r(4),green)
+    }
+    for(const [x,y] of [[9,360],[28,348],[269,369],[286,368],[402,366],[419,363],[563,365],[639,356]])tree(x,y,33+r(10))
+    for(const [x,y] of [[19,271],[39,238],[168,281],[527,271],[549,351],[575,366]])tree(x,y,27+r(13),pink)
+    ctx.putImageData(pixels,0,0)
+    return image
+  }
+  function buildKit(g,season,seed){
+    const {box,dot,line,path,poly,oval,random:r}=PCBrush.pen(g,seed)
+    const winter=season===3
+    function fence(x,y,w){
+      for(const k of [0,3]){
+        box(x,y-5+k,w,2,oak);box(x,y-5+k,w,1,tan)
+      }
+      for(let i=0;i<=w;i+=6){
+        box(x+i,y-7,2,8,oak);box(x+i,y-7,1,7,wood);box(x+i,y-7,2,1,cream)
+      }
+    }
+    function roof(x,y,width,height,p){
+      const w=floor(width/2),a=x-w,b=x+w
+      for(let i=0;i<=height;i++){
+        const t=i/height,k=round(5*(1-t))
+        box(a+k,y+i,width-2*k,1,p[i%3===1?2:3])
+        for(let xx=a+k;xx<b-k;xx+=4){
+          const d=round((xx-x)*t*.13)
+          box(xx+d,y+i,1,1,p[1]);box(xx+d+1,y+i,1,1,p[4])
+        }
+      }
+      for(let i=a-3;i<=b+3;i++){
+        const edge=round(5*max(0,abs((i-x)/w)-.62)**1.5*2)
+        const yy=y+height-edge
+        box(i,yy,1,4,p[0]);dot(i,yy+1,p[2]);dot(i,yy,winter?'#e4eff8':p[5])
+        if(i%3===0)dot(i,yy+2,tan)
+      }
+      for(const s of [-1,1]){
+        const u=s<0?a:b
+        line(u-5*s,y,u,y+height-3,p[0],3);line(u-5*s,y,u,y+height-3,p[4],1)
+        path(p[0],u-5*s,y+height+1,u+2*s,y+height-3,u+4*s,y+height-6)
+        box(u+3*s,y+height-6,2,2,gold)
+      }
+      box(a+2,y-2,width-3,3,p[0]);box(a+2,y-2,width-3,1,winter?'#fcf8f6':p[5])
+      for(const xx of [a+2,b-3]){
+        box(xx,y-4,3,4,p[1]);box(xx,y-4,3,1,gold);dot(xx+1,y-5,cream)
+      }
+    }
+    function house(x,y,w,h,p){
+      const a=round(x-w/2),b=a+w-1,top=y-h
+      oval(x+3,y+1,w*.66,4,'#1c383872')
+      box(a-1,top-1,w+3,h+2,ink)
+      box(a,top,w,h,'#ddbd7b')
+      box(a+1,top+6,w-3,h-7,winter?'#fcf4d7':'#fff0bb')
+      box(a,top,w,5,oak)
+      box(a,top+4,w,2,wood)
+      for(const xx of [a,a+3,x-7,x+5,b-4,b-1]){
+        box(xx,top,3,h,oak);box(xx,top,1,h-1,tan)
+      }
+      const ww=max(3,round(w*.5-16))
+      for(const xx of [a+6,b-ww-5]){
+        box(xx,top+6,ww,max(3,h-9),ink)
+        for(let k=1;k<ww;k+=3)box(xx+k,top+6,1,max(2,h-10),tan)
+        box(xx,top+8,ww,1,wood)
+      }
+      box(x-5,top+4,10,h-4,plum);box(x-4,top+5,3,h-6,wood)
+      box(x+1,top+5,2,h-6,oak);dot(x-2,y-4,gold)
+      box(a-2,y-2,w+4,2,walls[1]);box(a-2,y-2,w+4,1,walls[4])
+      for(let i=0;i<3;i++){
+        box(x-5-i,y-1+i*2,11+i*2,2,walls[1]);box(x-5-i,y-1+i*2,11+i*2,1,walls[4])
+      }
+      const rh=round(h*.56)+3
+      roof(x,top-rh,w+8,rh,p)
+      if(w>38){
+        box(x-7,top+2,15,6,oak);box(x-6,top+2,13,5,gold);box(x-5,top+3,11,4,p[1])
+        for(let i=0;i<3;i++){box(x-4+i*3,top+4,2,1,cream);dot(x-4+i*3,top+5,tan)}
+      }
+    }
+    function lantern(x,y){
+      line(x,y-3,x,y+8,plum);box(x-2,y-1,5,6,coral[1]);box(x-3,y,7,4,coral[3]);box(x-1,y-1,3,6,'#fb4628')
+      box(x-2,y-2,5,1,gold);box(x-2,y+5,5,1,gold);box(x-1,y,1,3,'#ffe79c');box(x,y+6,1,3,coral[3])
+    }
+    function flag(x,y,p){
+      box(x,y-21,2,21,oak);box(x,y-21,1,21,tan);box(x-1,y-22,3,2,gold)
+      box(x-7,y-19,15,2,oak);box(x-6,y-18,12,9,p[1]);box(x-5,y-18,10,8,p[3])
+      box(x-2,y-15,5,1,cream);box(x,y-17,1,5,cream)
+      if(p!==coral)box(x-2,y-17,5,4,p[4])
+    }
+    function barrel(x,y){
+      box(x-4,y-6,9,7,oak);box(x-3,y-6,6,6,wood);box(x-2,y-6,2,6,tan)
+      box(x-4,y-2,9,1,ink);oval(x,y-6,4,2,tan);oval(x,y-6,3,1,oak)
+    }
+    function log(x,y){
+      box(x-4,y-3,15,5,oak);box(x-4,y-3,15,2,tan)
+      oval(x-5,y-1,3,3,oak);oval(x-5,y-1,2,2,tan);dot(x-5,y-1,cream)
+    }
+    function woodland(stock,count){
+      const p=season===3?foliage[season]:pines
+      // 山中林木和补种苗分开画。树苗成长前不增加可采的木料。
+      for(const [x,y,h,need] of [[179,83,31,1],[187,90,38,2],[226,85,27,1],[234,92,34,2],[173,95,24,2]]){
+        if(stock<need){
+          box(x-3,y-4,7,5,oak);oval(x,y-4,3,1,tan);box(x-1,y-5,3,1,cream)
+          continue
+        }
+        oval(x,y,8,2,'#153b4559')
+        box(x-1,y-h,2,h,oak)
+        for(let k=3;k>=0;k--){
+          const a=y-h+k*round(h*.16),b=a+round(h*.37),w=4+k*2
+          poly(p[0],x,a-1,x-w,b,x+w,b+1)
+          poly(p[2],x,a,x-w+2,b-1,x+w-1,b)
+          poly(p[3],x,a,x-w+1,b-2,x-1,b-1)
+          for(let j=0;j<w;j++){
+            const v=a+round((b-a)*j/w)
+            line(x-j,v,x-j-1,v+2,p[j%3===0?4:5]);dot(x-j,v,p[6])
+            if(j%3===0)dot(x+j,b-2,p[1])
+          }
+        }
+      }
+      for(let n=0;n<stock;n++)log(193+n*2,93-n*4)
+      for(let n=0;n<min(count,3);n++){
+        const x=166+n*8,y=112+n%2*3
+        oval(x,y,4,1,oak);box(x,y-8,1,9,p[1])
+        oval(x+2,y-8,2,2,p[3]);oval(x-2,y-5,2,1,p[4])
+        box(x+1,y-9,2,1,p[6]);box(x-3,y-6,2,1,p[6])
+      }
+    }
+    function facility(i,state,grain){
+      const site=sites[i+4],x=site.x,y=site.y-11
+      const w=[52,62,59,64][i],h=[17,20,19,19][i],a=x-round(w/2),b=a+w
+      const c=[thatch,thatch,jade,coral][i]
+      if(!state){
+        for(let n=0;n<14;n++){
+          const u=a+r(w),v=y-r(18)
+          box(u,v,2+r(2),1,grass[season][3]);dot(u,v-1,grass[season][6])
+          if(n%4===0)dot(u+1,v-2,cream)
+        }
+        fence(a,y-11,12);fence(b-12,y-11,12)
+        return
+      }
+      if(state<3){
+        oval(x,y-4,w*.63,10,'#8a5f3385')
+        box(a,y-13,w,15,'#895334');box(a+1,y-12,w-2,12,'#c8813e')
+        for(let j=0;j<40;j++)box(a+3+r(w-7),y-12+r(11),1+r(3),1,j%2?tan:wood)
+        for(const xx of [a+2,x-10,x+10,b-4]){
+          box(xx,y-12,2,12,tan)
+          const p=state===1?6:h+2
+          box(xx,y-p,4,p,oak);box(xx+1,y-p,2,p,tan);box(xx,y-p,4,1,cream)
+        }
+        for(let k=0;k<w-1;k+=7){
+          box(a+k,y-1,7,4,ink);box(a+k+1,y-1,6,3,walls[3]);box(a+k+1,y-1,6,1,walls[5])
+        }
+        if(state===2){
+          for(const [xx,end] of [[a+4,x-10],[x+10,b-4]]){
+            line(xx,y-2,end,y-h,oak,2);line(end,y-2,xx,y-h,tan,2)
+          }
+          box(a-3,y-h-2,w+6,4,oak);box(a-3,y-h-2,w+6,1,tan)
+          path(ink,a-2,y-h,a+6,y-h-11,b-6,y-h-11,b+2,y-h)
+          for(let j=0;j<=5;j++)line(a+5+j*(w-10)/5,y-h-10,a+j*w/5,y-h-2,wood,2)
+          box(a+3,y-h-12,w-6,2,tan)
+        }
+        for(let j=0;j<3;j++)log(a+1+j*2,y+2-j*4)
+        flag(b+4,y+3,thatch)
+        return
+      }
+      if(i===0){
+        house(x+9,y,34,h,thatch)
+        box(x-34,y-11,29,5,oak);box(x-34,y-11,29,1,cream)
+        for(let k=0;k<4;k++)box(x-26+k*6,y-13,2,15,wood)
+      }else{
+        if(i===3){
+          roof(x,y-41,44,12,tiles)
+          box(x-16,y-27,32,8,oak)
+          for(let k=0;k<8;k++)box(x-14+4*k,y-28,2,6,tan)
+        }
+        house(x,y,w-8,h,c)
+        if(i===1){
+          barrel(a+6,y-2);barrel(a+13,y-1)
+          for(let n=0;n<min(6,Math.ceil(grain/5));n++){
+            const u=b-4-8*(n%3),v=y-3-6*floor(n/3)
+            oval(u,v,5,4,oak);oval(u,v-1,4,3,tan);box(u-2,v-3,3,4,gold)
+            line(u-3,v,u+3,v,wood)
+          }
+        }
+        if(i===2){
+          flag(b+1,y+4,coral)
+          for(let n=0;n<5;n++){
+            const xx=a+4*n
+            box(xx,y-3,4,4,oak);box(xx,y-3,3,3,coral[4])
+            oval(xx+1,y-4,2,2,foliage[season][2+n%3])
+          }
+        }
+        if(i===3){
+          lantern(a+5,y-h+4);lantern(b-6,y-h+4)
+          for(const xx of [a,a+w-3]){
+            box(xx,y-15,4,16,coral[0]);box(xx+1,y-14,2,15,coral[3]);box(xx-1,y-16,6,2,gold)
+            box(xx,y-9,4,2,gold)
+          }
+        }
+      }
+      if(state===4){
+        for(let k=0;k<10;k++){
+          const u=x+r(w-24)-w/2+13,v=y-h-2-r(7)
+          box(u,v,3+r(6),3,ink);box(u,v,3,1,walls[1])
+          const xx=x+r(w)-w/2
+          box(xx,y+r(5),3+r(4),2,walls[k%3])
+        }
+        line(x-10,y-17,x+9,y-1,plum,3);line(x-10,y-18,x+9,y-2,tan,2)
+        line(x+10,y-17,x-9,y-1,plum,3);line(x+10,y-18,x-9,y-2,wood,2)
+      }
+    }
+    return {house,fence,barrel,log,flag,lantern,woodland,facility}
+  }
+  function motion(g,state,t){
+    const {box,dot,line,path,oval,random:r}=PCBrush.pen(g,17)
+    const cold=state.season===3
+    for(let i=0;i<18;i++){
+      const x=r(15)+59,y=round(32+(18*t+r(39))%39)
+      box(x,y,1,3+r(7),'#edffe8ba')
+      oval(53+r(26),76+r(7),2+r(2),1,'#ecfff890')
+    }
+    for(let i=0;i<65;i++){
+      const y=98+r(237),x=river(y)+r(28)-14+4*sin(t+i)
+      if(y<198||y>226)box(x,y,r(5)+1,1,'#d5ffdeb0')
+    }
+    for(const [x,y] of [[286,127],[361,126],[145,202],[204,64]]){
+      for(let k=0;k<7;k++){
+        const f=(k*3+t*4)%21
+        oval(x-2+f*.45+sin(.37*f),y-f,1+f*.2,1+f*.11,'#fff8d849')
+      }
+    }
+    for(let i=0;i<12;i++){
+      const x=465+i*7+round(sin(t*.73+i)*5)
+      const y=76+round((i*11+t*3)%33)
+      box(x,y,2,1,cream)
+      if(!cold)dot(x+1,y+1,flowers[state.season][3+i%2])
+    }
+    for(let k=0;k<4;k++){
+      const x=round(338+150*sin(t*.058)+11*k),y=round(24+5*cos(t*.11)+k*k)
+      const a=round(1.7*sin(4*t+k))
+      path(ink,x-3,y+a,x,y+1,x+3,y+a)
+      path(cream,x-3,y+a-1,x,y,x+3,y+a-1)
+    }
+    if(state.works[0]>=3){
+      const x=117,y=154,ruin=state.works[0]===4,spin=ruin?0:t*.38
+      for(let k=0;k<24;k++){
+        const a=spin+PI*k/12,b=spin+PI*(k+1)/12
+        if(ruin&&k>13&&k<19)continue
+        const u=x+15*cos(a),v=y+15*sin(a)
+        if(k%2===0){
+          line(x,y,u,v,plum,2);line(x,y,u,v,wood)
+          box(u-2,v-1,5,4,oak);box(u-2,v-1,5,1,gold)
+        }
+        line(u,v,x+15*cos(b),y+15*sin(b),plum,3)
+        line(u,v,x+15*cos(b),y+15*sin(b),tan)
+      }
+      oval(x,y,5,5,oak);oval(x,y,3,3,gold);dot(x,y,ink)
+      if(!ruin)for(let j=0;j<9;j++)box(x-5+r(16),y+16+sin(t*4+j)*2,r(3)+1,1,water[8])
+    }
+    const rain=state.weather==='雨'||state.weather==='寒'
+    if(rain){
+      const snow=cold||state.weather==='寒'
+      box(0,0,W,H,snow?'#b6daff22':'#21407538')
+      for(let i=0;i<208;i++){
+        const x=(r(W)+W-(snow?8:36)*t%W)%W,y=(r(H)+(snow?16:152)*t)%H
+        if(snow)box(x+3*cos(t+i),y,1+r(2),1+r(2),'#fffcebb9')
+        else line(x+1,y-5,x,y,'#d2ffff7b')
+      }
+    }else if(state.weather==='旱')box(0,0,W,H,'#ffad322e')
+  }
+  function create(seed=23){
+    const base=[],frame=canvas(),ctx=frame.getContext('2d')
+    let previous=''
+    function draw(g,state,t=0){
+      const {season,works,grain,forest=24,saplings=0}=state
+      const stock=forest<1?0:forest<12?1:2
+      const key=[season,stock,saplings,...works,min(6,Math.ceil(grain/5))].join('/')
+      if(key!==previous){
+        if(!base[season])base[season]=terrain(seed,season)
+        ctx.drawImage(base[season],0,0)
+        const kit=buildKit(ctx,season,seed+3)
+        kit.woodland(stock,saplings)
+        works.forEach((s,i)=>kit.facility(i,s,grain))
+        previous=key
+      }
+      g.save()
+      g.imageSmoothingEnabled=false
+      g.drawImage(frame,0,0)
+      motion(g,state,t)
+      g.restore()
+    }
+    return {draw}
+  }
+  globalThis.XiScene=Object.freeze({sites,roads,create})
+})()
+
+</script>
+  <script>
+// 复现已结算的行动。走路仅作示意，点人、变速或关闭动画不会影响下一季。
+;(function(){
+  'use strict'
+  const {sites,roads}=XiScene
+  const $=id=>document.getElementById(id)
+  const ctx=$('land').getContext('2d')
+  const still=matchMedia('(prefers-reduced-motion: reduce)')
+  const pos=(node,x,y)=>{node.style.left=x/6.4+'%';node.style.top=y/3.6+'%'}
+  let scene,seed,state,marked,people=[],lastTime=0
+  function fit(){
+    const s=Math.min(Math.max(innerWidth/640,innerHeight/360),innerWidth/475,innerHeight/330)
+    const plane=$('plane')
+    plane.style.width=s*640+'px'
+    plane.style.height=s*360+'px'
+    plane.style.setProperty('--person',Math.max(24,s*17)+'px')
+  }
+  // 桃林与村口不直接相连，沿已知路网逐段查找，避免假定每条路都经过村口。
+  function path(from,to){
+    const visited=new Set([from]),queue=[{node:from,route:[]}]
+    for(const {node,route} of queue){
+      for(const road of roads){
+        if(road.from!==node&&road.to!==node)continue
+        const forward=road.from===node,other=forward?road.to:road.from
+        if(visited.has(other))continue
+        const part=forward?road.points:road.points.slice().reverse()
+        const next=route.concat(part.slice(route.length?1:0))
+        if(other===to)return next
+        visited.add(other)
+        queue.push({node:other,route:next})
+      }
+    }
+    return null
+  }
+  function walk(a,b,start,duration){
+    const points=path(a.site,b.site)
+    if(!points)return null
+    const path2=points.map(pair=>pair.slice())
+    path2[0]=[a.x,a.y]
+    path2[path2.length-1]=[b.x,b.y]
+    let length=0
+    const lengths=path2.map(([x,y],i)=>{
+      if(i)length+=Math.hypot(x-path2[i-1][0],y-path2[i-1][1])
+      return length
+    })
+    return time=>{
+      const d=(time-start)/duration*length
+      if(d>=length)return null
+      const i=lengths.findIndex(len=>len>Math.max(0,d))
+      const portion=(d-lengths[i-1])/(lengths[i]-lengths[i-1])
+      return path2[i-1].map((v,k)=>v+(path2[i][k]-v)*portion)
+    }
+  }
+  function update(f,focus,site,duration=0){
+    if(seed!==f.seed){seed=f.seed;scene=XiScene.create(seed);people=[]}
+    state={season:f.t?(f.t-1)%4:0,weather:f.weather,works:f.works.map(j=>j.phase),
+      grain:f.stock.grain,forest:f.forest,saplings:f.sprouts.length}
+    marked=focus
+    $('sites').replaceChildren()
+    $('people').replaceChildren()
+    const before=people,now=performance.now()
+    people=[]
+    sites.forEach(({x,y},i)=>{
+      const group=f.people.filter(p=>p.site===i)
+      const btn=document.createElement('button')
+      const j=f.works[i-4],working=f.project===i-4
+      const badge=working?(j.phase===4?'修缮':'施工'):j?.phase===4?'失修':i===2&&!f.forest?'待长':i===1&&f.lastShort?'缺粮':''
+      btn.dataset.do='site';btn.dataset.id=i
+      btn.className='site'+(i===site?' selected':'')+(j&&!j.phase?' empty':'')
+      const name=j&&!j.phase?'＋ '+j.name+'址':XiLife.sites[i]
+      btn.innerHTML=name+(badge?'<em class="'+(working?'':'warning')+'">'+badge+'</em>':'')
+      pos(btn,x,y+5)
+      $('sites').append(btn)
+      group.forEach((p,k)=>{
+        const hit=document.createElement('button')
+        hit.dataset.do='person';hit.dataset.id=p.id;hit.className='person'
+        hit.title=p.name+' · '+(f.t?XiLife.verbs[f.actions[p.id].kind]:p.role)
+        hit.setAttribute('aria-label',hit.title)
+        $('people').append(hit)
+        const row=group.length>5&&k>=4?1:0
+        const n=group.length>5?(row?group.length-4:4):group.length
+        const q={p,hit,site:i,x:x+(k-row*4-(n-1)/2)*19,y:y-row*22}
+        const old=before.find(a=>a.p.id===p.id)
+        if(old&&old.site!==i&&duration&&!still.matches)q.motion=walk(old,q,now,duration)
+        people.push(q)
+      })
+    })
+    draw(now)
+    hideCovered()
+  }
+  function hideCovered(){
+    const panel=$('panel').getBoundingClientRect()
+    for(const b of $('sites').children){
+      const r=b.getBoundingClientRect()
+      b.style.visibility=panel.width&&r.bottom>panel.top&&r.top<panel.bottom&&r.left<panel.right+5&&r.right>panel.left-5?'hidden':''
+    }
+  }
+  function draw(now){
+    lastTime=now
+    const t=still.matches?0:now/1000
+    scene.draw(ctx,state,t)
+    for(const q of people){
+      const pt=still.matches?null:q.motion?.(now)
+      if(!pt)q.motion=null
+      const [x,y]=pt?pt.map(Math.round):[q.x,q.y]
+      if(x!==q.px||y!==q.py){pos(q.hit,x,y);q.px=x;q.py=y}
+      GuiSprites.draw(ctx,q.p,x,y,pt?t:0)
+      if(q.p.id===marked){
+        const h=y-27+Math.round(Math.sin(t*4))
+        ctx.fillStyle='#371f24'
+        for(let j=0;j<=5;j++)ctx.fillRect(x+j-5,h+j,11-j*2,2)
+        for(let j=0;j<4;j++){ctx.fillStyle=j?'#fab335':'#fff1a4';ctx.fillRect(x+j-3,h+j+1,7-j*2,1)}
+      }
+      if(q.p.sick){
+        ctx.fillStyle='#9e3728';ctx.fillRect(x+5,y-20,7,7)
+        ctx.fillStyle='#fff7d6';ctx.fillRect(x+6,y-17,5,1);ctx.fillRect(x+8,y-19,1,5)
+      }
+    }
+  }
+  function animate(time){
+    if(scene&&!still.matches&&!document.hidden&&time-lastTime>=50)draw(time)
+    requestAnimationFrame(animate)
+  }
+  addEventListener('resize',()=>{fit();hideCovered()})
+  still.addEventListener('change',()=>{if(scene)draw(performance.now())})
+  fit()
+  requestAnimationFrame(animate)
+  globalThis.XiStage={update}
+})()
+
+</script>
+  <script>
+// 界面在同种子的时间线上查阅；重新推演只由种子、是否允许建设和一次代选决定。
+;(function(){
+  'use strict'
+  const G=XiLife,$=id=>document.getElementById(id)
+  const panel=$('panel'),dialog=$('confirm'),line=$('line')
+  const modeNames=['村民自治','暂停营造','代选一季']
+  const marks=['home','herb','mountain','tree','drop','bag','bowl','book']
+  const levels=['凡人','引气','炼气','筑基']
+  const speeds=[1,2,4]
+  let seed=23,books,mode=0,t=0,page=null,stack=[],follow=4,timer=null,speed=0,order=null,agree
+  const current=()=>books[mode][t]
+  const when=n=>n?G.date(n-1):'开村之初'
+  const short=n=>n?(123+Math.ceil(n/4))+'年'+'春夏秋冬'[(n-1)%4]:'开村'
+  const history=()=>books[mode].slice(1,t+1).reverse()
+  const ic=key=>key?'<canvas class="ico" data-icon="'+key+'" width="16" height="16"></canvas>':''
+  const face=id=>'<canvas class="portrait" data-p="'+id+'" width="48" height="48"></canvas>'
+  const p=s=>'<p>'+s+'</p>'
+  const note=s=>'<p class="note">'+s+'</p>'
+  const grid=(s,cls='')=>'<div class="grid '+cls+'">'+s+'</div>'
+  const lane=s=>'<div class="stack">'+s+'</div>'
+  function btn(key,label,id=null,cls='',off=false,tip=''){
+    return '<button data-do="'+key+'" class="'+cls+'"'+(id===null?'':' data-id="'+id+'"')+
+      (off?' disabled':'')+(tip?' title="'+tip+'"':'')+'>'+label+'</button>'
+  }
+  const row=(key,id,img,label,sub)=>btn(key,img+'<span>'+label+'<small>'+sub+'</small></span>',id,'row')
+  const siteLink=i=>btn('site',ic(marks[i])+G.sites[i],i)
+  const human=id=>btn('person',ic('people')+current().people[id].name,id)
+  const timeLink=(n,label)=>btn('jump',label||short(n),n)
+  function fill(el,html){
+    el.innerHTML=html
+    for(const c of el.querySelectorAll('canvas[data-icon]'))GuiSprites.icon(c.getContext('2d'),c.dataset.icon)
+    for(const c of el.querySelectorAll('canvas[data-p]'))GuiSprites.portrait(c.getContext('2d'),current().people[c.dataset.p])
+  }
+  function pages(rows,n=4){
+    if(!rows.length)return note('此时还没有记录。')
+    const max=Math.ceil(rows.length/n),i=page.index=Math.min(page.index,max-1)
+    return lane(rows.slice(i*n,(i+1)*n).join(''))+(max===1?'':'<div class="pages">'+
+      btn('prev','‹ 上页',null,'',i===0)+(i+1)+' / '+max+btn('more','下页 ›',null,'',i===max-1)+'</div>')
+  }
+  function status(j){
+    if(j.phase===0)return '未建'
+    if(j.phase===3)return '完好 · 耐久 '+j.health
+    if(current().project!==j.id)return '待修'
+    const n=G.needs(j)
+    return (j.phase===4?'修缮':'施工')+' · 木 '+j.wood+'/'+n.wood+' · 工 '+j.labor+'/'+n.labor
+  }
+  function actionText(q,a){
+    return a?G.verbs[a.kind]+' · '+a.result:q.wish
+  }
+  function person(id){
+    const f=current(),q=f.people[id],a=f.actions[id]
+    const header='<div class="lead">'+face(id)+'<div><b>'+q.name+'</b>　'+q.age+' 岁 · '+q.role+
+      '<small>'+q.trait+' · '+q.wish+'</small><small>'+levels[q.level]+'　'+(q.sick?'病中 '+q.sick+' 季待愈':'疲劳 '+q.tired+'/5')+
+      '　出工 '+q.contribution+'</small></div></div>'
+    const reason=a?note('<b>'+G.verbs[a.kind]+'</b>　'+a.why+'<br>'+a.result):note('还没过第一季。点「下一季」看'+q.name+'自己的选择。')
+    const open=f.project!==null?f.works[f.project]:null
+    const k=a?.work??(open?.sponsors.includes(id)?open.id:null)
+    const extra=a?.other!=null?human(a.other):k!==null&&k+4!==q.site?siteLink(k+4):btn('ledger','村中收支')
+    return [G.sites[q.site]+' · '+short(t),header+reason+grid(siteLink(q.site)+extra+btn('life','行动记录',id)+btn('ties','师友与互助',id))+
+      grid(btn('follow',follow===id?'跟随回地图':'关注此人',id,'primary')+
+        btn('orders','代选一季',id,'',mode!==0||t===G.limit))+
+      (mode?' <small>切回村民自治卷后可重新代选。</small>':'')]
+  }
+  function site(id){
+    const f=current(),group=f.people.filter(q=>q.site===id)
+    const occupants=btn('locals','这里有 '+group.length+' 人',id,'',!group.length)
+    if(id<4){
+      const l=f.ledger
+      const info=[
+        '村民在这里休息、养病。每季每人用粮一份。村中有 '+f.people.filter(q=>q.sick).length+' 人尚未康复。',
+        '余粮 '+f.stock.grain+' 份。本季收成 '+(l?.grain??0)+' 份，其中水车多收 '+(l?.bonus??0)+' 份。冬天和旱季收成偏低。',
+        '可伐成材 '+f.forest+' 份，春季自然长成 '+f.growth+' 份。'+(f.sprouts.length?'补种后还需 '+(f.sprouts[0]-t)+' 季可伐。':'春天可以补种，八季后成材。'),
+        '此处能采药和修炼。公药还有 '+f.stock.herb+' 份。每次吐纳耗一份，三次破境。病人用药优先。'
+      ][id]
+      return [G.sites[id],note(info)+grid(occupants+btn('ledger','村中收支'))+
+        grid([btn('villagers','所有村民'),siteLink(4),btn('works','营造簿'),siteLink(6)][id]+btn('season','本季行迹',t))]
+    }
+    const j=f.works[id-4],need=G.needs(j),spec=G.specs[j.id]
+    const reason=j.phase===0?(f.build?'村民还没决定开工。':'对照卷不允许公共营造。'):
+      j.phase===3?'累计'+['增粮 '+f.totals.bonus+' 份','多存余粮 '+j.uses+' 季','诊治 '+j.uses+' 人次','授课 '+j.uses+' 人次'][j.id]+'。'+
+        (j.opened===t||f.ledger?.project===j.id?'下季起可用。':''):
+      f.project!==j.id?'已经停用，等待乡人商议。':j.wood<need.wood?'还差 '+(need.wood-j.wood)+' 份木材。上季采回的木料才可用。':
+        f.ledger?.labor?'本季投入 '+f.ledger.labor+' 工。':'木料已齐，本季无人出工。'
+    return [j.name+' · '+short(t),'<h3>'+status(j)+'</h3>'+note(reason)+
+      p(spec.use+'<br>新建需木 '+spec.wood+'、工 '+spec.labor+'。修复各需 3。')+
+      grid(btn('ballot','村议',j.id,'',!j.proposed)+btn('crew','出工与受益',j.id,'',!j.proposed)+
+        btn('progress','营造经过',j.id,'',!j.proposed)+occupants)+
+      (j.opened?btn('jump','回到初次落成 · '+short(j.opened),j.opened):btn('works','查看营造簿'))]
+  }
+  function compare(){
+    const a=books[0][t],b=books[1][t],c=books[2]?.[t]
+    const rows=[['余粮',f=>f.stock.grain],['累计缺粮',f=>f.totals.short],['病中人季',f=>f.totals.sick],
+      ['累计损粮',f=>f.totals.loss],['完好设施',f=>f.works.filter(j=>j.phase===3).length],['学成人数',f=>f.people.filter(q=>q.study===3).length]]
+    const table='<table class="counts"><thead><tr><th>'+short(t)+'</th><th>自治</th><th>禁建</th>'+(c?'<th>代选</th>':'')+
+      '</tr></thead><tbody>'+rows.map(([name,read])=>'<tr><td>'+name+'</td>'+[a,b,c].filter(Boolean).map(f=>'<td>'+read(f)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+    const go=books.map((book,i)=>btn('switch',['自治','禁建','代选'][i],i,i===mode?'primary':'')).join('')
+    return ['同种对照 · '+seed,table+p('天气和外来病因相同。禁建卷只关掉公共营造，村民重新安排生活。一个人病一季记一人季。')+
+      (order?p(short(order.t)+'替'+a.people[order.id].name+'选了'+G.verbs[order.kind]+'。'):'')+
+      grid(go,c?'three':'')+grid(btn('jump','五年后',Math.min(t+20,G.limit),'',t===G.limit)+btn('jump','看二十年',G.limit,'',t===G.limit))]
+  }
+  function contents(){
+    const {key,id}=page,f=current(),q=f.people[id],j=f.works[id],past=history()
+    const personRow=x=>row('person',x.id,face(x.id),x.name+' · '+x.role,G.sites[x.site]+' · '+(t?G.verbs[f.actions[x.id].kind]:x.wish))
+    switch(key){
+      case 'person':return person(id)
+      case 'site':return site(id)
+      case 'villagers':return ['众生 · 八人',pages(f.people.map(personRow))]
+      case 'locals':return [G.sites[id]+' · 在此的人',pages(f.people.filter(x=>x.site===id).map(personRow))]
+      case 'life':return [q.name+' · 行迹',pages(past.map(h=>{
+        const a=h.actions[id]
+        return row('pastPerson',h.t,ic(marks[a.site]),short(h.t)+'　'+G.verbs[a.kind],a.result)
+      }))]
+      case 'ties':return [q.name+' · 师友',p('学艺 '+q.study+'/3　照料他人 '+q.help+' 次。每次授课或照料，双方都记一笔。')+
+        pages(f.people.filter(x=>q.ties[x.id]).map(x=>row('person',x.id,face(x.id),x.name,'一起学艺或相助 '+q.ties[x.id]+' 次')),3)+
+        grid((q.lastCare?timeLink(q.lastCare.t,'上次受助'):'')+(q.lesson?timeLink(q.lesson.t,'上次求学'):''))]
+      case 'orders':{
+        return ['替'+q.name+'选一季',(seed===10&&t===4&&q.id===1?note('林晚舟原想帮工。试改成种田，走到秋天点「对照」，看看村粮和工期。'):'')+p('只代选一次，下季交还。生病或过劳仍要休息。')+
+          grid(Object.entries(G.verbs).map(([k,v],i)=>btn('choose',v,i,'',k==='plant'&&t%4!==0||k==='practice'&&(q.level>=3||q.age<16)||
+            k==='heal'&&(!['herb','heal'].includes(q.skill)||f.works[2].phase!==3)||
+            ['study','teach'].includes(k)&&(f.works[3].phase!==3||(k==='teach')!==(q.skill==='teach'||q.study>=3)))).join(''))+
+          p('另开代选卷，不改自治与禁建两卷。'+(order?'将替换上一次代选。':''))]
+      }
+      case 'works':return ['村中营造',lane(f.works.map(x=>row('site',4+x.id,ic(marks[4+x.id]),x.name,status(x))).join(''))+
+        btn('ledger','看收支与山林')+p('每季只修一处。提议至少两人支持，按人数、意愿强度和抽签依次决定。')]
+      case 'ballot':{
+        const v=books[mode][j.proposed].votes
+        return [j.name+' · '+short(j.proposed)+'村议',note(v.map((list,i)=>G.specs[i].name+' '+list.length).join('　'))+
+          pages(v.flatMap((list,i)=>list.map(x=>row('person',x.id,face(x.id),f.people[x.id].name+' · '+G.specs[i].name,x.reason))),3)+
+          timeLink(j.proposed,'回到提议这季')]
+      }
+      case 'crew':{
+        const rows=f.people.map(x=>{
+          const n=past.filter(h=>{
+            const a=h.actions[x.id]
+            return a.work===id&&(a.kind==='farm'||a.kind==='rest'||a.kind==='study'&&a.other!==null)
+          }).length
+          return row('person',x.id,face(x.id),x.name,'出工 '+j.crew[x.id]+' 点'+(id===1?' · 全村共用余粮':' · 受益 '+n+' 季'))
+        })
+        return [j.name+' · 参与者',pages(rows)]
+      }
+      case 'progress':return [j.name+' · 营造经过',pages(past.flatMap(h=>{
+        const a=h.notes.filter(n=>n.work===id).map(n=>n.text)
+        if(h.ledger.project===id&&h.ledger.labor)a.push('出工 '+h.ledger.labor+' 点')
+        return a.length?[row('jump',h.t,ic(marks[id+4]),short(h.t),a.join(' · '))]:[]
+      }),3)]
+      case 'ledger':{
+        const l=f.ledger,a=f.stock
+        return ['收支 · '+short(t),note('现存粮 '+a.grain+'　木 '+a.wood+'　药 '+a.herb)+
+          (l?p('粮食　收 '+l.grain+'，日用 '+l.food+'/8，损耗 '+l.loss+'<br>木材　伐 '+l.wood+'，工地领用 '+l.material+
+            '<br>药材　采 '+l.herb+'，出诊及修炼用 '+l.medicine+'<br>林木　长成 '+l.regrown+'，余 '+f.forest+' 可伐'):'')+
+          p('累计缺粮 '+f.totals.short+' 份，病中 '+f.totals.sick+' 人季。')+grid(siteLink(1)+siteLink(2)+siteLink(3)+btn('compare','同种对照'))]
+      }
+      case 'journal':return ['烟溪村志',pages(past.filter(h=>h.notes.length).map(h=>row('jump',h.t,ic('scroll'),short(h.t)+' · '+h.weather,
+        h.notes[0].text+(h.notes.length>1?'　等 '+h.notes.length+' 条':''))))]
+      case 'season':return [short(t)+' · '+f.weather,pages(f.notes.map((n,i)=>row('event',i,ic(n.work!==null?marks[n.work+4]:'scroll'),n.text,'查人物与去向'))
+        .concat(f.actions.map(a=>row('person',a.id,face(a.id),f.people[a.id].name+' · '+G.verbs[a.kind],a.result))))]
+      case 'event':{
+        const n=f.notes[id]
+        return ['当季纪事',note(n.text)+grid((n.work!==null?siteLink(n.work+4):'')+n.people.map(human).join(''))+btn('ledger','当季收支')]
+      }
+      case 'compare':return compare()
+      case 'menu':return ['归乡 0.2 · 烟溪村',note('点播放，旁观八个人过二十年。点人看选择，点建筑查村议与出工。时间条能回看，方向键可逐季前进。')+
+        p('点「对照」换到同一季的禁建卷，看看没有公共工程的生活。关页不留进度。')+
+        '<label>村庄种子<input type="number" required min="1" max="9999" id="seed" value="'+seed+'"></label>'+
+        btn('demo','种田还是帮工 · 种子 10',10,'primary')+
+        grid(btn('seed','换种子重开',null,'primary')+btn('sample','林木稀少 · 40',40))+
+        p('独立近景试验，与首版归乡的神魂及样卷分开。')]
+    }
+  }
+  function paint(duration=0){
+    const f=current(),q=f.people[follow],a=f.actions[follow]
+    const news=f.notes[0]?.text||(t?'八个人都在做什么？':'点播放，看乡亲们自己建村')
+    const day=t?when(t)+' · '+f.weather:'天元 124 年 · 开春'
+    fill($('stamp'),btn('menu',ic(f.weather==='雨'?'rain':'sun')+'<span><small>烟溪村 · '+modeNames[mode]+'</small><b>'+day+'</b></span>',null,'frame')+
+      btn(t?'season':'play',ic('scroll')+news+' ›',null,'news'))
+    fill($('nav'),[['villagers','people','众生'],['works','home','营造'],['journal','book','村志'],['compare','eye','对照'],['menu','gear','试验']].map(
+      ([k,icon,text])=>btn(k,ic(icon)+text,null,page?.key===k?'current':'')).join(''))
+    fill($('hero'),btn('person',face(q.id)+'<span><b>'+q.name+' · '+(a?G.verbs[a.kind]:q.role)+'</b><small>'+G.sites[q.site]+' · '+(a?a.why:q.wish)+'</small></span><mark>查看 ›</mark>',q.id,'frame'))
+    fill($('ledger'),btn('ledger',[['bowl','粮',f.stock.grain],['mountain','木',f.stock.wood],['herb','药',f.stock.herb]].map(
+      ([icon,n,num])=>'<span>'+ic(icon)+n+'<b>'+num+'</b></span>').join(''),null,'frame'))
+    fill($('buttons'),btn('rewind','‹',null,'',!t,'上一季')+btn('play',timer?'Ⅱ 暂停':t===G.limit?'↺ 重看':'▶ 播放')+
+      btn('next','下一季',null,'',t===G.limit)+btn('speed',speeds[speed]+'×')+
+      btn('milestone','到落成',null,'',t===G.limit||mode===1,'走到下次落成或修复，若无则到卷末'))
+    line.value=t
+    line.setAttribute('aria-valuetext',when(t))
+    panel.hidden=!page
+    const who=['person','life','ties','orders'].includes(page?.key)?page.id:follow
+    const place=page?.key==='site'||page?.key==='locals'?page.id:
+      ['crew','progress','ballot'].includes(page?.key)?page.id+4:f.people[who].site
+    if(page){
+      const [heading,body]=contents()
+      panel.classList.toggle('left',XiScene.sites[place].x>=410)
+      fill(panel,'<div class="heading">'+(stack.length?btn('back','‹',null,'plain',false,'返回'):'')+
+        '<h2>'+heading+'</h2>'+btn('close','×',null,'plain',false,'收起')+'</div>'+body)
+      panel.scrollTop=0
+    }else panel.replaceChildren()
+    XiStage.update(f,who,page?place:null,duration)
+  }
+  function stop(){
+    clearInterval(timer);timer=null
+  }
+  function show(key=null,id=null,root=false){
+    stop()
+    if(!key||root)stack=[]
+    else if(page){stack.push({page,t,mode});if(stack.length>40)stack.shift()}
+    page=key?{key,id,index:0}:null
+    paint()
+  }
+  function ask(title,info,action){
+    stop()
+    agree=action
+    fill(dialog,'<h2 id="ask">'+title+'</h2>'+p(info)+grid(btn('no','取消')+btn('yes','确定',null,'primary')))
+    dialog.showModal()
+  }
+  function restart(n,demo=false){
+    stop()
+    seed=n;mode=0;order=null;follow=demo?1:4
+    books=[G.run(n),G.run(n,false)]
+    t=demo?4:0;page=null;stack=[]
+    if(demo)show('orders',1)
+    else paint()
+  }
+  function seek(n,walk=false){
+    stop()
+    stack=[];page=null
+    t=Math.max(0,Math.min(G.limit,n))
+    paint(walk?630:0)
+  }
+  function play(){
+    if(timer){stop();paint();return}
+    page=null;stack=[]
+    if(t>=G.limit)t=0
+    const interval=2400/speeds[speed]
+    timer=setInterval(()=>{
+      t++
+      if(t===G.limit)stop()
+      paint(Math.min(950,interval*.7))
+    },interval)
+    paint()
+  }
+  function pick(i){
+    const id=page.id,kind=Object.keys(G.verbs)[i]
+    const desire={id,kind,t:t+1}
+    const next=G.step(current(),desire).actions[id]
+    if(!next.manual){
+      ask('这季无法代选',next.why+'。确定后，仍按村民自己的安排度过一季。',()=>{t++;show('person',id,true)})
+      return
+    }
+    ask('代选 · '+short(t+1),'让'+current().people[id].name+'去'+G.verbs[kind]+'，随后自动交还。'+
+      (order?'会替换上次的代选卷。':'原来的自治卷保留，可随时对照。'),()=>{
+        order=desire
+        books[2]=G.run(seed,true,{[t+1]:desire})
+        mode=2;t++;follow=id
+        show('person',id,true)
+      })
+  }
+  function cmd(key,id){
+    if(dialog.open){
+      if(key==='yes'||key==='no'){
+        dialog.close()
+        if(key==='yes')agree()
+      }
+      return
+    }
+    switch(key){
+      case 'back':{
+        const old=stack.pop()
+        if(old){t=old.t;page=old.page;mode=old.mode;paint()}
+        else show()
+        break
+      }
+      case 'close':show();break
+      case 'prev':case 'more':page.index+=key==='prev'?-1:1;paint();break
+      case 'follow':follow=id;show();break
+      case 'next':seek(t+1,true);break
+      case 'rewind':seek(t-1);break
+      case 'speed':{
+        const playing=!!timer
+        stop();speed=(speed+1)%speeds.length
+        if(playing)play();else paint()
+        break
+      }
+      case 'play':play();break
+      case 'milestone':{
+        const dest=books[mode].find(s=>s.t>t&&s.ledger?.project!==null&&s.works[s.ledger.project].phase===3)
+        seek(dest?.t??G.limit)
+        if(dest)show('site',4+dest.ledger.project)
+        else show('works')
+        break
+      }
+      case 'choose':pick(id);break
+      case 'jump':case 'pastPerson':{
+        const prev=page
+        if(key==='jump'&&prev.key==='compare'){
+          t=id;paint();break
+        }
+        stack.push({page,t,mode})
+        t=id;page=key==='pastPerson'?{key:'person',id:prev.id,index:0}:{key:'season',index:0}
+        paint();break
+      }
+      case 'switch':mode=id;show('compare',null,true);break
+      case 'seed':case 'sample':case 'demo':{
+        const n=key==='seed'?$('seed').valueAsNumber:id
+        if(!Number.isInteger(n)||n<1||n>9999){
+          $('seed').focus()
+          $('seed').reportValidity()
+          return
+        }
+        const start=()=>restart(n,key==='demo')
+        if(order||t)ask('换一座烟溪村','从种子 '+n+' 的'+(key==='demo'?'第一年冬末':'开场')+'开始。当前回放位置和代选记录将清空。',start)
+        else start()
+        break
+      }
+      default:show(key,id)
+    }
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-do]')
+    if(b&&!b.disabled)cmd(b.dataset.do,b.dataset.id===undefined?null:Number(b.dataset.id))
+    else if(page&&e.target.closest('#map'))cmd('close')
+  })
+  line.addEventListener('input',()=>seek(Number(line.value)))
+  document.addEventListener('keydown',e=>{
+    if(dialog.open||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.target.type==='number')return
+    if(e.key==='Escape'){
+      if(page)cmd('back')
+      else if(timer)play()
+      return
+    }
+    if(e.target===line&&e.key!==' ')return
+    const key={' ':'play',ArrowRight:'next',ArrowLeft:'rewind'}[e.key]
+    if(key&&!e.repeat){e.preventDefault();cmd(key)}
+  })
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer){stop();paint()}})
+  restart(seed)
+})()
+
+</script>
+</body>
+</html>
